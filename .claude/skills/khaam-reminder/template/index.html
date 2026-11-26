@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/kit/camera.js"></script>
+    <script src="assets/kit/world.js"></script>
+    <script src="assets/kit/character.js"></script>
+    <script src="assets/kit/film.js"></script>
+    <style>
+      @font-face { font-family: "Amiri"; src: url("assets/fonts/Amiri-Bold.ttf") format("truetype"); font-weight: 700; }
+      @font-face { font-family: "Cormorant Garamond"; src: url("assets/fonts/CormorantGaramond.ttf") format("truetype"); font-weight: 300 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0B1224; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #film { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .ov { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; pointer-events: none; }
+      #scrim { background: linear-gradient(180deg, rgba(8, 10, 24, 0.62) 0px, rgba(8, 10, 24, 0.38) 420px, rgba(8, 10, 24, 0) 820px); }
+      #veil { background: radial-gradient(ellipse 80% 40% at 50% 42%, rgba(8, 8, 20, 0.7), rgba(8, 8, 20, 0) 75%); opacity: 0; }
+      #flash { background: #EAF0FF; opacity: 0; mix-blend-mode: screen; }
+      #grain { background-image: url("assets/grain.png"); background-size: 256px 256px; opacity: 0.16; mix-blend-mode: overlay; }
+      #paper { background-image: url("assets/paper.png"); background-size: 512px 512px; opacity: 0.1; mix-blend-mode: multiply; }
+      #vignette { background: radial-gradient(ellipse 75% 62% at 50% 52%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.42) 100%); }
+      #text { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; pointer-events: none; }
+      .line { position: absolute; left: 70px; top: 255px; width: 940px; text-align: center; }
+      .ar { font-family: "Amiri"; font-weight: 700; line-height: 1.62; color: #F4EEE3; text-wrap: balance; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45); }
+      .ar span { display: inline-block; }
+      .en { font-family: "Cormorant Garamond"; font-weight: 500; color: #F4EEE3; opacity: 0.92; margin-top: 10px; line-height: 1.28; text-wrap: balance; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); letter-spacing: 0.005em; }
+      #source { position: absolute; left: 80px; top: 600px; width: 920px; text-align: center; opacity: 0; }
+      .src { font-family: "Amiri"; font-weight: 700; font-size: 66px; line-height: 1.55; color: #F4EEE3; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
+      .src.gold { font-size: 96px; color: #F2C46D; text-shadow: 0 0 30px rgba(242, 196, 109, 0.5), 0 2px 18px rgba(0, 0, 0, 0.45); }
+      .src-en { font-family: "Cormorant Garamond"; font-weight: 500; font-size: 40px; color: #F4EEE3; opacity: 0.9; margin-top: -4px; margin-bottom: 6px; }
+      .rule { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 22px 0 14px; }
+      .rule i { display: block; width: 120px; height: 2px; background: linear-gradient(90deg, rgba(242, 196, 109, 0), rgba(242, 196, 109, 0.9)); }
+      .rule i:last-child { transform: scaleX(-1); }
+      .rule b { display: block; width: 14px; height: 14px; background: #F2C46D; transform: rotate(45deg); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920" data-no-timeline>
+      <svg id="film" width="1080" height="1920" viewBox="0 0 1080 1920"><defs></defs></svg>
+      <div id="flash" class="ov"></div>
+      <div id="paper" class="ov"></div>
+      <div id="vignette" class="ov"></div>
+      <div id="scrim" class="ov"></div>
+      <div id="veil" class="ov"></div>
+      <div id="text"></div>
+      <div id="source"></div>
+      <div id="grain" class="ov"></div>
+      __AUDIO__
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.FILM = __DATA__;
+      (function () {
+        Film.mount(document.getElementById("film"), document.getElementById("text"), document.getElementById("source"));
+        const all = window.FILM.scenes.map((s) => s.words.map((w) => w.text).join(" ")).join(" ") + (window.FILM.source ? window.FILM.source.lines.join(" ") : "");
+        const en = window.FILM.scenes.map((s) => s.en || "").join(" ") + (window.FILM.source && window.FILM.source.en ? window.FILM.source.en.join(" ") : "");
+        const ready = (document.fonts && document.fonts.load
+          ? Promise.all([document.fonts.load('700 90px "Amiri"', all), document.fonts.load('500 44px "Cormorant Garamond"', en || "a")]).then(() => document.fonts.ready)
+          : Promise.resolve()).then(() => { Film.layout(); Film.renderAt(window.__krT || 0); });
+        window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["khaam-reminder"] = ready;
+        window.addEventListener("hf-seek", (e) => {
+          window.__krT = e.detail.time;
+          if (e.detail.waitUntil) e.detail.waitUntil(ready.then(() => Film.renderAt(e.detail.time)));
+          else Film.renderAt(e.detail.time);
+        });
+        Film.renderAt(0);
+      })();
+    </script>
+  </body>
+</html>
