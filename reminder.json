@@ -1,0 +1,93 @@
+{
+ "voice": "/home/user/khaam-reminder/voice.mp3",
+ "duration": 13.793,
+ "kind": "hadith",
+ "figure": "man",
+ "text_size": 1,
+ "scenes": [
+  {
+   "text": "المُؤمِنُ القَويُّ خَيرٌ وأحَبُّ إلى اللهِ مِنَ المُؤمِنِ الضَّعيفِ،",
+   "from": 0.194,
+   "to": 5.66,
+   "place": "road",
+   "time": "morning",
+   "action": "carry",
+   "gold": [
+    "القَويُّ"
+   ],
+   "events": [
+    {
+     "type": "wind",
+     "on": "الضَّعيفِ،"
+    }
+   ],
+   "en": ""
+  },
+  {
+   "text": "وفي كُلٍّ خَيرٌ.",
+   "from": 6.438,
+   "to": 7.697,
+   "place": "roofs",
+   "time": "dusk",
+   "action": "stand",
+   "gold": [
+    "خَيرٌ"
+   ],
+   "events": [
+    {
+     "type": "lanterns"
+    }
+   ],
+   "en": ""
+  },
+  {
+   "text": "احرِصْ على ما يَنفَعُكَ،",
+   "from": 8.434,
+   "to": 10.191,
+   "place": "well",
+   "time": "morning",
+   "action": "pull",
+   "gold": [
+    "يَنفَعُكَ"
+   ],
+   "events": [
+    {
+     "type": "glint",
+     "on": "يَنفَعُكَ،"
+    }
+   ],
+   "en": ""
+  },
+  {
+   "text": "واستَعِنْ باللهِ ولا تَعجِزْ.",
+   "from": 10.843,
+   "to": 13.46,
+   "place": "plain",
+   "time": "night",
+   "action": "lift",
+   "gold": [
+    "باللهِ",
+    "تَعجِزْ"
+   ],
+   "events": [
+    {
+     "type": "dawn",
+     "on": "باللهِ"
+    }
+   ],
+   "en": ""
+  }
+ ],
+ "source": {
+  "lines": [
+   "الراوي : أبو هريرة",
+   "خلاصة حكم المحدث : صحيح",
+   "صحيح مسلم ٢٦٦٤"
+  ],
+  "en": []
+ },
+ "bilingual": false,
+ "cover_scene": 3,
+ "confirmed_by_user": true,
+ "file_name": "المؤمن القوي"
+}
