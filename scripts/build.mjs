@@ -21,10 +21,10 @@ if (!file || !fs.existsSync(file)) fail('usage: node build.mjs "<reminder.json>"
 let doc; try { doc = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); } catch (e) { fail("reminder.json لا يُقرأ: " + e.message); }
 const folder = path.dirname(path.resolve(file));
 
-const PLACES = ["roofs", "doorstep", "well", "souq", "road", "plain"];
+const PLACES = ["roofs", "doorstep", "well", "souq", "road", "plain", "build", "oasis", "falaj", "dune"];
 const TIMES = ["dusk", "night", "morning", "noon", "afternoon", "dawn"];
-const ACTIONS = ["none", "stand", "sit", "walk", "pull", "give", "carry", "lift"];
-const EVENTS = ["clouds", "rain", "wind", "lightning", "dawn", "lanterns", "sun", "glint", "give", "shadows", "lift"];
+const ACTIONS = ["none", "stand", "sit", "walk", "pull", "give", "carry", "lift", "lay", "touch", "plant", "climb"];
+const EVENTS = ["dates", "sprout", "clouds", "rain", "wind", "lightning", "dawn", "lanterns", "sun", "glint", "give", "shadows", "lift"];
 const FIGS = ["man", "old", "boy", "none"];
 
 // ---- checks ----

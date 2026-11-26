@@ -73,6 +73,23 @@ export function makeBed(scenes, dur, events, seed = 6369, rainRec = null) {
   function puff(t, amt, pan) { const n = Math.floor(0.35 * SR); let y = 0; const r2 = rng(Math.floor(t * 1000)); for (let j = 0; j < n; j++) { const u = j / n; y += lpK(900) * (r2() * 2 - 1 - y); add(Math.floor(t * SR) + j, y * Math.sin(Math.PI * Math.min(1, u * 3)) * Math.exp(-u * 4) * amt * 4, pan); } }
   function clink(t, amt) { for (const [f, d, a] of [[2093, 0.5, 1], [3389, 0.35, 0.6], [5230, 0.22, 0.4], [2637, 0.6, 0.5]]) { const n = Math.floor(d * SR * 3); for (let j = 0; j < n; j++) add(Math.floor(t * SR) + j, Math.sin((TAU * f * j) / SR) * Math.exp(-j / (d * SR)) * a * amt, 0.3); } }
 
+  // water running in a channel: band-passed noise in a few bubbling bands, a soft gurgle
+  function water(k, amt) {
+    const [a, b] = win(k), i0 = Math.max(0, Math.floor(a * SR)), i1 = Math.min(N, Math.ceil(b * SR));
+    const bands = [[600, 4], [1100, 5], [1900, 6], [3200, 5]].map(([f, q], j) => ({ bp: biquadBP(f, q), bp2: biquadBP(f * 1.09, q), r: rng(seed + 90 + j), ph: j * 2.1, sp: 2.3 + j * 1.7 }));
+    for (let i = i0; i < i1; i++) { const t = i / SR, v = amt * fade(t, a, b); let sl = 0, sr = 0; for (const B of bands) { const env = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(TAU * B.sp * t + B.ph) * Math.sin(TAU * B.sp * 0.37 * t + B.ph * 3), 2); const x = B.r() * 2 - 1; sl += B.bp(x) * env; sr += B.bp2(x) * env; } L[i] += sl * v * 1.3; R[i] += sr * v * 1.3; }
+  }
+  // a mud brick set down on the wall: a low dull knock and a little grit
+  function knock(t, amt) {
+    const n = Math.floor(0.22 * SR), r2 = rng(Math.floor(t * 997)); let y = 0, ph = 0;
+    for (let j = 0; j < n; j++) { const u = j / n; ph += (TAU * (140 - 60 * u)) / SR; y += lpK(1800) * (r2() * 2 - 1 - y); add(Math.floor(t * SR) + j, (Math.sin(ph) * Math.exp(-u * 9) * 1.2 + y * 2.5 * Math.exp(-u * 6)) * amt, 0.15); }
+  }
+  // palm fronds in a breeze: a slow airy rustle
+  function rustle(k, amt) {
+    const [a, b] = win(k), i0 = Math.max(0, Math.floor(a * SR)), i1 = Math.min(N, Math.ceil(b * SR)), bp = biquadBP(2600, 0.9), bp2 = biquadBP(3100, 0.9), r2 = rng(seed + 77);
+    for (let i = i0; i < i1; i++) { const t = i / SR, env = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(TAU * 0.4 * t + k) * Math.sin(TAU * 0.17 * t), 2), v = amt * env * fade(t, a, b), x = r2() * 2 - 1; L[i] += bp(x) * v; R[i] += bp2(x) * v; }
+  }
+
   scenes.forEach((s, k) => {
     const dawn = evAt(k, "dawn"), dawnP = (t) => prog(t, dawn, 2.3);
     switch (s.place) {
@@ -81,6 +98,10 @@ export function makeBed(scenes, dur, events, seed = 6369, rainRec = null) {
       case "well": wind(k, 0.3); birds(k, 1.2, 0.08); { const [a, b] = win(k); for (let t = a + 0.5; t < b; t += 0.45 + rand() * 0.4) drip(t, 0.05); } break;
       case "souq": murmur(k, 0.7); wind(k, 0.25); { const e = evAt(k, "give"); if (e) clink(e.at + 0.35, 0.14); } break;
       case "road": wind(k, 1.1 * (s.weather || 1), (evAt(k, "wind") || {}).at); break;
+      case "build": wind(k, 0.35); birds(k, 0.4, 0.04); { const [a, b] = win(k); for (let c = 0; c < 3; c++) { const at = s.t0 + 0.15 + (c + 0.66) * 2.6; if (at > a && at < b) knock(at, 0.35); } } break;
+      case "oasis": wind(k, 0.3); rustle(k, 0.5); birds(k, 1.6, 0.08); break;
+      case "falaj": water(k, 0.45); birds(k, 1.0, 0.06); wind(k, 0.2); break;
+      case "dune": wind(k, 0.8 * (s.weather || 1), (evAt(k, "wind") || {}).at); crickets(k, 0.4, dawn ? dawnP : null); if (dawn) birds(k, 1.0, 0.06, dawn.at + 0.6); break;
       default: wind(k, 0.4); crickets(k, 0.6, dawn ? dawnP : null); if (dawn) birds(k, 1.3, 0.07, dawn.at + 0.6); else birds(k, 0.4, 0.04);
     }
     for (const e of s.events || []) if (e.type === "wind" && s.place !== "road") wind(k, 0.6, e.at);

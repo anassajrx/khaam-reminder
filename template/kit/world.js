@@ -583,6 +583,234 @@
     };
   };
 
+
+  // ===== v2 places: new scenes, same light, same hand =====
+  // the lay cycle: shared by the place (the brick) and the figure (the pose). One brick every PERIOD seconds from t0.
+  const LAY = { period: 2.6, start: 0.15 };
+  function layCycle(t, t0) { const x = (t - (t0 || 0) - LAY.start) / LAY.period; return { c: Math.max(0, Math.floor(x)), p: x < 0 ? 0 : x - Math.floor(x) }; }
+
+  // بناء جدار طين في الظهر: a half-built mud-brick wall, a palm-trunk scaffold, a pile of bricks; he lays one brick after another
+  PLACES.build = function (L, T, svg, o) {
+    const base = 1600;
+    const glow = sky(L.sky, T, svg);
+    el("circle", { cx: T.sunX, cy: T.sunY, r: 60, fill: T.sun }, L.sky);
+    const cl = [cloud(L.sky, 780, 700, 380, T.cloud, T.cloudLit, 41, 0.85), cloud(L.sky, 200, 1000, 300, T.cloud, null, 42, 0.6)];
+    haze(L.far, svg, T.haze, 1180, 220, 0.6);
+    ridge(L.far, 1225, 45, 43, T.far, 240);
+    houses(L.far, -200, W + 200, 1250, 50, 120, 44, mix(T.far, T.wall, 0.4), { merlon: 9, win: 5, winGap: 44, winChance: 0.5, litChance: 0, shade: 0.08 });
+    minaret(L.far, 180, 1255, 300, mix(T.far, T.mid, 0.3));
+    haze(L.far, svg, T.haze, 1255, 80, 0.5);
+    const mp = [palm(L.mid, 80, 1330, 420, "#8A6A48", mix(T.mid, "#5E7A50", 0.5), 401, 0.2)];
+    groundShade(L.mid, svg, T, 1300);
+    const rg = rng(45);
+    for (let i = 0; i < 30; i++) { const x = rg() * W, y = 1320 + rg() * 520; el("ellipse", { cx: f1(x), cy: f1(y), rx: f1(6 + rg() * 14), ry: f1(2 + rg() * 3), fill: "#000", opacity: 0.06 }, L.mid); }
+    // the wall: stepped top (the courses he has not laid yet), mud plaster, brick joints
+    const wx = 600, steps = [[wx, 1150], [800, 1150], [800, 1080], [960, 1080], [960, 1010], [W + 300, 1010]];
+    const wg = G(L.near);
+    el("ellipse", { cx: 900, cy: base + 10, rx: 460, ry: 30, fill: "#000", opacity: 0.12 }, wg);
+    el("path", { d: `M${wx} ${base} ` + steps.map((p) => `L${p[0]} ${p[1]}`).join(" ") + ` L${W + 300} ${base} Z`, fill: linear(svg, [[0, T.wall], [1, T.wallDark]], 0, 0, 0, 1) }, wg);
+    el("path", { d: `M${wx} ${base} L${wx} 1150 L${wx + 26} 1150 L${wx + 26} ${base} Z`, fill: T.wallDark, opacity: 0.8 }, wg);
+    for (let row = 0; row * 36 + 1150 < base; row++) {
+      const y = 1150 + row * 36;
+      el("path", { d: `M${wx} ${y} L${W + 300} ${y}`, stroke: T.wallDark, "stroke-width": 3, opacity: 0.5 }, wg);
+      for (let x = wx + (row % 2 ? 0 : 36); x < W + 300; x += 72) el("path", { d: `M${x} ${y} l0 36`, stroke: T.wallDark, "stroke-width": 3, opacity: 0.4 }, wg);
+    }
+    for (const [x0, x1, y0, y1] of [[800, 960, 1080, 1150], [960, W + 300, 1010, 1150]]) for (let y = y0; y < y1; y += 36) { el("path", { d: `M${x0} ${y} L${x1} ${y}`, stroke: T.wallDark, "stroke-width": 3, opacity: 0.5 }, wg); for (let x = x0 + ((y / 36) % 2 ? 0 : 36); x < x1; x += 72) el("path", { d: `M${x} ${y} l0 36`, stroke: T.wallDark, "stroke-width": 3, opacity: 0.4 }, wg); }
+    el("path", { d: `M${wx} 1150 L800 1150 L800 1080 L960 1080 L960 1010 L${W + 300} 1010`, fill: "none", stroke: T.rim, "stroke-width": 4, opacity: 0.6 }, wg);
+    // the scaffold: two palm trunks and a crossbar, rope lashings
+    for (const [x0, x1, top] of [[860, 850, 880], [1040, 1050, 840]]) el("path", { d: `M${x0 - 9} ${base} L${x1 - 7} ${top} L${x1 + 7} ${top} L${x0 + 9} ${base} Z`, fill: "#7A5634" }, wg);
+    el("path", { d: "M830 930 L1080 915", stroke: "#6A4A2C", "stroke-width": 16, "stroke-linecap": "round" }, wg);
+    for (const x of [852, 1046]) el("path", { d: `M${x - 10} 918 l20 14 M${x - 10} 932 l20 -14`, stroke: "#C8A46A", "stroke-width": 4 }, wg);
+    // the bricks: one course being laid on the first step, the pile at his feet
+    const brick = (g, x, y, op) => { const b = G(g, { transform: `translate(${x} ${y})`, opacity: op == null ? 1 : op }); el("rect", { x: -33, y: -17, width: 66, height: 34, rx: 3, fill: "#B98A5C" }, b); el("rect", { x: -33, y: -17, width: 66, height: 8, rx: 3, fill: "#D8AE7E" }, b); el("path", { d: "M-24 6 L-2 4 M8 -2 L26 0", stroke: "#8A6040", "stroke-width": 2.5 }, b); return b; };
+    const slots = [[637, 1133], [705, 1133], [770, 1133]].map(([x, y]) => brick(wg, x, y, 0));
+    const pg = G(L.near);
+    const px = 545, py = base - 6;
+    el("ellipse", { cx: px, cy: py + 8, rx: 110, ry: 16, fill: "#000", opacity: 0.16 }, pg);
+    for (let row = 0; row < 4; row++) for (let k = 0; k < 3 - (row > 1 ? 1 : 0); k++) brick(pg, px - 66 + k * 68 + (row % 2) * 34, py - 17 - row * 34);
+    const topBrick = brick(pg, px - 32 + 34, py - 17 - 4 * 34);
+    const held = brick(L.weather, 0, 0, 0);
+    const dust = [];
+    const rd = rng(46);
+    for (let i = 0; i < 9; i++) dust.push({ e: el("circle", { r: 10, fill: "#F3E2C4", opacity: 0 }, L.weather), a: rd() * Math.PI * 2, sp: 30 + rd() * 50, r: 10 + rd() * 16 });
+    const mt = motes(L.weather, 18, 47, "#FFF6D8", [0, 800, W, 1600]);
+    const bl = birds(L.sky, 3, 48, "#4A5A6A", 600, 860);
+    return {
+      spot: { x: 400, y: base, s: 1.12, face: 1 },
+      tick(t, ev, hands) {
+        cl[0].setAttribute("transform", `translate(${f1(-t * 6)} 0)`); cl[1].setAttribute("transform", `translate(${f1(t * 4)} 0)`);
+        for (const p of mp) p.crown.setAttribute("transform", `rotate(${f1(Math.sin(t * 0.9 + p.ph) * p.amp)})`);
+        tickBirds(bl, t); tickMotes(mt, t, 0.7);
+        const { c, p } = layCycle(t, o.t0);
+        // laid bricks: one per finished cycle (and the one landing now)
+        slots.forEach((s, i) => s.setAttribute("opacity", i < c || (i === c && p >= 0.62) ? 1 : 0));
+        topBrick.setAttribute("opacity", p < 0.2 || c >= slots.length ? 1 : 0);
+        let hx = null, hy = null;
+        if (c < slots.length && p >= 0.2 && p < 0.62 && hands) { hx = hands[0] + 22; hy = hands[1] - 18; }
+        else if (c < slots.length && p >= 0.62 && p < 0.7 && hands) { const k = ease((p - 0.62) / 0.08); const [sx, sy] = [[637, 1133], [705, 1133], [770, 1133]][c]; hx = hands[0] + 22 + (sx - hands[0] - 22) * k; hy = hands[1] - 18 + (sy - hands[1] + 18) * k; }
+        held.setAttribute("opacity", hx != null ? 1 : 0);
+        if (hx != null) held.setAttribute("transform", `translate(${f1(hx)} ${f1(hy)})`);
+        // a puff of dust where the brick lands
+        const dp = p >= 0.62 && c < slots.length ? (p - 0.62) / 0.3 : 1, [dx, dy] = [[637, 1133], [705, 1133], [770, 1133]][Math.min(c, 2)];
+        for (const d of dust) { const k = clamp(dp, 0, 1); d.e.setAttribute("cx", f1(dx + Math.cos(d.a) * d.sp * k * 1.4)); d.e.setAttribute("cy", f1(dy + 10 - Math.abs(Math.sin(d.a)) * d.sp * k)); d.e.setAttribute("r", f1(d.r * (0.6 + k))); d.e.setAttribute("opacity", (dp < 1 ? 0.55 * (1 - k) : 0).toFixed(2)); }
+        glow.setAttribute("opacity", "1");
+      },
+    };
+  };
+
+  // واحة العصر: a tall palm and a young palm, both carrying dates; he rests his hand on the young one; the dates glow
+  PLACES.oasis = function (L, T, svg, o) {
+    const base = 1560;
+    const glow = sky(L.sky, T, svg);
+    el("circle", { cx: T.sunX, cy: T.sunY, r: 70, fill: mix(T.sun, "#FFFFFF", 0.3) }, L.sky);
+    const cl = [cloud(L.sky, 260, 820, 360, T.cloud, T.cloudLit, 51, 0.7)];
+    haze(L.far, svg, T.haze, 1200, 260, 0.6);
+    const farPalms = [];
+    for (let i = 0; i < 10; i++) farPalms.push(palm(L.far, -40 + i * 125 + (i % 2) * 30, 1265, 180 + (i % 3) * 50, mix(T.far, T.haze, 0.2), mix(T.far, T.haze, 0.2), 500 + i, i % 2 ? 0.15 : -0.12));
+    haze(L.far, svg, T.haze, 1265, 90, 0.55);
+    groundShade(L.mid, svg, T, 1260);
+    el("path", { d: "M-300 1380 Q300 1340 600 1370 T1380 1350 L1380 1420 L-300 1440 Z", fill: "#8A9A5A", opacity: 0.45 }, L.mid);
+    const rg = rng(52);
+    for (let i = 0; i < 45; i++) { const x = rg() * W, y = 1370 + rg() * 420, h = 10 + rg() * 20; el("path", { d: `M${f1(x)} ${f1(y)} l-6 ${f1(-h)} M${f1(x)} ${f1(y)} l2 ${f1(-h * 1.2)} M${f1(x)} ${f1(y)} l8 ${f1(-h * 0.9)}`, stroke: mix(T.mid, "#4E6A30", 0.5), "stroke-width": 3, "stroke-linecap": "round" }, L.mid); }
+    // long shadows toward the left (the sun is low on the right)
+    el("path", { d: `M300 ${base} L-260 ${base + 70} L-260 ${base + 110} L312 ${base + 14} Z`, fill: "#3A2418", opacity: 0.3 }, L.near);
+    el("path", { d: `M830 ${base} L560 ${base + 46} L560 ${base + 66} L838 ${base + 12} Z`, fill: "#3A2418", opacity: 0.3 }, L.near);
+    const dark = mix(T.near, "#000000", 0.15);
+    const tall = palm(L.near, 300, base, 860, "#6E4A32", dark, 601, 0.12);
+    const young = palm(L.near, 830, base, 330, "#7A5436", mix(T.near, "#3A5A2A", 0.25), 602, -0.05);
+    // date bunches hang from each crown; a glow behind them for the event
+    const bunches = [];
+    for (const [P, s] of [[tall, 1.25], [young, 0.8]]) for (const sx of [-1, 1]) {
+      const bg = G(P.crown, { transform: `translate(${f1(sx * 30 * s)} ${f1(20 * s)}) scale(${s})` });
+      const gl = el("circle", { cx: 0, cy: 50, r: 70, fill: radial(svg, [[0, "#FFD58C", 0.9], [1, "#FFD58C", 0]], 0, 50, 70), opacity: 0 }, bg);
+      el("path", { d: "M0 -14 Q4 10 0 22", stroke: "#C98A3A", "stroke-width": 4, fill: "none" }, bg);
+      const dots = [];
+      for (let j = 0; j < 24; j++) { const rr = j / 24, a = j * 2.4; dots.push(el("ellipse", { cx: f1(Math.cos(a) * 24 * (1 - rr * 0.55)), cy: f1(22 + rr * 86 + Math.sin(a) * 5), rx: 6.5, ry: 8, fill: "#D9772E", stroke: "#7A3A14", "stroke-opacity": 0.35, "stroke-width": 1.5 }, bg)); }
+      bunches.push({ gl, dots, ph: bunches.length });
+    }
+    const bl = birds(L.sky, 5, 53, "#5F3F2D", 700, 950);
+    const mt = motes(L.weather, 30, 54, "#FFE2A8", [0, 700, W, 1700]);
+    return {
+      spot: { x: 600, y: base + 8, s: 1.12, face: 1, reach: [790, 1260] },
+      tick(t, ev) {
+        cl[0].setAttribute("transform", `translate(${f1(t * 5)} 0)`);
+        for (const p of farPalms) p.crown.setAttribute("transform", `rotate(${f1(Math.sin(t * 1.1 + p.ph) * p.amp * 0.6)})`);
+        tall.crown.setAttribute("transform", `rotate(${f1(Math.sin(t * 0.8 + tall.ph) * tall.amp * 0.7)})`);
+        young.crown.setAttribute("transform", `rotate(${f1(Math.sin(t * 1.1 + young.ph) * young.amp)})`);
+        const k = ease(ev.dates || 0);
+        for (const b of bunches) { b.gl.setAttribute("opacity", (k * (0.75 + 0.25 * Math.sin(t * 3 + b.ph))).toFixed(2)); b.dots.forEach((d, j) => d.setAttribute("fill", mix("#D9772E", "#FFC060", k * (0.5 + 0.5 * Math.sin(t * 4 + j))))); }
+        tickBirds(bl, t); tickMotes(mt, t, 0.6 + 0.6 * k);
+        glow.setAttribute("opacity", (0.95 + 0.05 * Math.sin(t * 0.7)).toFixed(3));
+      },
+    };
+  };
+
+  // فلج ومزرعة في الصبح: mountains, a mud tower, green plots, a falaj running down to the front; he plants a seedling
+  PLACES.falaj = function (L, T, svg, o) {
+    const base = 1640;
+    const glow = sky(L.sky, T, svg);
+    el("circle", { cx: T.sunX + 560, cy: T.sunY - 40, r: 54, fill: T.sun }, L.sky);
+    const cl = [cloud(L.sky, 300, 640, 340, T.cloud, T.cloudLit, 61, 0.85), cloud(L.sky, 900, 860, 260, T.cloud, null, 62, 0.6)];
+    ridge(L.far, 1180, 260, 63, mix(T.far, "#8FA6B8", 0.5), 200, true);
+    ridge(L.far, 1230, 150, 64, mix(T.far, "#7A92A0", 0.4), 170, true);
+    haze(L.far, svg, T.haze, 1230, 140, 0.55);
+    const tw = G(L.far);
+    el("rect", { x: 150, y: 1140, width: 56, height: 120, fill: T.wall }, tw);
+    for (let x = 150; x < 206; x += 14) el("path", { d: `M${x} 1141 l7 -14 l7 14 Z`, fill: T.wall }, tw);
+    el("rect", { x: 172, y: 1170, width: 10, height: 16, fill: "#000", opacity: 0.35 }, tw);
+    const fp = [];
+    for (let i = 0; i < 7; i++) fp.push(palm(L.mid, 380 + i * 110 + (i % 2) * 20, 1290, 150 + (i % 3) * 50, "#7A6A50", "#5E7A50", 700 + i, i % 2 ? 0.15 : -0.1));
+    groundShade(L.mid, svg, T, 1280);
+    el("path", { d: "M-300 1320 L470 1300 L430 1440 L-300 1460 Z", fill: "#7E9F5A" }, L.mid);
+    el("path", { d: "M650 1300 L1380 1310 L1380 1470 L700 1450 Z", fill: "#6C8F4C" }, L.mid);
+    const rg = rng(65);
+    for (let i = 0; i < 70; i++) { const x = -100 + rg() * 1300, y = 1310 + rg() * 140; if (x < 440 || x > 690) el("path", { d: `M${f1(x)} ${f1(y)} l-5 -16 M${f1(x)} ${f1(y)} l6 -14`, stroke: "#4E7038", "stroke-width": 3 }, L.mid); }
+    // the falaj: a mud channel from the back to the front, water running in it
+    const cg = G(L.near);
+    const bank = "M520 1290 Q500 1430 420 1570 Q360 1690 300 1960 L440 1960 Q480 1720 530 1590 Q600 1430 572 1290 Z";
+    el("path", { d: bank, fill: "#9C7650" }, cg);
+    el("path", { d: "M534 1290 Q514 1430 440 1570 Q384 1690 330 1960 L410 1960 Q452 1720 510 1590 Q580 1430 558 1290 Z", fill: linear(svg, [[0, "#A8D2E6"], [1, "#4E8FB0"]], 0, 0, 0, 1) }, cg);
+    const flow = el("path", { d: "M546 1290 Q526 1430 462 1570 Q410 1690 370 1960", fill: "none", stroke: "#FFFFFF", "stroke-width": 5, "stroke-dasharray": "14 46", "stroke-linecap": "round", opacity: 0.7 }, cg);
+    const flow2 = el("path", { d: "M540 1290 Q518 1430 450 1570 Q396 1690 352 1960", fill: "none", stroke: "#DDF0FA", "stroke-width": 3, "stroke-dasharray": "8 60", "stroke-linecap": "round", opacity: 0.6 }, cg);
+    // a small cut from the channel to the seedling's basin; the water reaches it on «sprout»
+    const sx = 566, sy = base - 6;
+    el("path", { d: `M478 1560 Q${sx - 10} ${sy - 30} ${sx} ${sy - 8}`, stroke: "#7A5634", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }, cg);
+    const cut = el("path", { d: `M478 1560 Q${sx - 10} ${sy - 30} ${sx} ${sy - 8}`, stroke: "#6FB6D6", "stroke-width": 8, fill: "none", "stroke-linecap": "round", "stroke-dasharray": "200", "stroke-dashoffset": "200" }, cg);
+    el("ellipse", { cx: sx, cy: sy, rx: 70, ry: 16, fill: "#7A5634" }, cg);
+    const basin = el("ellipse", { cx: sx, cy: sy, rx: 56, ry: 10, fill: "#6FB6D6", opacity: 0 }, cg);
+    // the seedling: a stem, two leaves, a new leaf that opens
+    const sd = G(cg, { transform: `translate(${sx} ${sy - 4})` });
+    const halo = el("circle", { cx: 0, cy: -70, r: 90, fill: radial(svg, [[0, "#F2C46D", 0.55], [1, "#F2C46D", 0]], sx, sy - 74, 90), opacity: 0 }, sd);
+    halo.setAttribute("fill", radial(svg, [[0, "#F2C46D", 0.55], [1, "#F2C46D", 0]], 0, -70, 90));
+    const stem = el("path", { d: "M0 0 L0 -96", stroke: "#4E7038", "stroke-width": 8, "stroke-linecap": "round" }, sd);
+    el("path", { d: "M0 -40 Q-56 -60 -70 -100 Q-14 -92 0 -50 Z", fill: "#6FAE4A" }, sd);
+    el("path", { d: "M0 -56 Q54 -84 76 -112 Q66 -60 2 -64 Z", fill: "#5E9E3C" }, sd);
+    const leaf = el("path", { d: "M0 -94 Q-16 -130 0 -160 Q18 -128 2 -94 Z", fill: "#8CCB5A" }, sd);
+    const bl = birds(L.sky, 4, 66, "#3E4A52", 620, 880);
+    const mt = motes(L.weather, 20, 67, "#FFF6D8", [0, 900, W, 1700]);
+    return {
+      spot: { x: 800, y: base - 104, s: 1.05, face: -1, seat: true, drop: 104 },
+      tick(t, ev) {
+        cl[0].setAttribute("transform", `translate(${f1(-t * 6)} 0)`); cl[1].setAttribute("transform", `translate(${f1(t * 4)} 0)`);
+        for (const p of fp) p.crown.setAttribute("transform", `rotate(${f1(Math.sin(t * 1.0 + p.ph) * p.amp * 0.7)})`);
+        flow.setAttribute("stroke-dashoffset", f1(-t * 160)); flow2.setAttribute("stroke-dashoffset", f1(-t * 210));
+        const k = ease(ev.sprout || 0), w = ease(clamp((ev.sprout || 0) * 1.6, 0, 1));
+        cut.setAttribute("stroke-dashoffset", f1(200 * (1 - w)));
+        basin.setAttribute("opacity", (0.85 * ease(clamp((ev.sprout || 0) * 2 - 0.5, 0, 1))).toFixed(2));
+        leaf.setAttribute("transform", `translate(0 ${f1(-94)}) scale(${(0.15 + 0.85 * k).toFixed(3)}) translate(0 ${f1(94)})`);
+        stem.setAttribute("d", `M0 0 L0 ${f1(-80 - 16 * k)}`);
+        halo.setAttribute("opacity", (k * (1 - 0.6 * clamp((ev.sprout || 0) - 0.6, 0, 1))).toFixed(2));
+        sd.setAttribute("transform", `translate(${sx} ${sy - 4}) rotate(${f1(Math.sin(t * 1.7) * 2)})`);
+        tickBirds(bl, t); tickMotes(mt, t, 0.6);
+        glow.setAttribute("opacity", "1");
+      },
+    };
+  };
+
+  // كثيب قبل الفجر: a high dune, a long lit face and a shade face; he climbs to the crest; the sun breaks behind it
+  PLACES.dune = function (L, T, svg, o) {
+    const glow = sky(L.sky, T, svg);
+    const st = stars(L.sky, T, 71, 80);
+    const rays = G(L.sky, { opacity: 0 });
+    for (let i = 0; i < 12; i++) { const a = -180 + (i + 0.5) * 15; el("path", { d: `M${T.sunX} ${T.sunY} L${f1(T.sunX + Math.cos(a * Math.PI / 180) * 1700 - 40)} ${f1(T.sunY + Math.sin(a * Math.PI / 180) * 1700)} L${f1(T.sunX + Math.cos(a * Math.PI / 180) * 1700 + 40)} ${f1(T.sunY + Math.sin(a * Math.PI / 180) * 1700)} Z`, fill: T.sun, opacity: 0.08 }, rays); }
+    const sunDisc = el("circle", { cx: 760, cy: 1440, r: 80, fill: mix(T.sun, "#FFE2B0", 0.5), opacity: T === TIMES.dawn ? 1 : 0 }, L.sky);
+    const cl = [cloud(L.sky, 280, 860, 400, T.cloud, T.cloudLit, 72, 0.55)];
+    el("path", { d: "M-300 1330 Q200 1250 420 1310 T860 1280 T1380 1310 L1380 1600 L-300 1500 Z", fill: mix(T.far, T.haze, 0.25) }, L.far);
+    haze(L.far, svg, T.haze, 1340, 120, 0.4);
+    el("path", { d: "M-300 1420 Q260 1350 520 1400 T1380 1390 L1380 1700 L-300 1700 Z", fill: T.mid }, L.mid);
+    // the big dune
+    const cx = 640, cy = 1400;
+    const ridgeD = `M-300 1770 Q260 1530 ${cx - 40} ${cy + 6} Q${cx} ${cy - 4} ${cx + 30} ${cy + 2} Q${cx + 300} ${cy + 70} 1380 1460`;
+    el("path", { d: `${ridgeD} L1380 2100 L-300 2100 Z`, fill: linear(svg, [[0, mix(T.ground[0], T.rim, 0.45)], [1, T.ground[1]]], 0, 0, 0, 1) }, L.near);
+    el("path", { d: `M-300 1770 Q260 1530 ${cx - 40} ${cy + 6} Q${cx} ${cy - 4} ${cx + 30} ${cy + 2} Q${cx - 10} ${cy + 180} ${cx - 120} ${cy + 330} Q${cx - 260} ${cy + 520} ${cx - 240} 2100 L-300 2100 Z`, fill: linear(svg, [[0, mix(T.ground[0], T.near, 0.35)], [1, mix(T.ground[1], T.near, 0.5)]], 0, 0, 0, 1) }, L.near);
+    el("path", { d: ridgeD, fill: "none", stroke: T.rim, "stroke-width": 5, opacity: 0.7 }, L.near);
+    for (let k = 0; k < 12; k++) el("path", { d: `M${cx + 30 + k * 44} ${1590 + k * 34} q40 -10 80 -2`, stroke: T.rim, "stroke-width": 3, opacity: 0.2, fill: "none" }, L.near);
+    // the climb follows the ridge from the lower left to the crest (a quadratic: P0, C, P1)
+    const P0 = [-300, 1770], C = [260, 1530], P1 = [cx - 40, cy + 6];
+    const at = (u) => [(1 - u) * (1 - u) * P0[0] + 2 * (1 - u) * u * C[0] + u * u * P1[0], (1 - u) * (1 - u) * P0[1] + 2 * (1 - u) * u * C[1] + u * u * P1[1]];
+    const U0 = 0.62;
+    const prints = [];
+    for (let k = 0; k < 16; k++) { const u = U0 * 0.85 + (1 - U0 * 0.85) * (k / 16), p = at(u); prints.push({ u, e: el("ellipse", { cx: f1(p[0] + (k % 2) * 10 - 5), cy: f1(p[1] + 6 + (k % 2) * 4), rx: 8, ry: 3, fill: "#1A1626", opacity: 0 }, L.near) }); }
+    // sand streaming off the crest in the wind
+    const sand = [];
+    const rs = rng(73);
+    for (let i = 0; i < 36; i++) sand.push({ e: el("path", { d: "", stroke: mix(T.rim, "#FFFFFF", 0.2), "stroke-width": f1(1.5 + rs() * 2), "stroke-linecap": "round", fill: "none", opacity: 0 }, L.weather), ph: rs(), sp: 0.5 + rs() * 0.7, dy: rs() * 50 });
+    const bl = birds(L.sky, 5, 74, "#2A2236", 760, 1000);
+    return {
+      spot: { x: cx - 30, y: cy + 4, s: 0.72, face: 1, path: (u) => at(U0 + (1 - U0) * u) },
+      tick(t, ev, _h, mode, figU) {
+        for (const s of st) s.s.setAttribute("opacity", (s.base * (1 - 0.8 * (ev.dawn || 0)) * (0.6 + 0.4 * Math.sin(t * s.sp + s.ph))).toFixed(2));
+        cl[0].setAttribute("transform", `translate(${f1(t * 5)} 0)`);
+        const dawn = ease(ev.dawn || 0);
+        if (mode === "dawn") { const y = 1440 - 190 * dawn; sunDisc.setAttribute("cy", f1(y)); rays.setAttribute("opacity", (dawn * 0.95).toFixed(3)); rays.setAttribute("transform", `translate(${f1(760 - T.sunX)} ${f1(y - T.sunY)}) rotate(${f1(Math.sin(t * 0.3) * 3)} ${T.sunX} ${T.sunY})`); tickBirds(bl, t); }
+        const fu = figU == null ? 1 : figU;
+        for (const p of prints) p.e.setAttribute("opacity", ((U0 + (1 - U0) * fu) > p.u + 0.01 ? 0.5 : 0).toFixed(2));
+        for (const s of sand) { const u = (t * s.sp + s.ph) % 1, x = cx + 20 + u * 420, y = cy + 4 + u * 60 - s.dy * u - Math.sin(u * 3) * 10; s.e.setAttribute("d", `M${f1(x)} ${f1(y)} l${f1(26 + 30 * u)} ${f1(2 - 6 * u)}`); s.e.setAttribute("opacity", (Math.sin(u * Math.PI) * 0.45).toFixed(2)); }
+        glow.setAttribute("opacity", "1");
+      },
+    };
+  };
+
   // build one place in one light, into a fresh group with its five layers
   function place(root, opt) {
     const T = TIMES[opt.time] || TIMES.night;
@@ -597,5 +825,5 @@
     return P;
   }
 
-  window.World = { place, TIMES, PLACES: Object.keys(PLACES), mix, rng, W, H, linear, radial, el };
+  window.World = { place, TIMES, PLACES: Object.keys(PLACES), mix, rng, W, H, linear, radial, el, layCycle };
 })();

@@ -13,15 +13,15 @@
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const NS = "http://www.w3.org/2000/svg";
   const XF = 0.22; // half the cross-dissolve between scenes, seconds
-  const EV_DUR = { clouds: 1.3, rain: 0.9, wind: 0.7, lightning: 0.5, dawn: 2.3, lanterns: 0, sun: 1.1, glint: 1.0, give: 0.7, lift: 1.4, shadows: 1.3 };
+  const EV_DUR = { dates: 1.2, sprout: 1.4, clouds: 1.3, rain: 0.9, wind: 0.7, lightning: 0.5, dawn: 2.3, lanterns: 0, sun: 1.1, glint: 1.0, give: 0.7, lift: 1.4, shadows: 1.3 };
   let D, svg, textEl, sourceEl, scenes = [];
 
   function mount(svgEl, tEl, sEl) {
     D = window.FILM; svg = svgEl; textEl = tEl; sourceEl = sEl;
     D.scenes.forEach((S, i) => {
       const g = document.createElementNS(NS, "g"); svg.appendChild(g);
-      const A = World.place(g, { place: S.place, time: S.time, idx: i });
-      const B = S.dawnTo ? World.place(g, { place: S.place, time: S.dawnTo, idx: i }) : null;
+      const A = World.place(g, { place: S.place, time: S.time, idx: i, t0: S.t0, t1: S.t1 });
+      const B = S.dawnTo ? World.place(g, { place: S.place, time: S.dawnTo, idx: i, t0: S.t0, t1: S.t1 }) : null;
       const top = document.createElementNS(NS, "g"); g.appendChild(top);
       const fig = D.figure !== "none" && S.action !== "none" ? Figure.create(B ? top : A.actors, D.figure) : null;
       const layers = B ? A.layers.concat(B.layers).concat([{ g: top, p: 1 }]) : A.layers;
@@ -83,6 +83,13 @@
       if (t < gAt - 0.25) { mode = "walk"; o.walkFrom = sp.x; o.walkTo = to; o.walkU = ease(wu); }
       else { o.x = to; o.giveK = clamp((t - gAt + 0.25) / 0.7, 0, 1); }
     }
+    if (mode === "lay") { const lc = World.layCycle(t, S.t0); o.layP = lc.p; o.layDone = lc.c >= 3; }
+    if (mode === "plant") o.drop = sp.drop || 104;
+    if (mode === "climb" && sp.path) {
+      const dAt = (sc.ev.find((e) => e.type === "dawn") || { at: S.t1 - 1 }).at, arrive = Math.max(S.t0 + 0.6, dAt - 0.35);
+      const cu = ease(clamp((t - S.t0 + 0.2) / (arrive - S.t0 + 0.2), 0, 1)), p = sp.path(cu);
+      o.x = p[0]; o.y = p[1]; o.arrived = cu >= 1; o.liftK = ev.dawn != null ? clamp(ev.dawn * 1.25 - 0.1, 0, 1) : 0; sc.figU = cu;
+    }
     if (mode === "lift") o.liftK = ev.dawn != null ? clamp(ev.dawn * 1.25 - 0.1, 0, 1) : ev.lift || 0;
     const st = Figure.stateAt(mode, u, t, o);
     st.light = sc.B ? Figure.lightOf(S.time, S.dawnTo, ease(ev.dawn || 0)) : Figure.lightOf(S.time);
@@ -111,8 +118,8 @@
       if (sc.fig) { const st = figState(sc, t, ev, P); hands = sc.fig.render(st); }
       if (S.place === "well") ev.pull = ev.glint != null ? clamp((t - S.t0 + 0.4) / Math.max(0.6, (sc.ev.find((e) => e.type === "glint") || { at: S.t1 }).at - S.t0 + 0.4), 0, 1) : clamp((t - S.t0) / (S.t1 - S.t0), 0, 1);
       if (S.place === "plain" && ev.shadows == null) ev.shadows = clamp((t - S.t0 + 0.3) / 1.4, 0, 1);
-      P.tick(t, ev, hands && hands.near, "base");
-      if (sc.B) { sc.B.g.setAttribute("opacity", ease(ev.dawn || 0).toFixed(3)); sc.B.tick(t, ev, hands && hands.near, "dawn"); }
+      P.tick(t, ev, hands && hands.near, "base", sc.figU);
+      if (sc.B) { sc.B.g.setAttribute("opacity", ease(ev.dawn || 0).toFixed(3)); sc.B.tick(t, ev, hands && hands.near, "dawn", sc.figU); }
       // the phrase
       const tIn = S.words.length ? S.words[0].s - 0.45 : S.t0, tOut = i === n - 1 && src ? src.t0 : b - XF;
       let vis = Math.min(i === 0 ? 1 : ease((t - Math.max(a, tIn - 0.25)) / 0.3), ease((tOut + 0.05 - t) / 0.3));

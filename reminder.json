@@ -9,33 +9,29 @@
    "text": "المُؤمِنُ القَويُّ خَيرٌ وأحَبُّ إلى اللهِ مِنَ المُؤمِنِ الضَّعيفِ،",
    "from": 0.194,
    "to": 5.66,
-   "place": "road",
-   "time": "morning",
-   "action": "carry",
+   "place": "build",
+   "time": "noon",
+   "action": "lay",
    "gold": [
     "القَويُّ"
    ],
-   "events": [
-    {
-     "type": "wind",
-     "on": "الضَّعيفِ،"
-    }
-   ],
+   "events": [],
    "en": ""
   },
   {
    "text": "وفي كُلٍّ خَيرٌ.",
    "from": 6.438,
    "to": 7.697,
-   "place": "roofs",
-   "time": "dusk",
-   "action": "stand",
+   "place": "oasis",
+   "time": "afternoon",
+   "action": "touch",
    "gold": [
     "خَيرٌ"
    ],
    "events": [
     {
-     "type": "lanterns"
+     "type": "dates",
+     "on": "خَيرٌ."
     }
    ],
    "en": ""
@@ -44,15 +40,15 @@
    "text": "احرِصْ على ما يَنفَعُكَ،",
    "from": 8.434,
    "to": 10.191,
-   "place": "well",
+   "place": "falaj",
    "time": "morning",
-   "action": "pull",
+   "action": "plant",
    "gold": [
     "يَنفَعُكَ"
    ],
    "events": [
     {
-     "type": "glint",
+     "type": "sprout",
      "on": "يَنفَعُكَ،"
     }
    ],
@@ -62,17 +58,21 @@
    "text": "واستَعِنْ باللهِ ولا تَعجِزْ.",
    "from": 10.843,
    "to": 13.46,
-   "place": "plain",
+   "place": "dune",
    "time": "night",
-   "action": "lift",
+   "action": "climb",
    "gold": [
     "باللهِ",
     "تَعجِزْ"
    ],
    "events": [
     {
+     "type": "wind",
+     "on": "واستَعِنْ"
+    },
+    {
      "type": "dawn",
-     "on": "باللهِ"
+     "on": "تَعجِزْ."
     }
    ],
    "en": ""
@@ -89,5 +89,5 @@
  "bilingual": false,
  "cover_scene": 3,
  "confirmed_by_user": true,
- "file_name": "المؤمن القوي"
+ "file_name": "المؤمن القوي - جديد"
 }

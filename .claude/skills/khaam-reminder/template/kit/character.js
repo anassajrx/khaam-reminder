@@ -225,6 +225,47 @@
         s.armNear = [-4 + 40 * k, -2 + 122 * k]; s.armFar = [4 + 30 * k, 8 + 108 * k];
         break;
       }
+      case "lay": {
+        // one brick a cycle: bend to the pile, rise with it, set it on the wall, step back to rest (p = 0..1 of the cycle)
+        const p = o.layP || 0, done = o.layDone;
+        const bend = done ? 0 : p < 0.2 ? ease(p / 0.2) : p < 0.42 ? 1 - ease((p - 0.2) / 0.22) : 0;
+        const reach = done ? 0 : p < 0.2 ? 0 : p < 0.62 ? ease((p - 0.2) / 0.42) : p < 0.78 ? 1 : 1 - ease((p - 0.78) / 0.22);
+        s.lean = 42 * bend + breathe * 0.3; s.head = 4 + 22 * bend - 8 * reach;
+        s.hipX = -10 * bend;
+        // hanging → down to the pile (bend) → forward and up to the wall's top (reach)
+        s.armNear = [-4 - 22 * bend + 82 * reach, 0 - 22 * bend + 98 * reach];
+        s.armFar = [4 - 18 * bend + 76 * reach, 8 - 18 * bend + 90 * reach];
+        break;
+      }
+      case "touch": {
+        // he reaches out and rests his hand on the young palm's frond, and holds it there
+        const k = ease(clamp(u * 2.2, 0, 1));
+        s.lean = 2 + breathe * 0.3; s.head = 2 - 6 * k + Math.sin(t * 0.8);
+        s.armNear = [-4 + 80 * k, 0 + 92 * k + Math.sin(t * 1.3) * 2 * k]; s.open = k > 0.6;
+        s.armFar = [4, 8];
+        break;
+      }
+      case "plant": {
+        // squatting by the seedling (the seat is low, the knees high), leaning in, patting the soil around the stem
+        s.sit = true; s.drop = o.drop || 104;
+        const k = ease(clamp(u * 3, 0, 1)), pat = Math.max(0, Math.sin(t * 5.2)) * k;
+        s.lean = 6 + 12 * k + breathe * 0.3; s.head = 12 + 14 * k;
+        s.armNear = [20 + 12 * k, 30 - 4 * k - 12 * pat]; s.armFar = [24 + 6 * k, 40 - 8 * k];
+        break;
+      }
+      case "climb": {
+        // up the ridge, leaning into the slope; at the crest he stands and raises his hands in dua as the light comes
+        if (!o.arrived) {
+          const ph = t * 1.5 * Math.PI * 2;
+          s.step = Math.sin(ph); s.sway = Math.sin(ph) * 8; s.bob = -Math.abs(Math.cos(ph)) * 6;
+          s.lean = 14; s.head = 6; s.armNear = [Math.sin(ph) * 24 + 6, Math.sin(ph) * 24 + 20]; s.armFar = [-Math.sin(ph) * 24 + 6, -Math.sin(ph) * 24 + 20];
+        } else {
+          const k = ease(o.liftK || 0);
+          s.head = 18 - 32 * k + Math.sin(t * 0.8) * 1.2; s.lean = 4 - 7 * k + breathe * 0.3;
+          s.armNear = [-4 + 34 * k, -2 + 150 * k]; s.armFar = [4 + 24 * k, 8 + 136 * k]; s.open = k > 0.5;
+        }
+        break;
+      }
       default: { s.lean = breathe * 0.4; s.head = 4; }
     }
     if (o.kind === "old" && mode !== "sit") { s.lean += 10; s.armNear = [32, 30]; }
