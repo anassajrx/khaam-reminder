@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storyboard</title>
+<style>
+  @font-face { font-family: "Amiri"; src: url("../fonts/Amiri-Bold.ttf") format("truetype"); font-weight: 700; }
+  @font-face { font-family: "Cormorant Garamond"; src: url("../fonts/CormorantGaramond.ttf") format("truetype"); font-weight: 300 700; }
+  :root { --bg: #14121A; --ink: #F4EEE3; --muted: #B9B0A4; --gold: #F2C46D; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "Cormorant Garamond", Georgia, serif; padding: 48px 40px 56px; }
+  h1 { font-family: "Amiri"; font-weight: 700; font-size: 44px; margin: 0 0 4px; text-align: center; }
+  .sub { text-align: center; color: var(--muted); font-size: 22px; margin-bottom: 36px; }
+  .row { display: flex; gap: 28px; justify-content: center; }
+  .panel { width: 360px; }
+  .frame { width: 360px; height: 640px; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .frame svg { width: 360px; height: 640px; display: block; }
+  .num { font-family: "Amiri"; color: var(--gold); font-size: 24px; margin: 16px 0 2px; }
+  .cap { font-size: 20px; line-height: 1.3; color: var(--ink); }
+  .cap b { color: var(--gold); font-weight: 600; }
+  .t { color: var(--muted); font-size: 17px; letter-spacing: .04em; }
+  body.single { padding: 0; }
+  body.single .frame { width: 1080px; height: 1920px; border-radius: 0; box-shadow: none; }
+  body.single .frame svg { width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<h1>المؤمن القوي · لوحة المشاهد</h1>
+<div class="sub">New scenes, same vibe — 5 frames · about 18 s · no music</div>
+<div class="row" id="row"></div>
+<script>
+const W = 1080, H = 1920;
+let gid = 0; const id = (s) => s + (++gid);
+const lin = (defs, stops, x2 = 0, y2 = 1) => { const i = id("l"); defs.push(`<linearGradient id="${i}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`); return `url(#${i})`; };
+const rad = (defs, stops, cx, cy, r) => { const i = id("r"); defs.push(`<radialGradient id="${i}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</radialGradient>`); return `url(#${i})`; };
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+const LIGHT = {
+  noon:      { cloth: "#FCF9F2", shade: "#D3CABA", skin: "#DEAC88", rim: "#FFFFFF", sandal: "#4A3424" },
+  afternoon: { cloth: "#F7E4CC", shade: "#C8A288", skin: "#CB906A", rim: "#FFDBA4", sandal: "#3A2418" },
+  morning:   { cloth: "#F8F4EB", shade: "#CEC7B8", skin: "#DBAA86", rim: "#FFFFFF", sandal: "#4A3424" },
+  dawn:      { cloth: "#EBD6CF", shade: "#A18CA2", skin: "#BA8A72", rim: "#FFD3A4", sandal: "#2A1E2A" },
+};
+
+// ---- the figure: faceless, white thobe, plain white ghutra, side view, facing +x ----
+function figure(x, y, s, pose, L, face = 1, lean = 0) {
+  const arm = (pts, w = 24) => `<path d="M${pts.map((p) => p.join(" ")).join(" L")}" fill="none" stroke="${L.cloth}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const armShade = (pts, w = 24) => `<path d="M${pts.map((p) => p.join(" ")).join(" L")}" fill="none" stroke="${L.shade}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hand = ([hx, hy]) => `<ellipse cx="${hx}" cy="${hy}" rx="11" ry="13" fill="${L.skin}"/>`;
+  let body = "", far = "", near = "", extra = "";
+  const head = (hx, hy, tilt = 0) => `<g transform="translate(${hx} ${hy}) rotate(${tilt})">
+      <path d="M-6 26 L-6 44 L16 44 L16 22 Z" fill="${L.skin}"/>
+      <ellipse cx="6" cy="0" rx="30" ry="36" fill="${L.skin}"/>
+      <path d="M-34 6 Q-38 -46 6 -48 Q42 -46 40 -10 Q38 4 30 6 Q20 -30 -6 -28 Q-20 -10 -20 30 Q-24 64 -36 84 L-60 84 Q-44 50 -34 6 Z" fill="${L.cloth}"/>
+      <path d="M-34 6 Q-38 -46 6 -48 Q-24 -38 -26 0 Q-28 50 -48 84 L-60 84 Q-44 50 -34 6 Z" fill="${L.shade}" opacity=".55"/>
+      <path d="M6 -48 Q42 -46 40 -10" fill="none" stroke="${L.rim}" stroke-width="3.5" opacity=".7" stroke-linecap="round"/>
+    </g>`;
+  if (pose === "crouch") {
+    // planting: low, back bent, one knee forward (a working crouch, not a prostration)
+    body = `<path d="M-70 -4 Q-86 -120 -40 -210 Q-6 -262 40 -262 Q78 -250 84 -214 Q70 -150 92 -86 Q118 -40 96 -4 Z" fill="${L.cloth}"/>
+            <path d="M-70 -4 Q-86 -120 -40 -210 Q-14 -250 18 -258 Q-30 -200 -36 -110 Q-36 -40 -20 -4 Z" fill="${L.shade}" opacity=".6"/>
+            <ellipse cx="-50" cy="-2" rx="22" ry="7" fill="${L.sandal}"/><ellipse cx="92" cy="-2" rx="22" ry="7" fill="${L.sandal}"/>`;
+    far = armShade([[30, -230], [70, -150], [118, -98]]) + hand([118, -98]);
+    near = arm([[46, -226], [96, -140], [150, -40]]) + hand([150, -40]);
+    return `<g transform="translate(${x} ${y}) scale(${s * face} ${s})"><ellipse cx="10" cy="2" rx="120" ry="14" fill="#000" opacity=".22"/>${far}${body}${head(70, -306, 18)}${near}</g>`;
+  }
+  // standing family of poses
+  const thobe = `<path d="M-38 -372 Q-50 -300 -58 -160 Q-64 -60 -66 -10 L62 -10 Q58 -80 52 -170 Q46 -300 40 -372 Q2 -388 -38 -372 Z" fill="${L.cloth}"/>
+    <path d="M-38 -372 Q-50 -300 -58 -160 Q-64 -60 -66 -10 L-14 -10 Q-22 -120 -18 -250 Q-14 -330 0 -380 Q-20 -380 -38 -372 Z" fill="${L.shade}" opacity=".55"/>
+    <path d="M40 -372 Q46 -300 52 -170 Q58 -80 62 -10" fill="none" stroke="${L.rim}" stroke-width="4" opacity=".6"/>
+    <path d="M6 -366 L6 -250" stroke="${L.shade}" stroke-width="2.5" opacity=".5"/>`;
+  const feet = (a = 0) => `<ellipse cx="${-28 - a}" cy="-4" rx="22" ry="7" fill="${L.sandal}"/><ellipse cx="${30 + a}" cy="-4" rx="22" ry="7" fill="${L.sandal}"/>`;
+  let hd = head(8, -440), stride = 0;
+  if (pose === "brick") {
+    far = armShade([[-4, -350], [50, -300], [104, -332]]);
+    near = arm([[16, -352], [70, -296], [124, -330]]) + hand([124, -330]);
+    extra = `<g transform="translate(96 -372) rotate(-6)"><rect x="0" y="0" width="96" height="46" rx="4" fill="#B98A5C"/><rect x="0" y="0" width="96" height="10" fill="#D8AE7E"/><path d="M8 30 L40 28 M52 18 L86 20" stroke="#8A6040" stroke-width="3"/></g>`;
+    hd = head(14, -442, 6);
+  } else if (pose === "touch") {
+    far = armShade([[-6, -350], [-14, -260], [-6, -190]]) + hand([-6, -190]);
+    near = arm([[14, -352], [80, -320], [146, -336]]) + hand([146, -336]);
+  } else if (pose === "climb") {
+    stride = 30;
+    far = armShade([[-6, -350], [-46, -280], [-70, -220]]) + hand([-70, -220]);
+    near = arm([[14, -350], [60, -290], [76, -226]]) + hand([76, -226]);
+    hd = head(20, -440, 10);
+  } else if (pose === "raise") {
+    far = armShade([[-2, -350], [30, -290], [84, -318]]) + `<ellipse cx="88" cy="-320" rx="16" ry="8" fill="${L.skin}" transform="rotate(-20 88 -320)"/>`;
+    near = arm([[16, -350], [44, -286], [100, -310]]) + `<ellipse cx="106" cy="-312" rx="17" ry="8" fill="${L.skin}" transform="rotate(-20 106 -312)"/>`;
+    hd = head(10, -442, -8);
+  } else {
+    far = armShade([[-6, -350], [-14, -260], [-6, -190]]) + hand([-6, -190]);
+    near = arm([[14, -352], [22, -262], [16, -192]]) + hand([16, -192]);
+  }
+  return `<g transform="translate(${x} ${y}) scale(${s * face} ${s}) rotate(${lean})"><ellipse cx="0" cy="2" rx="80" ry="13" fill="#000" opacity=".22"/>${far}${feet(stride)}${thobe}${hd}${extra}${near}</g>`;
+}
+
+// ---- words: Amiri, right to left, gold key words ----
+function words(lines, gold, y = 300, size = 92) {
+  return lines.map((ln, i) => `<text x="540" y="${y + i * size * 1.55}" text-anchor="middle" direction="rtl" font-family="Amiri" font-weight="700" font-size="${size}" fill="#F4EEE3" style="paint-order:stroke" stroke="rgba(0,0,0,.18)" stroke-width="6">${ln.split(" ").map((w) => `<tspan fill="${gold.some((g) => w.replace(/[.,،:؛]/g, "") === g.replace(/[.,،:؛]/g, "")) ? "#F2C46D" : "#F4EEE3"}">${w} </tspan>`).join("")}</text>`).join("");
+}
+const grain = (defs) => { const i = id("g"); defs.push(`<filter id="${i}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .09 0"/></filter>`); return `<rect width="${W}" height="${H}" filter="url(#${i})"/>`; };
+const vignette = (defs) => `<rect width="${W}" height="${H}" fill="${rad(defs, [[0, "#000", 0], [0.65, "#000", 0], [1, "#000", 0.45]], 540, 960, 1200)}"/>`;
+const svg = (defs, body) => { const g = grain(defs), v = vignette(defs); return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${defs.join("")}</defs>${body}${g}${v}</svg>`; };
+
+function palm(x, y, h, lean, frond, trunk, dates, sc = 1, rand = rng(x)) {
+  const tx = x + lean, ty = y - h;
+  let s = `<path d="M${x - 14 * sc} ${y} Q${x + lean * 0.4} ${y - h * 0.5} ${tx - 8 * sc} ${ty} L${tx + 8 * sc} ${ty} Q${x + lean * 0.4 + 18 * sc} ${y - h * 0.5} ${x + 14 * sc} ${y} Z" fill="${trunk}"/>`;
+  for (let k = 1; k < 14; k++) { const u = k / 14, px = x + (tx - x) * u + lean * 0.2 * Math.sin(u * 3), py = y - h * u; s += `<path d="M${px - 13 * sc} ${py} l${26 * sc} ${-6 * sc}" stroke="#000" stroke-opacity=".18" stroke-width="${4 * sc}"/>`; }
+  const n = 11;
+  for (let k = 0; k < n; k++) {
+    const a = -Math.PI + (k / (n - 1)) * Math.PI + (rand() - 0.5) * 0.25, len = (190 + rand() * 70) * sc, droop = (60 + rand() * 50) * sc;
+    const ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * 0.55 + droop, mx = tx + Math.cos(a) * len * 0.55, my = ty + Math.sin(a) * len * 0.5 - 20 * sc;
+    s += `<path d="M${tx} ${ty} Q${mx} ${my} ${ex} ${ey} Q${mx + 6} ${my + 26 * sc} ${tx} ${ty + 8}" fill="${frond}"/>`;
+  }
+  if (dates) for (const sx of [-1, 1]) { const bx = tx + sx * 34 * sc, by = ty + 30 * sc; s += `<path d="M${tx} ${ty + 6} Q${bx} ${ty} ${bx} ${by}" stroke="#C98A3A" stroke-width="${4 * sc}" fill="none"/>`; for (let j = 0; j < 22; j++) { const rr = j / 22, ang = j * 2.4; s += `<circle cx="${bx + Math.cos(ang) * 22 * sc * (1 - rr * 0.6)}" cy="${by + rr * 90 * sc + Math.sin(ang) * 6 * sc}" r="${6.5 * sc}" fill="${dates}" stroke="#7A3A14" stroke-opacity=".35" stroke-width="${1.5 * sc}"/>`; } }
+  return s;
+}
+
+// ================= the five frames =================
+const scenes = [];
+
+// 1. mud-brick wall at noon: «المؤمن القوي…»
+scenes.push(() => {
+  const d = [], r = rng(11);
+  let b = `<rect width="${W}" height="${H}" fill="${lin(d, [[0, "#3E8FD0"], [0.35, "#6FB2E2"], [0.6, "#BFDDEE"], [0.68, "#EEF3EC"], [1, "#EEF3EC"]])}"/>`;
+  b += `<circle cx="250" cy="560" r="700" fill="${rad(d, [[0, "#FFFDF0", 0.8], [0.2, "#FFFDF0", 0.3], [1, "#FFFDF0", 0]], 250, 560, 700)}"/><circle cx="250" cy="560" r="58" fill="#FFFDF0"/>`;
+  b += `<path d="M-20 1230 Q160 1150 330 1200 T700 1180 T1100 1210 L1100 1400 L-20 1400 Z" fill="#D8C4A2"/>`;
+  // far town
+  let tx = 20; while (tx < 1080) { const w = 50 + r() * 70, h = 50 + r() * 70; b += `<rect x="${tx}" y="${1250 - h}" width="${w}" height="${h + 40}" fill="#C9A97C"/><rect x="${tx + w * 0.3}" y="${1270 - h}" width="10" height="14" fill="#8E6C4A" opacity=".5"/>`; tx += w + 6; }
+  b += `<rect x="0" y="1270" width="${W}" height="${H}" fill="${lin(d, [[0, "#E8CE9F"], [1, "#C9A472"]])}"/>`;
+  // half-built wall on the right, stepped top, palm-trunk scaffold
+  const wx = 620; let wall = `M${wx} 1560 L${wx} 1080`; const steps = [[wx, 1080], [720, 1080], [720, 1020], [860, 1020], [860, 960], [1100, 960], [1100, 1560]];
+  wall = "M" + [[wx, 1560], ...steps].map((p) => p.join(" ")).join(" L") + " Z";
+  b += `<path d="${wall}" fill="#D9B583"/><path d="M${wx} 1560 L${wx} 1080 L${wx + 30} 1080 L${wx + 30} 1560 Z" fill="#A47E55" opacity=".7"/>`;
+  for (let row = 0; row < 12; row++) { const yy = 1100 + row * 42, off = row % 2 ? 0 : 45; b += `<path d="M${wx} ${yy} L1080 ${yy}" stroke="#A47E55" stroke-width="3" opacity=".55"/>`; for (let xx = wx + off; xx < 1080; xx += 90) if (yy > (xx < 720 ? 1080 : xx < 860 ? 1020 : 960)) b += `<path d="M${xx} ${yy} l0 42" stroke="#A47E55" stroke-width="3" opacity=".45"/>`; }
+  b += `<path d="M700 1560 L690 900 M1000 1560 L1010 860 M680 1000 L1030 990" stroke="#7A5634" stroke-width="16" stroke-linecap="round"/><path d="M680 1000 L1030 990" stroke="#5A3A22" stroke-width="5" opacity=".6"/>`;
+  // brick pile + dust puff where the brick lands
+  for (let k = 0; k < 7; k++) { const px = 150 + (k % 4) * 70 + (k > 3 ? 35 : 0), py = 1520 - (k > 3 ? 40 : 0); b += `<rect x="${px}" y="${py}" width="66" height="38" rx="3" fill="#B98A5C"/><rect x="${px}" y="${py}" width="66" height="8" fill="#D8AE7E"/>`; }
+  for (let k = 0; k < 6; k++) b += `<circle cx="${640 + r() * 80}" cy="${1060 + r() * 40}" r="${18 + r() * 22}" fill="#F3E2C4" opacity="${0.35 + r() * 0.3}"/>`;
+  b += figure(470, 1560, 1.25, "brick", LIGHT.noon);
+  b += `<rect x="0" y="1600" width="${W}" height="320" fill="${lin(d, [[0, "#C9A472", 0], [1, "#8E6C4A", 0.6]])}"/>`;
+  b += words(["المُؤمِنُ القَويُّ خَيرٌ وأحَبُّ", "إلى اللهِ مِنَ المُؤمِنِ الضَّعيفِ،"], ["القَويُّ"], 290, 88);
+  return svg(d, b);
+});
+
+// 2. oasis at afternoon: «وفي كل خير»
+scenes.push(() => {
+  const d = [], r = rng(22);
+  let b = `<rect width="${W}" height="${H}" fill="${lin(d, [[0, "#4F7FB6"], [0.3, "#7C9CC2"], [0.52, "#C7AE97"], [0.64, "#EDBB82"], [1, "#F8C77E"]])}"/>`;
+  b += `<circle cx="860" cy="1080" r="900" fill="${rad(d, [[0, "#FFD58C", 0.9], [0.2, "#FFD58C", 0.4], [1, "#FFD58C", 0]], 860, 1080, 900)}"/><circle cx="860" cy="1080" r="70" fill="#FFE2A8"/>`;
+  for (let k = 0; k < 9; k++) b += palm(60 + k * 125 + r() * 40, 1260, 200 + r() * 120, (r() - 0.5) * 40, "#B88A6C", "#A47A5E", null, 0.45, r);
+  b += `<rect x="0" y="1250" width="${W}" height="${H}" fill="${lin(d, [[0, "#D9A570"], [1, "#A8724A"]])}"/>`;
+  b += `<path d="M0 1380 Q300 1340 600 1370 T1080 1350 L1080 1420 L0 1440 Z" fill="#8A9A5A" opacity=".5"/>`;
+  // long shadows to the left
+  b += `<path d="M300 1540 L-80 1610 L-80 1650 L310 1556 Z" fill="#5F3F2D" opacity=".35"/><path d="M800 1540 L560 1590 L560 1610 L806 1552 Z" fill="#5F3F2D" opacity=".35"/>`;
+  b += palm(300, 1550, 820, 30, "#5F3F2D", "#6E4A32", "#E08A3A", 1.15, r);
+  b += palm(820, 1550, 300, -10, "#6E4A32", "#7A5436", "#F0A048", 0.75, r);
+  b += figure(610, 1560, 1.15, "touch", LIGHT.afternoon);
+  for (let k = 0; k < 4; k++) b += `<path d="M${620 + k * 60} ${820 + k * 28} q14 -12 28 0 q14 -12 28 0" fill="none" stroke="#5F3F2D" stroke-width="5" stroke-linecap="round"/>`;
+  b += words(["وفي كُلٍّ خَيرٌ."], ["خَيرٌ"], 330, 104);
+  return svg(d, b);
+});
+
+// 3. falaj and field at morning: «احرص على ما ينفعك»
+scenes.push(() => {
+  const d = [], r = rng(33);
+  let b = `<rect width="${W}" height="${H}" fill="${lin(d, [[0, "#5E9ED2"], [0.3, "#86BCE3"], [0.5, "#B6D7EC"], [0.6, "#E8E8DC"], [1, "#F6E3BF"]])}"/>`;
+  b += `<circle cx="820" cy="720" r="700" fill="${rad(d, [[0, "#FFF4D2", 0.8], [0.2, "#FFF4D2", 0.3], [1, "#FFF4D2", 0]], 820, 720, 700)}"/><circle cx="820" cy="720" r="54" fill="#FFF7DE"/>`;
+  b += `<path d="M-20 1180 L120 1010 L210 1090 L330 930 L470 1080 L560 1000 L700 1120 L820 980 L960 1090 L1100 1020 L1100 1260 L-20 1260 Z" fill="#9FB3B8"/>`;
+  b += `<path d="M-20 1220 L160 1110 L300 1170 L420 1100 L560 1180 L760 1110 L940 1190 L1100 1140 L1100 1280 L-20 1280 Z" fill="#7F969A"/>`;
+  b += `<rect x="150" y="1150" width="56" height="110" fill="#C9A273"/><path d="M146 1150 l6 -14 l8 14 l8 -14 l8 14 l8 -14 l8 14 l8 -14 l8 14" fill="#C9A273"/>`;
+  for (let k = 0; k < 6; k++) b += palm(420 + k * 110 + r() * 30, 1270, 140 + r() * 80, (r() - 0.5) * 30, "#5E7A50", "#7A6A50", null, 0.4, r);
+  b += `<rect x="0" y="1260" width="${W}" height="${H}" fill="${lin(d, [[0, "#E2C08E"], [1, "#B98E5C"]])}"/>`;
+  // green plots
+  b += `<path d="M0 1300 L460 1290 L420 1400 L0 1420 Z" fill="#7E9F5A"/><path d="M640 1290 L1080 1300 L1080 1430 L700 1410 Z" fill="#6C8F4C"/>`;
+  for (let k = 0; k < 40; k++) { const px = r() * 1080, py = 1300 + r() * 110; if (px < 440 || px > 680) b += `<path d="M${px} ${py} l-5 -16 M${px} ${py} l6 -14" stroke="#4E7038" stroke-width="3"/>`; }
+  // the falaj: a channel from the back down to the front
+  b += `<path d="M520 1280 Q500 1420 420 1560 Q360 1680 300 1920 L420 1920 Q470 1700 520 1580 Q590 1420 570 1280 Z" fill="#9C7650"/>`;
+  b += `<path d="M534 1280 Q514 1420 440 1560 Q384 1680 330 1920 L390 1920 Q440 1700 500 1580 Q570 1420 556 1280 Z" fill="${lin(d, [[0, "#9CC9E0"], [1, "#4E8FB0"]])}"/>`;
+  for (let k = 0; k < 7; k++) b += `<path d="M${520 - k * 28} ${1320 + k * 85} q10 -4 20 0" stroke="#FFFFFF" stroke-width="4" opacity=".7" stroke-linecap="round"/>`;
+  // the seedling beside the channel, with a new leaf opening
+  b += `<g transform="translate(-70 0)"><circle cx="600" cy="1500" r="90" fill="#F2C46D" opacity=".22"/><ellipse cx="600" cy="1622" rx="70" ry="16" fill="#7A5634" opacity=".75"/><path d="M600 1620 L600 1490" stroke="#4E7038" stroke-width="10" stroke-linecap="round"/><path d="M600 1560 Q540 1530 520 1480 Q584 1486 600 1548 Z M600 1528 Q660 1486 690 1460 Q682 1520 602 1536 Z M600 1494 Q586 1450 600 1420 Q616 1452 602 1494 Z" fill="#6FAE4A"/></g>`;
+  b += figure(780, 1636, 1.2, "crouch", LIGHT.morning, -1);
+  b += words(["احرِصْ على ما يَنفَعُكَ،"], ["يَنفَعُكَ"], 330, 104);
+  return svg(d, b);
+});
+
+// 4 & 5. the dune before dawn, then sunrise with the source card
+function dune(card) {
+  const d = [], r = rng(card ? 55 : 44);
+  let b = `<rect width="${W}" height="${H}" fill="${lin(d, card ? [[0, "#2A3D6A"], [0.3, "#5A5A8A"], [0.5, "#C07E7E"], [0.6, "#F0A876"], [1, "#F8CE90"]] : [[0, "#152747"], [0.3, "#34477A"], [0.52, "#8A6A8C"], [0.62, "#D68E72"], [1, "#F6C48A"]])}"/>`;
+  for (let k = 0; k < 70; k++) b += `<circle cx="${r() * 1080}" cy="${r() * 800}" r="${1 + r() * 2.2}" fill="#FFFFFF" opacity="${(card ? 0.15 : 0.5) * r()}"/>`;
+  const sy = card ? 1020 : 1130, sx = 760;
+  b += `<circle cx="${sx}" cy="${sy}" r="1000" fill="${rad(d, [[0, "#FFD9A0", 0.95], [0.18, "#FFD9A0", 0.4], [1, "#FFD9A0", 0]], sx, sy, 1000)}"/>`;
+  for (let k = 0; k < 12; k++) { const a = -Math.PI + (k + 0.5) / 12 * Math.PI; b += `<path d="M${sx} ${sy} L${sx + Math.cos(a - 0.04) * 1600} ${sy + Math.sin(a - 0.04) * 1600} L${sx + Math.cos(a + 0.04) * 1600} ${sy + Math.sin(a + 0.04) * 1600} Z" fill="#FFE2B0" opacity=".07"/>`; }
+  b += `<circle cx="${sx}" cy="${sy}" r="${card ? 90 : 80}" fill="#FFDDA6"/>`;
+  // far dunes
+  b += `<path d="M-20 1160 Q200 1090 420 1150 T860 1120 T1100 1150 L1100 1400 L-20 1400 Z" fill="#6A5470"/>`;
+  b += `<path d="M-20 1250 Q260 1180 520 1240 T1100 1230 L1100 1500 L-20 1500 Z" fill="#4E4868"/>`;
+  // the big dune: the crest, a long lit face on the right, the shade slip face curving down to the left
+  const cx = card ? 600 : 640, cy = card ? 1210 : 1180;
+  const ridge = `M-20 1500 Q260 1330 ${cx - 40} ${cy + 6} Q${cx} ${cy - 4} ${cx + 30} ${cy + 2} Q${cx + 300} ${cy + 70} 1100 1330`;
+  b += `<path d="${ridge} L1100 1920 L-20 1920 Z" fill="${lin(d, [[0, card ? "#E2A07E" : "#C88E7A"], [1, "#6A4A5A"]])}"/>`;
+  b += `<path d="M-20 1500 Q260 1330 ${cx - 40} ${cy + 6} Q${cx} ${cy - 4} ${cx + 30} ${cy + 2} Q${cx - 40} ${cy + 260} ${cx - 220} 1520 Q${cx - 380} 1720 ${cx - 330} 1920 L-20 1920 Z" fill="#3A3048"/>`;
+  b += `<path d="${ridge}" fill="none" stroke="#FFD3A4" stroke-width="5" opacity=".75"/>`;
+  for (let k = 0; k < 10; k++) b += `<path d="M${cx + 40 + k * 46} ${1500 + k * 38} q40 -10 80 -2" stroke="#FFE2B0" stroke-width="3" opacity=".22" fill="none"/>`;
+  if (!card) {
+    // footprints up the shade face
+    for (let k = 0; k < 14; k++) { const u = k / 14, fx = -10 + u * (cx - 60), fy = 1500 - (1 - (1 - u) * (1 - u)) * (1500 - cy - 14) + 14; b += `<ellipse cx="${fx}" cy="${fy + (k % 2) * 8}" rx="${11 - u * 6}" ry="${4.5 - u * 2.5}" fill="#3A2A3A" opacity=".55"/>`; }
+    b += figure(cx - 20, cy + 8, 1.05, "raise", LIGHT.dawn);
+    b += words(["واستَعِنْ باللهِ ولا تَعجِزْ."], ["باللهِ", "تَعجِزْ."], 330, 100);
+  } else {
+    for (let k = 0; k < 26; k++) b += `<path d="M${cx + 40 + r() * 400} ${cy - r() * 50} q30 -6 60 0" stroke="#FFE2B0" stroke-width="${2 + r() * 2}" opacity="${0.25 + r() * 0.3}" fill="none" stroke-linecap="round"/>`;
+    b += figure(cx, cy + 6, 0.55, "stand", LIGHT.dawn);
+    b += `<text x="540" y="330" text-anchor="middle" direction="rtl" font-family="Amiri" font-weight="700" font-size="66" fill="#F4EEE3">الراوي : أبو هريرة</text>
+          <path d="M380 382 L520 382 M560 382 L700 382" stroke="#F4EEE3" stroke-width="2" opacity=".5"/><circle cx="540" cy="382" r="6" fill="#F2C46D"/>
+          <text x="540" y="470" text-anchor="middle" direction="rtl" font-family="Amiri" font-weight="700" font-size="66" fill="#F4EEE3">خلاصة حكم المحدث : صحيح</text>
+          <text x="540" y="600" text-anchor="middle" direction="rtl" font-family="Amiri" font-weight="700" font-size="96" fill="#F2C46D">صحيح مسلم ٢٦٦٤</text>`;
+  }
+  return svg(d, b);
+}
+scenes.push(() => dune(false));
+scenes.push(() => dune(true));
+
+const caps = [
+  ["0.2 – 5.7 s", "<b>Building a mud-brick wall · noon.</b> He lifts a brick and sets it on the half-built wall; a puff of dust; the camera pushes in. Gold: القوي"],
+  ["6.4 – 7.7 s", "<b>Oasis · golden afternoon.</b> A tall palm and a young palm, both heavy with dates. He rests his hand on the young one; the dates glow on «خير». Birds cross."],
+  ["8.4 – 10.2 s", "<b>Falaj and field · morning.</b> He plants a seedling by the channel; the water runs down to it and a new leaf opens on «ينفعك»."],
+  ["10.8 – 13.5 s", "<b>The dune · before dawn.</b> He climbs, footprints behind him; at the crest he raises his hands in dua and the sun breaks on «تعجز»."],
+  ["13.5 – 17.8 s", "<b>Source card · sunrise.</b> The camera pulls back; sand streams off the crest, he stands small on top."],
+];
+const only = new URLSearchParams(location.search).get("frame");
+const row = document.getElementById("row");
+if (only != null) { document.body.className = "single"; document.querySelector("h1").remove(); document.querySelector(".sub").remove(); row.innerHTML = `<div class="frame">${scenes[+only]()}</div>`; }
+else row.innerHTML = scenes.map((f, i) => `<div class="panel"><div class="frame">${f()}</div><div class="num">${i + 1}</div><div class="t">${caps[i][0]}</div><div class="cap">${caps[i][1]}</div></div>`).join("");
+document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+</script>
+</body>
+</html>
