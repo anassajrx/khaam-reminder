@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../engine/overlay.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"><canvas id="c"></canvas><div id="ui"></div></div>
+<script type="module">
+import * as K from '../../engine/kit3d.js';
+import { shot, SHOTS } from './board.js';
+await K.loadFonts('/fonts/');
+const st = K.makeStage(document.getElementById('c'), 1080, 1920);
+window.SHOT_COUNT = SHOTS.length;
+window.shot = async (i) => { await shot(i, st, document.getElementById('ui')); await document.fonts.ready; return true; };
+window.ready = true;
+</script>
+</body></html>
