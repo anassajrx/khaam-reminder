@@ -309,3 +309,99 @@ export function toScreen(v, camera, w, h) {
   const p = v.clone().project(camera);
   return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h };
 }
+
+// ---------- shared camera helper ----------
+// lift = how far above centre the look-target sits on screen (fraction of height), so subjects clear the caption.
+export function look(cam, from, to, lift = 0.1) {
+  cam.position.set(...from); cam.lookAt(...to);
+  cam.setViewOffset(1080, 1920, 0, 1920 * lift, 1080, 1920);
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+}
+
+// ---------- café / network props ----------
+export function router(o = {}) {
+  const g = new THREE.Group();
+  const body = rbox(12, 3, 7, 1, mat(o.color ?? 0xf2f0ea, { roughness: 0.4 })); body.position.y = 1.5; g.add(body);
+  for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshBasicMaterial({ color: i < 4 ? 0x2bd46a : 0xf5b82e })); l.position.set(-3 + i * 1.5, 2.2, 3.55); g.add(l); }
+  for (const x of [-4.5, 4.5]) { const a = rbox(0.9, 9, 0.9, 0.4, mat(0x2a2d33, { roughness: 0.5 })); a.position.set(x, 6.5, -2.5); a.rotation.z = x < 0 ? 0.18 : -0.18; g.add(a); }
+  return g;
+}
+
+// Fan of Wi-Fi arcs (vertical, facing +z of the group). Rotate the group to aim it.
+export function wifiRings(color = C.green, n = 3, r0 = 3, step = 3, o = {}) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o.opacity ?? 0.95 });
+  for (let i = 0; i < n; i++) {
+    const t = new THREE.Mesh(new THREE.TorusGeometry(r0 + i * step, o.thick ?? 0.45, 10, 40, Math.PI / 2), m.clone());
+    t.rotation.z = Math.PI / 4; t.material.opacity = (o.opacity ?? 0.95) * (1 - i * 0.18); g.add(t);
+  }
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(r0 * 0.3, 16, 12), m); g.add(dot);
+  return g;
+}
+
+export function laptop(o = {}) {
+  const W = o.w ?? 16, D = o.d ?? 10.5;
+  const g = new THREE.Group();
+  const shell = mat(o.color ?? 0x2b2f36, { roughness: 0.4, metalness: 0.5 });
+  const base = rbox(W, 0.7, D, 0.3, shell); base.position.y = 0.35; g.add(base);
+  const kb = new THREE.Mesh(new THREE.PlaneGeometry(W - 2, D * 0.45), mat(0x15171b)); kb.rotation.x = -Math.PI / 2; kb.position.set(0, 0.72, -D * 0.12); g.add(kb);
+  const hinge = new THREE.Group(); hinge.position.set(0, 0.7, -D / 2); g.add(hinge);
+  hinge.rotation.x = -(o.open ?? 0.32);
+  const lid = rbox(W, D, 0.5, 0.25, shell); lid.position.set(0, D / 2, 0); hinge.add(lid);
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 672;
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, D - 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  scr.position.set(0, D / 2, 0.26); hinge.add(scr);
+  g.userData = { canvas, tex, ctx: canvas.getContext('2d'), redraw: () => (tex.needsUpdate = true) };
+  return g;
+}
+
+export function envelope(s = 1, o = {}) {
+  const g = new THREE.Group();
+  const paper = mat(o.color ?? 0xfbf7ee, { roughness: 0.85 });
+  const body = rbox(5, 0.35, 3.4, 0.12, paper); g.add(body);
+  const sh = new THREE.Shape(); sh.moveTo(-2.45, 0); sh.lineTo(2.45, 0); sh.lineTo(0, -1.9); sh.closePath();
+  const flap = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat(o.flap ?? 0xe9e1cf, { side: THREE.DoubleSide }));
+  flap.rotation.x = -Math.PI / 2; flap.position.set(0, 0.19, -1.68);
+  if (o.open) { flap.rotation.x = -Math.PI / 2 + 2.6; }
+  g.add(flap);
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.1, 20), mat(o.seal ?? C.red)); seal.position.set(0, 0.22, -0.05); if (!o.open) g.add(seal);
+  g.traverse(m => m.isMesh && (m.castShadow = true));
+  g.scale.setScalar(s); return g;
+}
+
+export function padlock(s = 1, color = C.green) {
+  const g = new THREE.Group();
+  const m = mat(color, { roughness: 0.3, metalness: 0.5 });
+  const body = rbox(6, 5, 2.4, 0.6, m); body.position.y = 2.5; g.add(body);
+  const sh = new THREE.Mesh(new THREE.TorusGeometry(2, 0.55, 14, 32, Math.PI), mat(0xc9ced6, { roughness: 0.25, metalness: 0.9 }));
+  sh.position.y = 5.6; sh.castShadow = true; g.add(sh);
+  for (const x of [-2, 2]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 14), sh.material); leg.position.set(x, 5.2, 0); g.add(leg); }
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.2, 16), mat(0x10261a)); hole.rotation.x = Math.PI / 2; hole.position.set(0, 2.8, 1.21); g.add(hole);
+  g.scale.setScalar(s); return g;
+}
+
+export function cafeTable(o = {}) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.35, 32), mat(o.top ?? 0xf4efe4, { roughness: 0.5 })); top.position.y = 4.4; top.castShadow = top.receiveShadow = true;
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.3, 10), mat(0x2a2d33, { metalness: 0.5, roughness: 0.4 })); leg.position.y = 2.2;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.25, 24), leg.material); foot.position.y = 0.12;
+  g.add(top, leg, foot);
+  if (o.tea !== false) {
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 1.3, 16), new THREE.MeshPhysicalMaterial({ color: 0xc98a2a, transmission: 0.4, roughness: 0.1, transparent: true, opacity: 0.85 }));
+    glass.position.set(0.8, 5.2, 0.4); const mint = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), mat(0x3f8f3a, { flatShading: true })); mint.position.set(0.8, 6, 0.4);
+    const pot = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), mat(0xd9dde3, { metalness: 0.9, roughness: 0.2 })); pot.scale.y = 0.8; pot.position.set(-0.9, 5.25, -0.3);
+    const lidc = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 16), pot.material); lidc.position.set(-0.9, 6.1, -0.3);
+    g.add(glass, mint, pot, lidc);
+  }
+  g.traverse(m => m.isMesh && (m.castShadow = true));
+  return g;
+}
+
+export function chair(color = 0xc0392b) {
+  const g = new THREE.Group(); const m = mat(color, { roughness: 0.6 });
+  const seat = rbox(2.6, 0.35, 2.6, 0.12, m); seat.position.y = 2.6; g.add(seat);
+  const back = rbox(2.6, 2.6, 0.3, 0.12, m); back.position.set(0, 4, -1.15); g.add(back);
+  for (const [x, z] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 8), mat(0x2a2d33)); l.position.set(x, 1.3, z); g.add(l); }
+  return g;
+}

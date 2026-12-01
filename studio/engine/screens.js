@@ -96,3 +96,75 @@ export function pin(ph) {
   for (let i = 0; i < 6; i++) { g.fillStyle = '#25d366'; g.beginPath(); g.arc(110 + i * 64, 360, 16, 0, 7); g.fill(); }
   ph.userData.redraw();
 }
+
+function wifiIcon(g, x, y, s, col, bars = 3) {
+  g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = s * 0.16;
+  for (let i = 1; i <= 3; i++) { g.globalAlpha = i <= bars ? 1 : 0.25; g.beginPath(); g.arc(x, y, s * i * 0.32, -Math.PI * 0.75, -Math.PI * 0.25); g.stroke(); }
+  g.globalAlpha = 1; g.fillStyle = col; g.beginPath(); g.arc(x, y, s * 0.1, 0, 7); g.fill();
+}
+function lockIcon(g, x, y, s, col) {
+  g.fillStyle = col; roundRect(g, x - s * 0.4, y - s * 0.1, s * 0.8, s * 0.6, s * 0.1); g.fill();
+  g.strokeStyle = col; g.lineWidth = s * 0.12; g.beginPath(); g.arc(x, y - s * 0.1, s * 0.26, Math.PI, 0); g.stroke();
+}
+
+// Wi-Fi network list: nets = [{name, lock, bars, hi}]
+export function wifiList(ph, nets) {
+  const g = ph.userData.ctx; base(g, '#f2f2f7'); statusBar(g, '#111');
+  g.fillStyle = '#111'; g.textAlign = 'right'; g.font = `700 44px ${FONT}`; g.fillText('Wi-Fi', W - 40, 150);
+  g.fillStyle = '#777'; g.font = `600 24px ${FONT}`; g.fillText('الشبكات القريبة', W - 40, 215);
+  g.fillStyle = '#fff'; roundRect(g, 24, 235, W - 48, nets.length * 110, 26); g.fill();
+  nets.forEach((n, i) => {
+    const y = 235 + i * 110;
+    if (n.hi) { g.fillStyle = n.hi; roundRect(g, 30, y + 6, W - 60, 98, 22); g.fill(); }
+    if (i) { g.fillStyle = '#e3e3e8'; g.fillRect(40, y, W - 80, 2); }
+    g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#111'; g.font = `600 32px ${FONT}`; g.fillText(n.name, 50, y + 66);
+    wifiIcon(g, W - 70, y + 74, 52, '#111', n.bars ?? 3);
+    if (n.lock) lockIcon(g, W - 130, y + 56, 30, '#111');
+    g.direction = 'rtl';
+  });
+  ph.userData.redraw();
+}
+
+// Fake "log in to use the Wi-Fi" page (generic — no real brand).
+export function fakeLogin(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#ffffff'); statusBar(g, '#111');
+  g.fillStyle = '#eef0f3'; roundRect(g, 20, 70, W - 40, 56, 28); g.fill();
+  g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = '#c0392b'; g.font = `600 24px ${FONT}`; g.fillText('⚠ http://free-wifi-login.net', W / 2, 106);
+  g.direction = 'rtl'; g.fillStyle = '#2563eb'; g.beginPath(); g.arc(W / 2, 250, 64, 0, 7); g.fill();
+  wifiIcon(g, W / 2, 285, 80, '#fff');
+  g.fillStyle = '#111'; g.font = `700 38px ${FONT}`; g.fillText('ويفي مجاني', W / 2, 380);
+  g.fillStyle = '#555'; g.font = `400 25px ${FONT}`; g.fillText('دخّل الحساب ديالك باش تتصل', W / 2, 425);
+  const field = (y, label, val) => {
+    g.fillStyle = '#f3f4f6'; roundRect(g, 50, y, W - 100, 90, 18); g.fill();
+    g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#888'; g.font = `400 22px ${FONT}`; g.fillText(label, 72, y + 32);
+    g.fillStyle = '#111'; g.font = `600 30px ${FONT}`; g.fillText(val, 72, y + 72); g.direction = 'rtl'; g.textAlign = 'center';
+  };
+  field(480, 'Email', o.email || 'ahmed.b@gmail.com');
+  field(590, 'Password', o.pass || '••••••••••');
+  g.fillStyle = '#2563eb'; roundRect(g, 50, 720, W - 100, 90, 45); g.fill();
+  g.fillStyle = '#fff'; g.font = `700 32px ${FONT}`; g.fillText('اتصل', W / 2, 778);
+  ph.userData.redraw();
+}
+
+// Real site with the padlock in the address bar.
+export function secureSite(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#ffffff'); statusBar(g, '#111');
+  g.fillStyle = '#e8f5ec'; roundRect(g, 20, 70, W - 40, 56, 28); g.fill();
+  lockIcon(g, 64, 98, 30, '#1fa855');
+  g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#14532d'; g.font = `600 24px ${FONT}`; g.fillText(o.url || 'https://bank.ma', 90, 106);
+  g.direction = 'rtl'; g.textAlign = 'center'; g.fillStyle = '#0f3d5e'; g.fillRect(0, 150, W, 220);
+  g.fillStyle = '#fff'; g.font = `700 40px ${FONT}`; g.fillText(o.title || 'البنك ديالي', W / 2, 280);
+  g.fillStyle = '#111'; g.font = `600 30px ${FONT}`; g.fillText('الرصيد', W / 2, 460);
+  g.direction = 'ltr'; g.font = `700 60px ${FONT}`; g.fillText('•••• DH', W / 2, 545); g.direction = 'rtl';
+  ph.userData.redraw();
+}
+
+// Status bar showing mobile data instead of Wi-Fi.
+export function mobileData(ph) {
+  secureSite(ph, {});
+  const g = ph.userData.ctx;
+  g.fillStyle = '#1fa855'; roundRect(g, W / 2 - 90, 620, 180, 70, 35); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.direction = 'ltr'; g.font = `700 38px ${FONT}`; g.fillText('4G', W / 2, 668); g.direction = 'rtl';
+  g.fillStyle = '#555'; g.font = `400 24px ${FONT}`; g.fillText('متصل ب الأنترنيت ديالك', W / 2, 740);
+  ph.userData.redraw();
+}
