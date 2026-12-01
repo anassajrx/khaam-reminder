@@ -40,12 +40,12 @@ const SHOTS = [
     update(S, lt) { const k = seg(lt, 0.4, 0.9); const nets = NETS.map((x, i) => i === 1 ? { ...x, hi: '#fff1c2', connected: lt > 1.0 } : x);
       SCRm.wifiList(S.phone, nets, lt > 0.4 && lt < 0.9 ? { tap: { row: 1, k } } : {}); } },
 
-  { id: 'fake', sfx: [[0.5, 'pop'], [1.4, 'beam'], [1.8, 'pop'], [2.0, 'pop']], dur: 5.0, text: 'ولكن داك الويفي ماشي ديال القهوة… ديال الهاكر اللي گالس حداه، طالق ويفي من البيسي ديالو.', gold: ['الهاكر'],
+  { id: 'fake', sfx: [[0.5, 'pop'], [2.5, 'beam'], [2.8, 'pop'], [3.0, 'pop']], dur: 5.0, text: 'ولكن داك الويفي ماشي ديال القهوة… ديال الهاكر اللي گالس حداه، طالق ويفي من البيسي ديالو.', gold: ['الهاكر'],
     cam: WIDE([-0.6, 1.9, 12.4], [0.2, 1.8, 11.0]), capTop: 1500,
-    update(S, lt, t) { S.green.visible = true; pulse(S.green, t); S.red.visible = lt > 1.4; S.red.scale.setScalar(0.06 * backOut(seg(lt, 1.4, 1.9))); pulse(S.red, t); lapScr(S.laptop, 'idle', lt > 1.4 ? 3 : 0); },
-    ui: (lt) => ({ chip: lt > 2.0 ? { kind: 'red', label: 'المشكل', text: 'ويفي مزوّر', age: lt - 2.0 } : null,
+    update(S, lt, t) { S.green.visible = true; pulse(S.green, t); S.red.visible = lt > 2.5; S.red.scale.setScalar(0.06 * backOut(seg(lt, 2.5, 3.0))); pulse(S.red, t); lapScr(S.laptop, 'idle', lt > 2.5 ? 3 : 0); },
+    ui: (lt) => ({ chip: lt > 2.8 ? { kind: 'red', label: 'المشكل', text: 'ويفي مزوّر', age: lt - 2.8 } : null,
       tags: [lt > 0.5 && { at: P.router.clone().add(V(0, 0.4, 0.3)), text: 'Cafe_Atlas', dy: -80, dx: -150, age: lt - 0.5 },
-        lt > 1.8 && { at: P.laptop.clone().add(V(0, 0.5, 0)), text: 'Cafe_Atlas_FREE', cls: 'red', dy: -150, dx: -40, age: lt - 1.8 }].filter(Boolean) }) },
+        lt > 3.0 && { at: P.laptop.clone().add(V(0, 0.5, 0)), text: 'Cafe_Atlas_FREE', cls: 'red', dy: -150, dx: -40, age: lt - 3.0 }].filter(Boolean) }) },
 
   { id: 'mitm', sfx: [[1.0, 'pop']], dur: 4.2, text: 'ودابا كلشي اللي كيخرج من التيليفون ديال أحمد، كيدوز من عند الهاكر الأول.', gold: ['كيدوز'],
     cam: WIDE([0.2, 1.8, 11.0], [0.6, 1.75, 10.2]), capTop: 1500,
@@ -65,15 +65,15 @@ const SHOTS = [
     cam: OTS([0.24, 1.47, -0.36], [0.2, 1.42, -0.3]),
     update(S, lt) { if (lt < 0.5) SCRm.wifiList(S.phone, NETS.map((x, i) => i === 1 ? { ...x, connected: true } : x)); else SCRm.fakeLogin(S.phone, { email: '', pass: '' }); } },
 
-  { id: 'type', sfx: Array.from({ length: 26 }, (_, i) => [0.1 + i * 0.075, 'click']), dur: 2.3, text: 'أحمد كتب الإيميل والمودباس…', gold: ['والمودباس'],
+  { id: 'type', sfx: Array.from({ length: 20 }, (_, i) => [0.05 + i * 0.075, 'click']), dur: 2.3, text: 'أحمد كتب الإيميل والمودباس…', gold: ['والمودباس'],
     cam: OTS([0.2, 1.42, -0.3], [0.16, 1.37, -0.25]),
-    update(S, lt) { const em = 'ahmed.b@gmail.com'; const ne = Math.floor(em.length * seg(lt, 0.1, 1.2)); const np = Math.floor(10 * seg(lt, 1.3, 2.0));
-      SCRm.fakeLogin(S.phone, { email: em.slice(0, ne) + (lt < 1.2 ? '|' : ''), pass: '•'.repeat(np) + (lt >= 1.2 && lt < 2 ? '|' : '') }); } },
+    update(S, lt, t, G, d) { const em = 'ahmed.b@gmail.com'; const ne = Math.floor(em.length * seg(lt, 0.05, 0.55 * d)); const np = Math.floor(10 * seg(lt, 0.6 * d, 0.95 * d));
+      SCRm.fakeLogin(S.phone, { email: em.slice(0, ne) + (lt < 0.55 * d ? '|' : ''), pass: '•'.repeat(np) + (lt >= 0.55 * d && lt < 0.95 * d ? '|' : '') }); } },
 
-  { id: 'captured', sfx: [[1.0, 'alert'], [1.1, 'pop']], dur: 2.6, text: 'وف ثانية، وصلو للهاكر.', gold: ['للهاكر'],
+  { id: 'captured', sfx: [[2.0, 'alert'], [2.1, 'pop']], dur: 2.6, text: 'وف ثانية، وصلو للهاكر.', gold: ['للهاكر'],
     cam: LAP, capTop: 1560,
-    update(S, lt) { lapScr(S.laptop, 'capture', 2 + Math.floor(seg(lt, 0.1, 1.0) * 4.99)); },
-    ui: (lt) => ({ stat: lt > 1.1 ? { n: '1 s', s: 'باش وصل المودباس للهاكر', top: 340, age: lt - 1.1 } : null, flash: lt > 1.0 && lt < 1.25 ? 0.25 * (1 - (lt - 1.0) / 0.25) : 0 }) },
+    update(S, lt) { lapScr(S.laptop, 'capture', 2 + Math.floor(seg(lt, 0.3, 2.0) * 4.99)); },
+    ui: (lt) => ({ stat: lt > 2.1 ? { n: '1 s', s: 'باش وصل المودباس للهاكر', top: 340, age: lt - 2.1 } : null, flash: lt > 2.0 && lt < 2.25 ? 0.25 * (1 - (lt - 2.0) / 0.25) : 0 }) },
 
   { id: 'fix1', sfx: [[0.3, 'pop'], [2.4, 'slam'], [3.0, 'pop']], dur: 6.0, text: 'الحل؟ سوّل السرباي على السمية الصحيحة ديال الويفي، وما تدخّل حتى مودباس ف صفحة ديال ويفي.', gold: ['السرباي', 'الصحيحة', 'مودباس'],
     cam: WIDE([0.6, 1.75, 10.2], [-0.3, 1.7, 9.6]), capTop: 1500,
@@ -97,10 +97,10 @@ const SHOTS = [
       S.red.visible = true; S.red.scale.setScalar(0.06); pulse(S.red, t, 0.35); SCRm.mobileData(S.phone); },
     ui: (lt) => ({ chip: lt > 0.3 ? { kind: 'green', label: 'الحل', text: 'البنكة ب 4G ديالك', age: lt - 0.3 } : null }) },
 
-  { id: 'outro', sfx: [[1.3, 'ding']], dur: 3.6, text: 'صيفطها لصاحبك اللي كيتكونيكطا ف كل قهوة.', gold: ['صيفطها'],
+  { id: 'outro', sfx: [[2.0, 'ding']], dur: 3.6, text: 'صيفطها لصاحبك اللي كيتكونيكطا ف كل قهوة.', gold: ['صيفطها'],
     cam: { fov: 50, lift: -0.16, from: [[1.6, 1.5, 9.2], [-0.2, 2.6, 1]], to: [[3.2, 2.6, 15], [-0.2, 3.2, 1]] },
     update(S, lt, t) { S.green.visible = true; pulse(S.green, t); SCRm.mobileData(S.phone); },
-    ui: (lt) => (lt > 1.3 ? { end: { cta: 'تبّعنا', sub: 'صيفطها لصاحبك اللي [كيتكونيكطا] ف كل قهوة', age: lt - 1.3 } } : {}) },
+    ui: (lt) => (lt > 2.0 ? { end: { cta: 'تبّعنا', sub: 'صيفطها لصاحبك اللي [كيتكونيكطا] ف كل قهوة', age: lt - 2.0 } } : {}) },
 ];
 
 export function init(stage, uiEl, timing) {
@@ -121,7 +121,7 @@ export function init(stage, uiEl, timing) {
       sh.setup?.(S, G);
     }
     S.green.visible = false; S.red.visible = false;
-    sh.update?.(S, lt, t, G);
+    sh.update?.(S, lt, t, G, sh.dur);
     TL.moveCam(cam, sh.cam, lt / sh.dur);
     stage.renderer.render(S.scene, cam);
     const extra = sh.ui?.(lt) || {};

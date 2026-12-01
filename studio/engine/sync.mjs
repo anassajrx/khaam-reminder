@@ -5,7 +5,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const [proj, voice] = process.argv.slice(2);
 const dir = path.resolve(here, '..', 'projects', proj);
 const src = fs.readFileSync(path.join(dir, 'film.js'), 'utf8');
-const texts = [...src.matchAll(/\btext: '([^']+)'/g)].map(m => m[1]);
+const texts = [...src.matchAll(/\bid: '[^']+',.*?\btext: '([^']+)'/g)].map(m => m[1]);
 const toks = t => t.replace(/[﴾﴿«»"“”]/g, ' ').split(/\s+/).filter(w => w.replace(/[^\p{L}\p{N}]/gu, '').length);
 const counts = texts.map(t => toks(t).length);
 const work = path.join(dir, '.sync'); fs.mkdirSync(work, { recursive: true });
