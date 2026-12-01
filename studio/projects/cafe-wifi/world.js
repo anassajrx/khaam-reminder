@@ -1,74 +1,90 @@
-// «ويفي القهوة»: a seaside café terrace. Ahmed + giant phone (left), the café router on the counter (back),
-// the hacker with a giant laptop at the next table (right).
+// «ويفي القهوة» — a real street café in a Moroccan city (1 unit = 1 m).
 import * as K from '../../engine/kit3d.js';
+import * as R from '../../engine/real.js';
 const { THREE } = K;
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const Y = 0.15; // sidewalk top
 
 export const P = {
-  ahmed: [-11, 3, 12], phone: [0, 3, 17], router: [0, 7, -26],
-  hacker: [15, 3, -2], laptop: [5, 3, 0], tower: [-60, 0, -80],
+  ahmed: v(-1.4, Y, 1.85), phone: v(-1.4, Y + 0.97, 2.2),
+  hacker: v(1.5, Y, 1.45), laptop: v(1.5, Y + 0.755, 2.02),
+  router: v(1.6, 1.95, -6.7),
 };
 
-function parasol(x, z, col = 0xf3efe6) {
-  const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 10, 8), K.mat(0xeeeeee)); pole.position.y = 5;
-  const top = new THREE.Mesh(new THREE.ConeGeometry(7, 2.2, 8), K.mat(col)); top.position.y = 10; top.castShadow = true;
-  g.add(pole, top); g.position.set(x, 3, z); return g;
+// orient a kit phone: n = screen normal, t = direction of the phone's top
+export function orient(obj, n, t) {
+  const Yv = n.clone().normalize(), Zv = t.clone().normalize().negate(), Xv = new THREE.Vector3().crossVectors(Yv, Zv).normalize();
+  obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xv, Yv, Zv));
 }
 
 export function laptopScreen(lp, mode = 'capture') {
   const g = lp.userData.ctx, w = 1024, h = 672;
-  g.fillStyle = '#0b0f14'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#1a2129'; g.fillRect(0, 0, w, 54);
+  g.fillStyle = '#0b0f14'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a2129'; g.fillRect(0, 0, w, 54);
   ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(34 + i * 34, 27, 10, 0, 7); g.fill(); });
-  g.font = `600 30px monospace`; g.textAlign = 'left'; g.direction = 'ltr';
-  const lines = mode === 'capture' ? [
-    ['#7d8590', '> listening on Cafe_Atlas_FREE ...'],
-    ['#7d8590', '> device connected: Ahmed-Phone'],
-    ['#e3b341', '> GET  http://free-wifi-login.net'],
-    ['#ff6b6b', '> CAPTURED:'],
-    ['#ffffff', '   email: ahmed.b@gmail.com'],
-    ['#ffffff', '   pass : Ahmed@1995'],
-  ] : [
-    ['#7d8590', '> listening on Cafe_Atlas_FREE ...'],
-    ['#7d8590', '> device connected: Ahmed-Phone'],
-    ['#e3b341', '> traffic: 1.2 MB'],
-  ];
-  lines.forEach(([c, t], i) => { g.fillStyle = c; g.fillText(t, 40, 120 + i * 70); });
-  if (mode === 'capture') { g.strokeStyle = '#ff6b6b'; g.lineWidth = 4; g.strokeRect(28, 380, 620, 150); }
+  g.font = `600 34px monospace`; g.textAlign = 'left'; g.direction = 'ltr';
+  const lines = [['#7d8590', '> hotspot: Cafe_Atlas_FREE  [ON]'], ['#7d8590', '> new device: Ahmed-Phone'],
+    ...(mode === 'capture' ? [['#e3b341', '> page: free-wifi-login'], ['#ff6b6b', '> CAPTURED:'], ['#ffffff', '  ahmed.b@gmail.com'], ['#ffffff', '  Ahmed@1995']] : [['#e3b341', '> waiting...']])];
+  lines.forEach(([c, t], i) => { g.fillStyle = c; g.fillText(t, 40, 125 + i * 78); });
+  if (mode === 'capture') { g.strokeStyle = '#ff6b6b'; g.lineWidth = 5; g.strokeRect(26, 420, 560, 180); }
   lp.userData.redraw();
 }
 
 export function build(stage, o = {}) {
-  const w = K.makeWorld(stage, { shadowSize: 75, ...o });
-  const { scene } = w; const S = { ...w };
-
-  const deck = K.platform(96, 70, 3); scene.add(deck);
-  // counter + router
-  const counter = K.rbox(30, 4, 9, 0.4, K.mat(0x8a5a3b, { roughness: 0.7 })); counter.position.set(0, 5, -27); scene.add(counter);
-  const rt = K.router(); rt.position.set(...P.router); scene.add(rt); S.router = rt;
-  const sign = K.bubble('Café Atlas', { h: 3.4, bg: '#1f3b4d', fg: '#ffffff' }); sign.position.set(0, 17, -31); scene.add(sign);
-  // café furniture
-  for (const [x, z, c] of [[-32, -16, 0xc0392b], [28, -18, 0x2d6cdf], [-32, 4, 0x2d6cdf], [32, 14, 0xc0392b], [-26, -30, 0x2d6cdf]]) {
-    const t = K.cafeTable(); t.position.set(x, 3, z); scene.add(t);
-    const ch = K.chair(c); ch.position.set(x + 4.5, 3, z); ch.rotation.y = -Math.PI / 2; scene.add(ch);
+  const { scene, sun } = R.makeStreet(stage, o);
+  const S = { scene, sun };
+  R.street(scene);
+  // buildings: café block (open ground floor), neighbours, far side of the street
+  const main = R.building({ w: 16, x0: -8, floors: 4, color: '#efe8da', open: true, balconies: true }); scene.add(main);
+  const wall = new THREE.MeshStandardMaterial({ map: R.tex.plaster('#efe8da', [1, 1]), roughness: 0.95 });
+  for (const x of [-6, 6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 10), wall); b.position.set(x, 2, -5); b.castShadow = b.receiveShadow = true; scene.add(b); }
+  for (const x of [-6, 6]) { // closed shop shutters
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.8), new THREE.MeshStandardMaterial({ map: R.tex.stripes('#9aa0a6', '#868c92', 40), roughness: 0.6, metalness: 0.4 }));
+    sh.rotation.z = Math.PI / 2; sh.position.set(x, 1.55, 0.02); sh.scale.set(1, 1, 1); scene.add(sh);
   }
-  scene.add(parasol(-32, -16), parasol(28, -18, 0xe7d3b0));
-  // Ahmed + his table + giant phone
-  const ta = K.cafeTable(); ta.position.set(-18, 3, 9); scene.add(ta);
-  const ahmed = K.person(); ahmed.position.set(...P.ahmed); ahmed.rotation.y = 0.9; ahmed.scale.setScalar(1.1); scene.add(ahmed); S.ahmed = ahmed;
-  const ph = K.phone(); ph.position.set(...P.phone); ph.rotation.y = -0.15; scene.add(ph); S.phone = ph;
-  // hacker + giant laptop
-  const hk = K.hooded(); hk.position.set(...P.hacker); hk.rotation.y = -1.75; hk.scale.setScalar(1.45); scene.add(hk); S.hacker = hk;
-  const lp = K.laptop(); lp.position.set(...P.laptop); lp.rotation.y = 0.1; scene.add(lp); S.laptop = lp; laptopScreen(lp, 'idle');
-  // cell tower out at sea (for the 4G fix)
-  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(6, 0), K.mat(0x8d8577, { flatShading: true })); rock.position.set(P.tower[0], 0.5, P.tower[2]); rock.scale.y = 0.5; scene.add(rock);
-  const tw = K.tower(30); tw.position.set(P.tower[0], 2, P.tower[2]); scene.add(tw); S.tower = tw;
+  scene.add(R.building({ w: 14, x0: -22, floors: 5, color: '#e3d2b4', shutter: 0x7a4b2a, antenna: true }));
+  const left = scene.children[scene.children.length - 1]; S.antenna = left.userData.antennaTop;
+  scene.add(R.building({ w: 14, x0: 8, floors: 3, color: '#f4f1ea', balconies: true, shutter: 0x2f5f8f }));
+  for (const [x0, w, c] of [[-20, 12, '#ece2cf'], [-8, 16, '#f2ede3'], [8, 14, '#e6d8bd']]) {
+    const b = R.building({ w, x0: 0, floors: 4, color: c, balconies: true }); b.rotation.y = Math.PI; b.position.set(x0 + w, 0, 16); scene.add(b);
+  }
+  S.cafe = R.cafe(scene);
+
+  // terrace
+  const T = (x, z, rot = 0) => { const t = R.table(); t.position.set(x, Y, z); t.rotation.y = rot; scene.add(t); return t; };
+  const Ch = (x, z, ry = 0, c) => { const c2 = R.chair({ color: c }); c2.position.set(x, Y, z); c2.rotation.y = ry; scene.add(c2); return c2; };
+  // Ahmed
+  T(-1.4, 2.4); Ch(-1.4, 1.78); Ch(-1.95, 2.85, -2.2);
+  const ahmed = R.seated({ shirt: 0xe39a3b, pants: 0x34466e, hands: [v(-0.05, 0.94, 0.33), v(0.05, 0.94, 0.33)], headDown: 0.45 });
+  ahmed.position.copy(P.ahmed); scene.add(ahmed); S.ahmed = ahmed;
+  const tg = R.teaGlass(); tg.position.set(-1.25, Y + 0.755, 2.5); scene.add(tg);
+  const ph = R.phone(); ph.position.copy(P.phone); orient(ph, v(0, 0.75, -0.66), v(0, 0.66, 0.75)); scene.add(ph); S.phone = ph;
+  // hacker
+  T(1.5, 2.0); Ch(1.5, 1.38);
+  const hk = R.seated({ shirt: 0x2b2e34, pants: 0x1d1f24, hood: true, hands: [v(-0.1, 0.92, 0.42), v(0.1, 0.92, 0.42)], headDown: 0.3 });
+  hk.position.copy(P.hacker); scene.add(hk); S.hacker = hk;
+  const lp = R.laptop(); lp.position.copy(P.laptop); lp.rotation.y = Math.PI; scene.add(lp); S.laptop = lp; laptopScreen(lp, 'idle');
+  const cp = R.cup(); cp.position.set(1.75, Y + 0.755, 2.25); scene.add(cp);
+  // other customers
+  T(4.2, 2.6); Ch(4.2, 2.05);
+  const old = R.seated({ robe: 0x7b5a3c, cap: 0xf2f2f2, skin: 0xc98f66, hands: [v(-0.18, 0.9, 0.34), v(0.18, 0.9, 0.34)], headDown: 0.2 });
+  old.position.set(4.2, Y, 2.1); scene.add(old);
+  const np = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshStandardMaterial({ map: R.tex.stripes('#e9e5dc', '#d8d3c8', 30), side: THREE.DoubleSide })); np.position.set(4.2, Y + 0.97, 2.47); np.rotation.x = -0.4; scene.add(np);
+  T(-4.4, 2.9); Ch(-4.4, 2.33);
+  const yg = R.seated({ shirt: 0x3f7f5a, pants: 0x2a2a30, skin: 0xe6bb94, hands: [v(-0.18, 0.82, 0.3), v(0.25, 0.92, 0.42)], headDown: 0.1 });
+  yg.position.set(-4.4, Y, 2.38); scene.add(yg);
+  const tg2 = R.teaGlass(); tg2.position.set(-4.2, Y + 0.755, 3.0); scene.add(tg2);
+  T(0.0, 3.9); Ch(0, 3.35); Ch(0.55, 4.4, 2.6);
+  for (const x of [-4.4, 4.4]) { const p = R.plant(); p.position.set(x, Y, 0.45); scene.add(p); }
+  // street
+  const tx = R.taxi(); tx.position.set(-5.2, 0, 6.2); scene.add(tx);
+  const tx2 = R.taxi(0xd8d4cb); tx2.position.set(9, 0, 11.4); tx2.rotation.y = Math.PI; scene.add(tx2);
+  for (const x of [-9, 6]) { const l = R.lamp(); l.position.set(x, Y, 4.6); l.rotation.y = -Math.PI / 2; scene.add(l); }
+  const pm = R.palm(7); pm.position.set(-8, Y, 4.3); scene.add(pm);
+  const pm2 = R.palm(6.5); pm2.position.set(12, Y, 4.3); scene.add(pm2);
   return S;
 }
 
-// rings above the router (green) and above the laptop (red), aimed at Ahmed's phone
-export function addRings(S, { green = true, red = true } = {}) {
-  const aim = (g, from) => { g.lookAt(new THREE.Vector3(P.phone[0], from.y, P.phone[2])); };
-  if (green) { const g = K.wifiRings(K.C.green, 3, 2.2, 2.4); g.position.set(0, 22, -26); S.scene.add(g); aim(g, g.position); S.green = g; }
-  if (red) { const r = K.wifiRings(K.C.red, 4, 2.4, 2.6); r.position.set(5, 16, -4); S.scene.add(r); aim(r, r.position); S.red = r; }
+export function rings(S, { green = true, red = true } = {}) {
+  if (green) { const g = K.wifiRings(K.C.green, 3, 2.2, 2.4); g.scale.setScalar(0.07); g.position.copy(P.router).add(v(0, 0.35, 0.3)); g.lookAt(P.phone.clone().setY(g.position.y)); S.scene.add(g); S.green = g; }
+  if (red) { const r = K.wifiRings(K.C.red, 4, 2.4, 2.6); r.scale.setScalar(0.06); r.position.copy(P.laptop).add(v(0, 0.45, 0.05)); r.lookAt(P.phone.clone().setY(r.position.y)); S.scene.add(r); S.red = r; }
 }

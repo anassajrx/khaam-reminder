@@ -36,15 +36,15 @@ Use the same voice as episode 1, so the series sounds like one show.
 
 | # | Voice | 3D shot & animation | Overlay |
 |---|---|---|---|
-| 1 | أحمد گالس ف القهوة… | Slow dolly over the sea onto the café terrace: tea glass, parasols, the giant phone. Green Wi-Fi waves pulse from the router. Ambient: seagulls, café murmur. | Title pops in; tag «أحمد» |
-| 2 | لقى جوج ويفيات بنفس السمية | The camera rises to a top-down view of the phone; the Wi-Fi list slides in, and **Cafe_Atlas_FREE** blinks yellow. | «جوج ويفيات **بنفس السمية**» |
+| 1 | أحمد گالس ف القهوة… | Slow dolly across the street onto the terrace of «مقهى أطلس»: green-striped awning, balconies, a red petit taxi, customers with mint tea. Ahmed takes out his phone. Ambient: street traffic, café murmur, cups. | Title pops in; tag «أحمد» |
+| 2 | لقى جوج ويفيات بنفس السمية | Over Ahmed's shoulder onto his phone; the Wi-Fi list slides in, and **Cafe_Atlas_FREE** blinks yellow. | «جوج ويفيات **بنفس السمية**» |
 | 3 | اختار الفابور | A finger tap (ring ripple) on FREE; the phone gives a small bounce. | «اختار **الفابور**» |
-| 4 | ماشي ديال القهوة… ديال الهاكر | Whip pan to the next table: the hacker opens his giant laptop, and **red Wi-Fi waves** start pulsing, bigger than the café's green ones. | Red chip «المشكل · ويفي مزوّر»; tags Cafe_Atlas / Cafe_Atlas_FREE |
+| 4 | ماشي ديال القهوة… ديال الهاكر | Wide on the terrace: the router on the shelf inside the café sends green waves; at the next table a hooded man opens his laptop, and **red Wi-Fi waves** start pulsing from it. | Red chip «المشكل · ويفي مزوّر»; tags Cafe_Atlas / Cafe_Atlas_FREE |
 | 5 | كلشي كيدوز من عندو | **Envelopes** leave the phone, go *into* the laptop, then out to the router. The hacker sits in the middle like a postman (whoosh per envelope). | «وكلشي **كيدوز** من عندو»; tag «الهاكر ف الوسط» |
-| 6 | طلعات ليه صفحة… | Top-down on the phone: the fake page "ويفي مجاني" with the red `http://` warning; the email and password type themselves. | «وطلب منو **المودباس**» |
-| 7 | وف ثانية وصلو للهاكر | Cut to the laptop screen: the terminal prints `CAPTURED`, and the red box draws itself; an envelope opens next to it. | Card **1 s** «باش وصل المودباس للهاكر» |
-| 8 | سوّل السرباي… | Back wide: a big **red ✕ slams** onto the fake waves, and the green waves glow. | Green chip «الحل · سوّل على السمية الصحيحة» |
-| 9 | البنكة؟ ب 4G ديالك | Out at sea, the **cell tower** shoots a green beam straight to the phone, skipping the hacker; a padlock clicks shut (the bank page with the 🔒). | Green chip «الحل · البنكة ب 4G ديالك» |
+| 6 | طلعات ليه صفحة… | Over the shoulder on the phone: the fake page "ويفي مجاني" with the red `http://` warning; the email and password type themselves. | «وطلب منو **المودباس**» |
+| 7 | وف ثانية وصلو للهاكر | Over the hacker's shoulder onto his laptop: the terminal prints `CAPTURED`, and the red box draws itself; an envelope opens next to it. | Card **1 s** «باش وصل المودباس للهاكر» |
+| 8 | سوّل السرباي… | Back wide: the waiter comes with the tea tray, Ahmed asks him the name; a **red ✕ slams** onto the fake waves. | Green chip «الحل · سوّل على السمية الصحيحة» |
+| 9 | البنكة؟ ب 4G ديالك | Close on Ahmed: a **green 4G beam** comes down from a rooftop antenna straight into his phone, skipping the hacker (the bank page with the 🔒). | Green chip «الحل · البنكة ب 4G ديالك» |
 | 10 | صيفطها لصاحبك | The camera pulls up and away; end card. | Logo + «تبّعنا» |
 
 ## Accuracy notes (so nobody can correct us in the comments)
