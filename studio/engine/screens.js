@@ -108,7 +108,7 @@ function lockIcon(g, x, y, s, col) {
 }
 
 // Wi-Fi network list: nets = [{name, lock, bars, hi}]
-export function wifiList(ph, nets) {
+export function wifiList(ph, nets, o = {}) {
   const g = ph.userData.ctx; base(g, '#f2f2f7'); statusBar(g, '#111');
   g.fillStyle = '#111'; g.textAlign = 'right'; g.font = `700 44px ${FONT}`; g.fillText('Wi-Fi', W - 40, 150);
   g.fillStyle = '#777'; g.font = `600 24px ${FONT}`; g.fillText('الشبكات القريبة', W - 40, 215);
@@ -120,8 +120,10 @@ export function wifiList(ph, nets) {
     g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#111'; g.font = `600 32px ${FONT}`; g.fillText(n.name, 50, y + 66);
     wifiIcon(g, W - 70, y + 74, 52, '#111', n.bars ?? 3);
     if (n.lock) lockIcon(g, W - 130, y + 56, 30, '#111');
+    if (n.connected) { g.fillStyle = '#1fa855'; g.font = `600 22px ${FONT}`; g.fillText('✓ connected', 50, y + 96); }
     g.direction = 'rtl';
   });
+  if (o.tap) { const y = 235 + o.tap.row * 110 + 55; g.fillStyle = `rgba(37,99,235,${0.35 * (1 - o.tap.k)})`; g.beginPath(); g.arc(W / 2, y, 40 + 220 * o.tap.k, 0, 7); g.fill(); }
   ph.userData.redraw();
 }
 

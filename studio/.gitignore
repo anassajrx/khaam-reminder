@@ -1,1 +1,4 @@
 node_modules/
+projects/*/frames/
+projects/*/.sync/
+projects/*/stills/

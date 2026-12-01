@@ -17,15 +17,15 @@ export function orient(obj, n, t) {
   obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xv, Yv, Zv));
 }
 
-export function laptopScreen(lp, mode = 'capture') {
+export function laptopScreen(lp, mode = 'capture', nLines = 99) {
   const g = lp.userData.ctx, w = 1024, h = 672;
   g.fillStyle = '#0b0f14'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a2129'; g.fillRect(0, 0, w, 54);
   ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(34 + i * 34, 27, 10, 0, 7); g.fill(); });
   g.font = `600 34px monospace`; g.textAlign = 'left'; g.direction = 'ltr';
   const lines = [['#7d8590', '> hotspot: Cafe_Atlas_FREE  [ON]'], ['#7d8590', '> new device: Ahmed-Phone'],
     ...(mode === 'capture' ? [['#e3b341', '> page: free-wifi-login'], ['#ff6b6b', '> CAPTURED:'], ['#ffffff', '  ahmed.b@gmail.com'], ['#ffffff', '  Ahmed@1995']] : [['#e3b341', '> waiting...']])];
-  lines.forEach(([c, t], i) => { g.fillStyle = c; g.fillText(t, 40, 125 + i * 78); });
-  if (mode === 'capture') { g.strokeStyle = '#ff6b6b'; g.lineWidth = 5; g.strokeRect(26, 420, 560, 180); }
+  lines.slice(0, nLines).forEach(([c, t], i) => { g.fillStyle = c; g.fillText(t, 40, 125 + i * 78); });
+  if (mode === 'capture' && nLines >= lines.length) { g.strokeStyle = '#ff6b6b'; g.lineWidth = 5; g.strokeRect(26, 420, 560, 180); }
   lp.userData.redraw();
 }
 

@@ -5,17 +5,18 @@
 @font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-400-normal.woff2); font-weight: 400; unicode-range: U+0000-00FF; }
 @font-face { font-family: Readex; src: url(../fonts/readex-pro-latin-700-normal.woff2); font-weight: 700; unicode-range: U+0000-00FF; }
 
-:root { --gold: #f7b928; --ink: rgba(22, 26, 32, .86); --green: #1fa855; --red: #e0383e; }
+:root { --brand: #4e4796; --gold: #f7b928; --ink: rgba(22, 26, 32, .86); --green: #1fa855; --red: #e0383e; }
 html, body { margin: 0; background: #000; }
 #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Readex, sans-serif; direction: rtl; }
 #stage canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; }
 #ui { position: absolute; inset: 0; pointer-events: none; }
 b, .g { color: var(--gold); font-weight: 700; }
 
-.logo { position: absolute; top: 38px; left: 34px; direction: rtl; display: flex; align-items: center; gap: 12px;
-  background: rgba(22, 26, 32, .55); color: #fff; font-size: 26px; font-weight: 600; padding: 9px 22px 9px 12px; border-radius: 40px; }
-.logo i { width: 38px; height: 38px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-style: normal; }
-.logo i svg { width: 22px; height: 22px; }
+.logo { position: absolute; top: 38px; left: 34px; direction: ltr; display: flex; align-items: center; gap: 12px;
+  background: rgba(255, 255, 255, .9); color: var(--brand); font-size: 26px; font-weight: 700; padding: 8px 22px 8px 10px; border-radius: 40px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: Readex, sans-serif; letter-spacing: .2px; }
+.logo i { width: 40px; height: 40px; border-radius: 50%; background: #efedf8; display: grid; place-items: center; font-style: normal; }
+.logo i svg { width: 26px; height: 26px; }
 
 .title { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap;
   background: var(--ink); color: #fff; font-size: 52px; font-weight: 700; line-height: 1.32; padding: 20px 40px 24px; border-radius: 26px;
@@ -43,9 +44,9 @@ b, .g { color: var(--gold); font-weight: 700; }
 svg.lines { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; }
 
 .endcard { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px;
-  background: radial-gradient(ellipse at 50% 40%, rgba(10, 40, 48, .55), rgba(6, 22, 28, .92)); color: #fff; }
-.endcard .badge { width: 170px; height: 170px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; box-shadow: 0 0 0 14px rgba(247,185,40,.18); }
-.endcard .badge svg { width: 96px; height: 96px; }
-.endcard h1 { margin: 0; font-size: 64px; font-weight: 700; }
+  background: radial-gradient(ellipse at 50% 40%, rgba(78, 71, 150, .82), rgba(28, 24, 62, .96)); color: #fff; }
+.endcard .badge { width: 190px; height: 190px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 16px rgba(255,255,255,.14); }
+.endcard .badge svg { width: 112px; height: 112px; }
+.endcard h1 { margin: 0; font-size: 70px; font-weight: 700; direction: ltr; }
 .endcard .cta { background: var(--gold); color: #1b1b1b; font-size: 46px; font-weight: 700; padding: 14px 48px 20px; border-radius: 60px; }
 .endcard p { margin: 0; font-size: 36px; opacity: .9; }

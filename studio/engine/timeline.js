@@ -1,0 +1,65 @@
+// Timeline helpers: shot timing (estimated or from the voice), caption chunks, camera moves, easing.
+import * as THREE from 'three';
+
+export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const ease = x => { x = clamp(x); return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; };
+export const easeOut = x => 1 - (1 - clamp(x)) ** 3;
+export const backOut = x => { const c = 1.7; x = clamp(x) - 1; return 1 + (c + 1) * x ** 3 + c * x ** 2; };
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const seg = (t, a, b) => clamp((t - a) / (b - a)); // 0..1 progress of t across [a,b]
+
+const PUNCT = /[.،,…؟?!:"«»]/g;
+const bare = w => w.replace(PUNCT, '');
+
+// Split a sentence into caption chunks of ≤3 words, breaking after punctuation.
+export function chunk(text) {
+  const words = text.split(/\s+/).filter(Boolean); const out = []; let cur = [];
+  for (const w of words) {
+    cur.push(w);
+    if (cur.length === 3 || PUNCT.test(w.slice(-1)) || (cur.length === 2 && cur.join('').length > 14)) { out.push(cur); cur = []; }
+    PUNCT.lastIndex = 0;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+const markGold = (words, gold) => words.map(w => {
+  const b = bare(w); const hit = gold.some(g => b === g || (g.length > 2 && b.includes(g)));
+  return hit ? `[${b}]` : b;
+}).join(' ');
+
+// Build the timeline. timing (from the voice) = { shots: [start...], end, words: [{w, start, end}] } — optional.
+export function plan(shots, timing) {
+  let t = 0; const out = [];
+  shots.forEach((s, i) => {
+    const start = timing?.shots?.[i] ?? t;
+    const end = timing?.shots?.[i + 1] ?? (timing ? timing.end : start + s.dur);
+    const chunks = chunk(s.text || '');
+    let caps;
+    const tw = timing?.words?.filter(w => w.start >= start - 0.05 && w.start < end - 0.05);
+    if (tw && tw.length) {
+      let k = 0; caps = chunks.map(c => { const ws = tw.slice(k, k + c.length); k += c.length; return { text: markGold(c, s.gold || []), start: ws[0]?.start ?? start }; });
+    } else {
+      const lead = 0.15, span = (end - start) - lead - 0.2; const total = chunks.reduce((a, c) => a + c.join('').length, 0) || 1;
+      let acc = start + lead; caps = chunks.map(c => { const r = { text: markGold(c, s.gold || []), start: acc }; acc += span * c.join('').length / total; return r; });
+    }
+    out.push({ ...s, start, end, dur: end - start, caps });
+    t = end;
+  });
+  return out;
+}
+
+export function captionAt(shot, t) {
+  let cur = null; for (const c of shot.caps) if (t >= c.start) cur = c;
+  return cur ? { cap: cur.text, capAge: t - cur.start } : {};
+}
+
+// camera move: keys = { fov, lift, from: [pos, target], to: [pos, target], e: easing }
+export function moveCam(cam, keys, k) {
+  const e = (keys.e || ease)(k);
+  const [p0, t0] = keys.from, [p1, t1] = keys.to || keys.from;
+  const P = p0.map((v, i) => lerp(v, p1[i], e)), T = t0.map((v, i) => lerp(v, t1[i], e));
+  cam.fov = keys.fov ?? 45; cam.position.set(...P); cam.lookAt(new THREE.Vector3(...T));
+  cam.setViewOffset(1080, 1920, 0, 1920 * (keys.lift ?? 0), 1080, 1920);
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+}
