@@ -50,3 +50,9 @@ svg.lines { position: absolute; inset: 0; width: 1080px; height: 1920px; overflo
 .endcard h1 { margin: 0; font-size: 70px; font-weight: 700; direction: ltr; }
 .endcard .cta { background: var(--gold); color: #1b1b1b; font-size: 46px; font-weight: 700; padding: 14px 48px 20px; border-radius: 60px; }
 .endcard p { margin: 0; font-size: 36px; opacity: .9; }
+
+.endcard .comment { display: flex; align-items: center; gap: 18px; background: #fff; color: #111; border-radius: 60px; padding: 14px 22px 14px 16px;
+  min-width: 600px; direction: ltr; box-shadow: 0 12px 30px rgba(0,0,0,.35); font-size: 44px; font-weight: 700; }
+.endcard .comment .av { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #f7b928, #4e4796); flex: none; }
+.endcard .comment .txt { flex: 1; text-align: left; } .endcard .comment i { font-style: normal; color: var(--brand); }
+.endcard .comment .send { color: var(--brand); font-size: 40px; }

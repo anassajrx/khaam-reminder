@@ -19,6 +19,13 @@ function pop(age, base = 'translateX(-50%)', dur = 0.32) {
   return `transform:${base} scale(${s.toFixed(3)});opacity:${clamp(age / 0.15).toFixed(3)};`;
 }
 
+// comment bubble that types its text (age = seconds since it appeared)
+function commentBubble(text, age) {
+  if (age < 0) return '';
+  const n = Math.min(text.length, Math.floor(Math.max(0, age - 0.25) * 12)); const caret = Math.floor(age * 2.5) % 2 ? '|' : '&nbsp;';
+  return `<div class="comment" style="${pop(age, '', 0.35)}"><span class="av"></span><span class="txt">${text.slice(0, n)}<i>${caret}</i></span><span class="send">➤</span></div>`;
+}
+
 export function drawUI(el, spec, ctx = {}) {
   const { camera, W = 1080, H = 1920, brand = BRAND } = ctx;
   let h = '';
@@ -26,7 +33,7 @@ export function drawUI(el, spec, ctx = {}) {
     const a = spec.end.age ?? 9;
     h += `<div class="endcard" style="opacity:${clamp(a / 0.5)}"><div class="badge" style="${pop(a, '', 0.5)}">${brand.logo(brand.color)}</div>
       <h1 style="${pop(a - 0.2, '', 0.4)}">${brand.name}</h1>
-      <div class="cta" style="${pop(a - 0.45, '', 0.4)}">${spec.end.cta}</div><p style="opacity:${clamp((a - 0.7) / 0.3)}">${gold(spec.end.sub)}</p></div>`;
+      <div class="cta" style="${pop(a - 0.45, '', 0.4)}">${spec.end.cta}</div>${spec.end.comment ? commentBubble(spec.end.comment, a - 0.9) : ''}<p style="opacity:${clamp((a - 0.7) / 0.3)}">${gold(spec.end.sub)}</p></div>`;
     el.innerHTML = h; return;
   }
   h += `<div class="logo"><i>${brand.logo(brand.color)}</i>${brand.name}</div>`;

@@ -8,13 +8,18 @@ export const backOut = x => { const c = 1.7; x = clamp(x) - 1; return 1 + (c + 1
 export const lerp = (a, b, k) => a + (b - a) * k;
 export const seg = (t, a, b) => clamp((t - a) / (b - a)); // 0..1 progress of t across [a,b]
 
-const PUNCT = /[.،,…؟?!:"«»]/g;
+const PUNCT = /[.،,…؟?!:"«»]/g;  // quoted phrases («…») stay in one caption
 const bare = w => w.replace(PUNCT, '');
 
 // Split a sentence into caption chunks of ≤3 words, breaking after punctuation.
 export function chunk(text) {
   const words = text.split(/\s+/).filter(Boolean); const out = []; let cur = [];
-  for (const w of words) {
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.includes('«')) { // short quoted phrase (≤6 words) stays in one caption
+      let j = i; while (j < words.length && !words[j].includes('»')) j++;
+      if (j < words.length && j - i < 6) { if (cur.length) { out.push(cur); cur = []; } out.push(words.slice(i, j + 1)); i = j; continue; }
+    }
     cur.push(w);
     if (cur.length === 3 || PUNCT.test(w.slice(-1)) || (cur.length === 2 && cur.join('').length > 14)) { out.push(cur); cur = []; }
     PUNCT.lastIndex = 0;

@@ -52,8 +52,9 @@ if (pcm.status !== 0) say({ ok: false, error: "ما قدرت أقرأ الصوت
 const work = path.join(path.dirname(path.resolve(textFile)));
 const pcmFile = path.join(work, "voice.f32"), heardFile = path.join(work, "heard.json");
 fs.writeFileSync(pcmFile, pcm.stdout);
-let heard = null, model = null, tried = [];
-for (const m of MODELS) {
+// --heard <file>: word stamps already computed (e.g. chunked ASR); skip running Whisper here
+let heard = opt("--heard") ? JSON.parse(fs.readFileSync(opt("--heard"), "utf8")) : null, model = heard ? "x/given" : null, tried = [];
+for (const m of heard ? [] : MODELS) {
   if (!fs.existsSync(path.join(DIR, "models", ...m.split("/")))) fetched = true;
   fs.rmSync(heardFile, { force: true });
   const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--asr", m, pcmFile, heardFile], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 });
