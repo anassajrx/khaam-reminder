@@ -76,7 +76,7 @@ export function serverRack() {
   const front = new THREE.MeshBasicMaterial({ map: rackFace('ok'), toneMapped: false });
   const f = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 1.88), front); f.position.set(0, 1.0, 0.502); g.add(f);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 1.96), new THREE.MeshStandardMaterial({ color: 0x223040, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.9, depthWrite: false })); glass.position.set(0, 1.0, 0.506); g.add(glass);
-  g.userData = { front, setState: s => { front.map = rackFace(s); front.needsUpdate = true; } };
+  g.userData = { front, setState: s => { const m = rackFace(s); if (front.map !== m) front.map = m; } };
   return g;
 }
 

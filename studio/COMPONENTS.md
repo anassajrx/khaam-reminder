@@ -35,11 +35,24 @@ Vehicles: `taxi(color)` · Devices: `phone()` · `laptop()` (real size) · `cam(
 ### `engine/components/fx.js`
 `dataCard(glyph, label, color)` (glyphs: key, card, chat, camera, f, coin) · `avBadge('check'|'cross'|'question')` · `flock(objs, curve, k)`
 
+### `engine/components/livingroom.js`
+`sofa` · `rug` · `coffeeTable` · `tvSet` · `frame` · `wallClock` · `door` (`userData.leaf` swings) · `floorLamp` · `child` · `ball`
+
+### `engine/components/security.js`
+`wifiCam()` (led, lens, pivot) · `drawFeed` / `drawFeedOverlay` (CCTV canvases) · `videoWall({cols,rows})` · `doorField({rows,depth})` (corridor of doors) · `drone()`
+
+### `engine/components/office.js` — company floor (real scale)
+`screenTex(draw, w, h)` (canvas texture, `userData.ctx/redraw`) · `monitor({w, tex})` (desktop screen, `setTex`) · `workstation({tex, shirt, worker})` (desk + monitor + seated worker + chair) · `serverRack()` (`setState('ok'|'alert'|'locked')`) ·
+`companyFloor(stage, {night, crowdTex, clusters})` → open space (36 desks), glass server room (x<-8), city skyline, `ceiling` (hide for top views), `setAlarm(k)` (red emergency light) ·
+`hackerDen(stage)` (hooded attacker, laptop + 2 monitors) · `socRoom(stage)` (security operations centre: screen wall + analysts)
+
 ## Screens (2D canvas drawn onto device screens)
 ### `engine/screens.js` — phone (540×1140)
-`chat` · `lockSms` · `verify` (code entry) · `loggedOut` · `pin` · `wifiList(nets, {tap})` · `fakeLogin` · `secureSite` · `mobileData`
+`chat` · `lockSms` · `verify` (code entry) · `loggedOut` · `pin` · `wifiList(nets, {tap})` · `fakeLogin` · `secureSite` · `mobileData` · `camApp({mode})` · `voteSite` · `pairCode` · `linkedDevices({menu, removed})` · `missedCalls({n})` · `callScreen({name,status})`
 ### `engine/components/webscreens.js` — laptop (1024×672)
 `browser(url, {warn})` · `streamSite` · `captchaBox(state)` · `captchaSteps(step)` · `runBox(typed, {reveal, pressOk})` · `terminals` · `closedTab` · `cursor(x, y, click)` · `redCross(k)`
+### `engine/components/corpscreens.js` — office computers (1024×672)
+`workDesktop` (spreadsheet + dashboard) · `mailInbox({newMail, open, revealFrom, hover})` (phishing email) · `fakePortal({typed, warn, press})` · `ransomScreen({t})` (countdown) · `lockedFiles({k})` · `attackerConsole({n})` (illustrative, no real commands) · `socWall` (2048×640) · `socDesk`
 
 ## Projects (examples to copy)
 | Project | Look | Reuses |
@@ -48,6 +61,9 @@ Vehicles: `taxi(color)` · Devices: `phone()` · `laptop()` (real size) · `cam(
 | `cafe-wifi` | real street café, daylight | real.js, screens.js |
 | `fake-captcha` | night bedroom, hacker window across the street | components/*, webscreens |
 | `ai-stock-exchange` | script only | — |
+| `home-camera` | living room, CCTV wall, door corridor | livingroom, security |
+| `ghost-pairing` | living room + network void, `ghostify()` | home-camera world, screens.js |
+| `company-breach` | office floor, server room, hacker den, SOC; `F.state({...})` sets the whole floor per frame | office, corpscreens |
 
 ## Making a new video
 1. `projects/<name>/world.js`: build the scene from the kits.

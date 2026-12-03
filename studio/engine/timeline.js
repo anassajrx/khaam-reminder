@@ -15,6 +15,9 @@ const bare = w => w.replace(PUNCT, '');
 export function chunk(text) {
   // keep French multi-word expressions together (mot de passe, mise à jour, …)
   text = text.replace(/\b(mots?) de passe/g, '$1\u00a0de\u00a0passe').replace(/mise à jour/g, 'mise\u00a0à\u00a0jour').replace(/l'accès à distance/g, 'l\'accès\u00a0à\u00a0distance').replace(/vérification en deux étapes/g, 'vérification\u00a0en\u00a0deux\u00a0étapes').replace(/Appareils connectés/g, 'Appareils\u00a0connectés').replace(/le compte bancaire/g, 'le\u00a0compte\u00a0bancaire');
+  // French noun phrases stay whole: article + noun, and a few fixed expressions
+  text = text.replace(/bases de données/g, 'bases\u00a0de\u00a0données').replace(/email de Phishing/g, 'email\u00a0de\u00a0Phishing').replace(/droits d’admin/g, 'droits\u00a0d’admin')
+    .replace(/(^|[\s،,(])(le|la|les|des|un|une)\s+(?=[A-Za-zÀ-ÿ])/g, '$1$2\u00a0').replace(/(^|\s)([لوبف])\s+(?=[A-Za-zÀ-ÿ])/g, '$1$2\u00a0');
   const words = text.split(/[ \t\n]+/).filter(Boolean); const out = []; let cur = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
@@ -45,7 +48,7 @@ export function plan(shots, timing) {
     let caps;
     const tw = timing?.words?.filter(w => w.start >= start - 0.05 && w.start < end - 0.05);
     if (tw && tw.length) {
-      let k = 0; caps = chunks.map(c => { const ws = tw.slice(k, k + c.length); k += c.length; return { text: markGold(c, s.gold || []), start: ws[0]?.start ?? start }; });
+      let k = 0; caps = chunks.map(c => { const n = c.reduce((a, w) => a + w.split('\u00a0').length, 0); const ws = tw.slice(k, k + n); k += n; return { text: markGold(c, s.gold || []), start: ws[0]?.start ?? start }; });
     } else {
       const lead = 0.15, span = (end - start) - lead - 0.2; const total = chunks.reduce((a, c) => a + c.join('').length, 0) || 1;
       let acc = start + lead; caps = chunks.map(c => { const r = { text: markGold(c, s.gold || []), start: acc }; acc += span * c.join('').length / total; return r; });
