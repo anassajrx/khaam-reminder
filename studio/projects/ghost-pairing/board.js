@@ -9,11 +9,11 @@ const { THREE } = K; const look = K.look;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TITLE = 'صاحبك طلب منك فلوس…\nوهو [ما عارف والو]';
 const OTS = (c) => { c.fov = 24; look(c, [-0.78, 1.5, 1.42], PHONE.toArray(), 0.08); };
-const chatFriend = { name: 'Ahmed', status: 'en ligne', msgs: [{ text: 'تقدر تسلفني 3600 درهم؟', fs: 34 }, { text: 'نعطيك n° ديال le compte bancaire', fs: 30 }] };
+const chatFriend = { name: 'Ahmed', status: 'en ligne', msgs: [{ text: 'تقدر تسلفني 3500 درهم؟', fs: 34 }, { text: 'نعطيك n° ديال le compte bancaire', fs: 30 }] };
 
 export const SHOTS = [
   (st) => { const S = build(st); SCR.chat(S.H.friendPhone, chatFriend); const c = R.cam(); c.fov = 30; look(c, [-1.15, 1.18, 0.66], [-1.15, 0.45, 0.37], 0.06);
-    return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, cap: 'تقدر تسلفني [3600 درهم]؟', capTop: 1500 } }; },
+    return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, cap: 'تقدر تسلفني [3500 درهم]؟', capTop: 1500 } }; },
   (st) => { const S = build(st); SCR.chat(S.H.phone, { name: 'WhatsApp', msgs: [{ text: 'Discussions' }] }); const c = R.cam(); c.fov = 48; look(c, [0.9, 1.55, 3.9], [-0.9, 1.0, 0.6], -0.06);
     return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, stat: { n: 'GhostPairing', s: 'الجهاز الشبح', top: 1250 }, cap: 'هادشي وقع [لبزاف] ديال المغاربة', capTop: 1500, tags: [{ at: AH.clone().add(V(0, 1.42, 0)), text: 'أحمد', cls: 'gold', dy: -90 }] } }; },
   (st) => { const S = build(st); SCR.voteSite(S.H.phone, { code: 'K7Q2' }); const c = R.cam(); OTS(c);

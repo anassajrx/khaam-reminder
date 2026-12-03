@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../engine/overlay.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"><canvas id="c"></canvas><div id="ui"></div></div>
+<script type="module">
+import * as K from '../../engine/kit3d.js';
+import { init } from './film.js';
+await K.loadFonts('/fonts/');
+let timing = null;
+try { const r = await fetch('timing.json'); if (r.ok) timing = await r.json(); } catch {}
+const st = K.makeStage(document.getElementById('c'), 1080, 1920);
+const film = init(st, document.getElementById('ui'), timing);
+window.DURATION = film.duration;
+window.SHOTS = film.shots;
+window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>

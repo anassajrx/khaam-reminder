@@ -49,7 +49,7 @@ function network(stage) {
     const p = K.phone({ glow: 1 }); p.scale.setScalar(0.06); const ang = -1.35 + i * (2.7 / (names.length - 1));
     const pos = v(Math.sin(ang) * r, 0.9 + (i % 2) * 0.35, -Math.cos(ang) * r * 0.75 - 0.8);
     p.position.copy(pos); p.rotation.x = Math.PI / 2 - 0.25; p.rotation.order = 'YXZ'; p.rotation.y = Math.atan2(-pos.x, 4 - pos.z);
-    SCR.chat(p, { name: 'Ahmed', msgs: [{ text: 'تقدر تسلفني 3600 درهم؟', fs: 46 }, { text: 'نعطيك n° ديال le compte', fs: 40 }] });
+    SCR.chat(p, { name: 'Ahmed', msgs: [{ text: 'تقدر تسلفني 3500 درهم؟', fs: 46 }, { text: 'نعطيك n° ديال le compte', fs: 40 }] });
     scene.add(p);
     const tag = K.bubble(nm, { h: 0.22, bg: '#ffffff', fg: '#1b1e25' }); tag.position.copy(pos).add(v(0, 0.75, 0)); scene.add(tag);
     const arc = K.arc(v(0, 1.25, 0), pos.clone().add(v(0, 0.3, 0)), 1.2, 0xb39dff, 0.018, 0.85); scene.add(arc);

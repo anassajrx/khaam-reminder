@@ -14,7 +14,7 @@ const bare = w => w.replace(PUNCT, '');
 // Split a sentence into caption chunks of ≤3 words, breaking after punctuation.
 export function chunk(text) {
   // keep French multi-word expressions together (mot de passe, mise à jour, …)
-  text = text.replace(/\b(mots?) de passe/g, '$1\u00a0de\u00a0passe').replace(/mise à jour/g, 'mise\u00a0à\u00a0jour').replace(/l'accès à distance/g, 'l\'accès\u00a0à\u00a0distance');
+  text = text.replace(/\b(mots?) de passe/g, '$1\u00a0de\u00a0passe').replace(/mise à jour/g, 'mise\u00a0à\u00a0jour').replace(/l'accès à distance/g, 'l\'accès\u00a0à\u00a0distance').replace(/vérification en deux étapes/g, 'vérification\u00a0en\u00a0deux\u00a0étapes').replace(/Appareils connectés/g, 'Appareils\u00a0connectés').replace(/le compte bancaire/g, 'le\u00a0compte\u00a0bancaire');
   const words = text.split(/[ \t\n]+/).filter(Boolean); const out = []; let cur = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
