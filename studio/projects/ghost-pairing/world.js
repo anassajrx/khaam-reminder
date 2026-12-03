@@ -46,7 +46,7 @@ function network(stage) {
   const names = ['Yassine', 'Maman', 'Sara', 'Hamza', 'Khalid', 'Tonton', 'Imane', 'Omar'];
   const phones = names.map((nm, i) => {
     const a = Math.PI * (0.15 + 0.7 * i / (names.length - 1)) + Math.PI, r = 3.6; // fan behind/around
-    const p = K.phone({ glow: 1 }); p.scale.setScalar(0.06); const ang = -Math.PI * 0.95 + i * (Math.PI * 1.9 / (names.length - 1));
+    const p = K.phone({ glow: 1 }); p.scale.setScalar(0.06); const ang = -1.35 + i * (2.7 / (names.length - 1));
     const pos = v(Math.sin(ang) * r, 0.9 + (i % 2) * 0.35, -Math.cos(ang) * r * 0.75 - 0.8);
     p.position.copy(pos); p.rotation.x = Math.PI / 2 - 0.25; p.rotation.order = 'YXZ'; p.rotation.y = Math.atan2(-pos.x, 4 - pos.z);
     SCR.chat(p, { name: 'Ahmed', msgs: [{ text: 'تقدر تسلفني 3600 درهم؟', fs: 46 }, { text: 'نعطيك n° ديال le compte', fs: 40 }] });

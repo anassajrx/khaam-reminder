@@ -22,9 +22,9 @@ export const SHOTS = [
     return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, stat: { n: '1 s', s: 'جهاز جديد تزاد ف WhatsApp ديالك', top: 340 }, cap: 'باش يتزاد [جهاز جديد]', capTop: 1500 } }; },
   (st) => { const S = build(st); SCR.chat(S.H.phone, { name: 'Yassine', msgs: [{ text: 'لاباس؟' }] }); S.H.ghostLight.intensity = 6;
     S.H.scene.add(K.arc(GHOST.clone(), PHONE.clone(), 0.5, 0xb39dff, 0.006, 0.9));
-    const c = R.cam(); c.fov = 56; look(c, [2.0, 1.75, 3.4], [-0.3, 1.2, 0.1], -0.04);
-    return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, cap: 'le PC ديال الهاكر [مربوط] بالحساب ديالك', capTop: 1500, tags: [{ at: GHOST.clone().add(V(0, 0.28, 0)), text: 'جهاز شبح · PC ديال الهاكر', cls: 'red', dy: -120 }, { at: AH.clone().add(V(0, 1.42, 0)), text: 'ما حسّ بوالو', cls: 'gold', dy: -90, dx: -60 }] } }; },
-  (st) => { const S = build(st); const c = R.cam(); c.fov = 50; look(c, [0, 3.9, 7.8], [0, 1.0, -0.8], -0.02);
+    const c = R.cam(); c.fov = 56; look(c, [0.6, 1.8, 3.9], [-0.2, 1.25, -0.2], -0.04);
+    return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, cap: 'le PC ديال الهاكر [مربوط]', capTop: 1500, tags: [{ at: GHOST.clone().add(V(0, 0.28, 0)), text: 'جهاز شبح · PC ديال الهاكر', cls: 'red', dy: -120 }, { at: AH.clone().add(V(0, 1.42, 0)), text: 'ما حسّ بوالو', cls: 'gold', dy: -90, dx: -60 }] } }; },
+  (st) => { const S = build(st); const c = R.cam(); c.fov = 50; look(c, [0, 5.2, 9.5], [0, 1.0, -1.2], -0.04);
     return { S, scene: S.N.scene, cam: c, ui: { title: TITLE, cap: 'كيكتب لصحابك [بسميتك]', capTop: 1500 } }; },
   (st) => { const S = build(st); SCR.missedCalls(S.H.phone); const c = R.cam(); OTS(c);
     return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, chip: { kind: 'red', label: 'المشكل', text: 'كيمسح الميساجات' }, cap: 'حتى كيبداو صحابك [يعيطو] عليك', capTop: 1500 } }; },
@@ -34,7 +34,7 @@ export const SHOTS = [
     return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, chip: { kind: 'green', label: 'الحل', text: 'vérification en deux étapes' }, cap: 'ما تكتب حتى [code] ف شي site', capTop: 1500 } }; },
   (st) => { const S = build(st); SCR.callScreen(S.H.friendPhone, { name: 'Ahmed', status: 'Appel en cours…' }); const c = R.cam(); c.fov = 30; look(c, [-1.15, 1.18, 0.66], [-1.15, 0.45, 0.37], 0.06);
     return { S, scene: S.H.scene, cam: c, ui: { title: TITLE, chip: { kind: 'green', label: 'القاعدة', text: 'عيّط قبل ما تصيفط حتى درهم' }, cap: 'عيّط عليه ف [l\'appel] عادي', capTop: 1500 } }; },
-  (st) => { const S = build(st); const c = R.cam(); c.fov = 50; look(c, [0, 3.9, 7.8], [0, 1.0, -0.8], -0.02);
+  (st) => { const S = build(st); const c = R.cam(); c.fov = 50; look(c, [0, 5.2, 9.5], [0, 1.0, -1.2], -0.04);
     return { S, scene: S.N.scene, cam: c, ui: { end: { cta: 'تبّعنا', comment: 'Cybersecurity', sub: 'كتب [Cybersecurity] ف le commentaire', age: 3 } } }; },
 ];
 
