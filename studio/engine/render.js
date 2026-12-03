@@ -24,7 +24,8 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
     await browser.close(); srv.close(); return;
   }
   const fps = +arg('fps', 30), from = +arg('from', 0), to = +arg('to', dur);
-  const fdir = path.join(dir, 'frames'); fs.rmSync(fdir, { recursive: true, force: true }); fs.mkdirSync(fdir, { recursive: true });
+  // --tag <x> renders into frames-<x>/ so several segments can run in parallel
+  const fdir = path.join(dir, 'frames' + (arg('tag') ? '-' + arg('tag') : '')); fs.rmSync(fdir, { recursive: true, force: true }); fs.mkdirSync(fdir, { recursive: true });
   const n = Math.round((to - from) * fps); const t0 = Date.now();
   for (let i = 0; i < n; i++) {
     await page.evaluate(t => window.renderAt(t), from + i / fps);
@@ -35,8 +36,8 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
   await browser.close(); srv.close();
   const out = path.join(dir, arg('out', 'video.mp4'));
   // sound: procedural SFX bed (+ voice when given)
-  const evf = path.join(dir, 'frames', 'events.json'); fs.writeFileSync(evf, JSON.stringify(events.map(e => ({ ...e, t: e.t - from }))));
-  const sfx = path.join(dir, 'frames', 'sfx.wav');
+  const evf = path.join(fdir, 'events.json'); fs.writeFileSync(evf, JSON.stringify(events.map(e => ({ ...e, t: e.t - from }))));
+  const sfx = path.join(fdir, 'sfx.wav');
   execFileSync(process.execPath, [path.join(__dirname, 'sfx.mjs'), evf, String(to - from), sfx], { stdio: 'inherit' });
   const audio = arg('audio');
   const a = audio
