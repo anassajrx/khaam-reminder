@@ -3,3 +3,4 @@ projects/*/frames/
 projects/*/.sync/
 projects/*/stills/
 projects/*/frames-*/
+projects/*/.resume.json
