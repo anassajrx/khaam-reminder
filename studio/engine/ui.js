@@ -36,6 +36,7 @@ export function drawUI(el, spec, ctx = {}) {
       <div class="cta" style="${pop(a - 0.45, '', 0.4)}">${spec.end.cta}</div>${spec.end.comment ? commentBubble(spec.end.comment, a - 0.9) : ''}<p style="opacity:${clamp((a - 0.7) / 0.3)}">${gold(spec.end.sub)}</p></div>`;
     el.innerHTML = h; return;
   }
+  if (spec.cctv) h += `<div class="cctv"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="rec"><b></b>REC · LIVE</div><div class="cam">${spec.cctv.label}</div><div class="time">${spec.cctv.time}</div></div>`;
   h += `<div class="logo"><i>${brand.logo(brand.color)}</i>${brand.name}</div>`;
   if (spec.title) h += `<div class="title" style="${pop(spec.titleAge)}">${gold(spec.title).replace(/\n/g, '<br>')}</div>`;
   if (spec.chip) h += `<div class="chip ${spec.chip.kind}" style="${pop(spec.chip.age)}"><i>${spec.chip.kind === 'red' ? '✕' : '✓'}</i><small>${spec.chip.label}</small>${spec.chip.text}</div>`;

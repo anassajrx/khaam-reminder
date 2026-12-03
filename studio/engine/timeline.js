@@ -13,7 +13,9 @@ const bare = w => w.replace(PUNCT, '');
 
 // Split a sentence into caption chunks of ≤3 words, breaking after punctuation.
 export function chunk(text) {
-  const words = text.split(/\s+/).filter(Boolean); const out = []; let cur = [];
+  // keep French multi-word expressions together (mot de passe, mise à jour, …)
+  text = text.replace(/\b(mots?) de passe/g, '$1\u00a0de\u00a0passe').replace(/mise à jour/g, 'mise\u00a0à\u00a0jour').replace(/l'accès à distance/g, 'l\'accès\u00a0à\u00a0distance');
+  const words = text.split(/[ \t\n]+/).filter(Boolean); const out = []; let cur = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     if (w.includes('«')) { // short quoted phrase (≤6 words) stays in one caption
@@ -29,7 +31,7 @@ export function chunk(text) {
 }
 
 const markGold = (words, gold) => words.map(w => {
-  const b = bare(w); const hit = gold.some(g => b === g || (g.length > 2 && b.includes(g)));
+  const b = bare(w).replace(/\u00a0/g, ' '); const hit = gold.some(g => b === g || (g.length > 2 && b.includes(g)));
   return hit ? `[${b}]` : b;
 }).join(' ');
 

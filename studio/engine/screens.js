@@ -170,3 +170,55 @@ export function mobileData(ph) {
   g.fillStyle = '#555'; g.font = `400 24px ${FONT}`; g.fillText('متصل ب الأنترنيت ديالك', W / 2, 740);
   ph.userData.redraw();
 }
+
+// ---------- generic home-camera app (no real brand) ----------
+function appHeader(g, title) {
+  g.fillStyle = '#4e4796'; g.fillRect(0, 0, W, 170); statusBar(g);
+  g.fillStyle = '#fff'; g.font = `700 36px ${FONT}`; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(title, W / 2, 128);
+}
+function field(g, y, label, val, o = {}) {
+  g.direction = 'ltr'; g.textAlign = 'left';
+  g.fillStyle = '#6b7280'; g.font = `500 22px ${FONT}`; g.fillText(label, 50, y);
+  g.fillStyle = o.bad ? '#fff1f1' : o.good ? '#effaf3' : '#f3f4f6'; roundRect(g, 40, y + 14, W - 80, 78, 16); g.fill();
+  if (o.bad || o.good) { g.strokeStyle = o.bad ? '#e5484d' : '#1fa855'; g.lineWidth = 4; roundRect(g, 40, y + 14, W - 80, 78, 16); g.stroke(); }
+  g.fillStyle = val ? '#111' : '#9ca3af'; g.font = `600 32px ${o.mono ? 'monospace' : FONT}`; g.fillText(val || (o.ph ?? ''), 62, y + 65);
+}
+// mode 'login': user/pass (pass='' shows "(vide)"); 'settings': {pw: 0..1 typed, upd: 0..1, remote: bool}; 'share'
+export function camApp(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#ffffff');
+  if (o.mode === 'login') {
+    appHeader(g, 'HomeCam');
+    g.fillStyle = '#eef0f7'; g.beginPath(); g.arc(W / 2, 300, 70, 0, 7); g.fill(); g.fillStyle = '#4e4796'; g.beginPath(); g.arc(W / 2, 300, 30, 0, 7); g.fill();
+    field(g, 430, 'Utilisateur', o.user ?? 'admin', { bad: o.bad });
+    field(g, 560, 'Mot de passe', o.pass === '' ? '' : (o.pass ?? 'admin'), { bad: o.bad, ph: '(vide)' });
+    if (o.stamp) { g.save(); g.translate(W / 2, 800); g.rotate(-0.18); g.strokeStyle = '#e5484d'; g.lineWidth = 8; roundRect(g, -210, -50, 420, 100, 14); g.stroke();
+      g.fillStyle = '#e5484d'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.fillText(o.stamp, 0, 15); g.restore(); }
+  } else if (o.mode === 'settings') {
+    appHeader(g, 'Paramètres');
+    const pw = 'K7#mar-Lune!29'; const n = Math.floor(pw.length * (o.pw ?? 0));
+    field(g, 220, 'Nouveau mot de passe', o.pw ? pw.slice(0, n) + (o.pw < 1 ? '|' : '') : 'admin', { good: o.pw >= 1, mono: true });
+    if (o.pw >= 1) { g.fillStyle = '#1fa855'; g.font = `700 24px ${FONT}`; g.textAlign = 'left'; g.fillText('✓ Mot de passe fort', 50, 340); }
+    // update
+    g.fillStyle = '#111'; g.font = `600 28px ${FONT}`; g.textAlign = 'left'; g.fillText('Mise à jour', 50, 430);
+    g.fillStyle = '#e5e7eb'; roundRect(g, 40, 450, W - 80, 26, 13); g.fill();
+    g.fillStyle = (o.upd ?? 0) >= 1 ? '#1fa855' : '#4e4796'; roundRect(g, 40, 450, Math.max(26, (W - 80) * (o.upd ?? 0)), 26, 13); g.fill();
+    g.fillStyle = '#6b7280'; g.font = `500 22px ${FONT}`; g.fillText((o.upd ?? 0) >= 1 ? '✓ Version 4.2.1 installée' : `${Math.round((o.upd ?? 0) * 100)} %`, 50, 510);
+    // remote access toggle
+    g.fillStyle = '#111'; g.font = `600 28px ${FONT}`; g.fillText('Accès à distance', 50, 620);
+    g.fillStyle = '#6b7280'; g.font = `400 21px ${FONT}`; g.fillText('Voir la caméra hors de la maison', 50, 655);
+    const on = o.remote ?? true, k = o.toggleK ?? (on ? 1 : 0);
+    g.fillStyle = on ? '#1fa855' : '#c4c8cf'; roundRect(g, W - 150, 590, 100, 56, 28); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(W - 122 + 44 * k, 618, 23, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.font = `600 28px ${FONT}`; g.fillText('UPnP', 50, 760); g.fillStyle = '#c4c8cf'; roundRect(g, W - 150, 730, 100, 56, 28); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(W - 122, 758, 23, 0, 7); g.fill();
+  } else if (o.mode === 'share') {
+    appHeader(g, 'Partager');
+    g.fillStyle = '#f3f4f6'; roundRect(g, 40, 210, W - 80, 230, 20); g.fill();
+    g.fillStyle = '#1b1e25'; roundRect(g, 60, 230, 160, 190, 12); g.fill(); g.fillStyle = '#f7b928'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.fillText('▶', 140, 340);
+    g.fillStyle = '#111'; g.textAlign = 'left'; g.font = `700 26px ${FONT}`; g.fillText('Progma Academy', 240, 290); g.fillStyle = '#6b7280'; g.font = `500 22px ${FONT}`; g.fillText('La caméra de ta maison…', 240, 330);
+    const names = ['Yassine', 'Maman', 'Sara', 'Hamza', 'Famille'], cols = ['#e76f51', '#2a9d8f', '#e9c46a', '#264653', '#4e4796'];
+    names.forEach((nm, i) => { const x = 85 + i * 92; g.fillStyle = cols[i]; g.beginPath(); g.arc(x, 540, 36, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = `700 28px ${FONT}`; g.textAlign = 'center'; g.fillText(nm[0], x, 550); g.fillStyle = '#111'; g.font = `500 18px ${FONT}`; g.fillText(nm, x, 600);
+      if ((o.sent ?? 0) > i) { g.fillStyle = '#1fa855'; g.beginPath(); g.arc(x + 26, 515, 14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 16px ${FONT}`; g.fillText('✓', x + 26, 521); } });
+  }
+  ph.userData.redraw();
+}

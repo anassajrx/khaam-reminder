@@ -56,3 +56,13 @@ svg.lines { position: absolute; inset: 0; width: 1080px; height: 1920px; overflo
 .endcard .comment .av { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #f7b928, #4e4796); flex: none; }
 .endcard .comment .txt { flex: 1; text-align: left; } .endcard .comment i { font-style: normal; color: var(--brand); }
 .endcard .comment .send { color: var(--brand); font-size: 40px; }
+
+/* CCTV viewfinder overlay */
+.cctv { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 2px, transparent 2px 5px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); }
+.cctv i { position: absolute; width: 90px; height: 90px; border: 6px solid rgba(255,255,255,.85); }
+.cctv .c1 { top: 300px; left: 50px; border-right: 0; border-bottom: 0; } .cctv .c2 { top: 300px; right: 50px; border-left: 0; border-bottom: 0; }
+.cctv .c3 { bottom: 220px; left: 50px; border-right: 0; border-top: 0; } .cctv .c4 { bottom: 220px; right: 50px; border-left: 0; border-top: 0; }
+.cctv .rec { position: absolute; top: 330px; left: 80px; color: #fff; font: 700 34px monospace; direction: ltr; display: flex; align-items: center; gap: 14px; }
+.cctv .rec b { width: 26px; height: 26px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 14px #ff3b30; }
+.cctv .cam { position: absolute; bottom: 250px; left: 80px; color: #fff; font: 700 32px monospace; direction: ltr; background: rgba(0,0,0,.4); padding: 4px 12px; }
+.cctv .time { position: absolute; top: 330px; right: 80px; color: #fff; font: 700 34px monospace; direction: ltr; }
