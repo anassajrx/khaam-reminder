@@ -222,3 +222,65 @@ export function camApp(ph, o = {}) {
   }
   ph.userData.redraw();
 }
+
+// ---------- WhatsApp-style scam screens (generic UI, no logos) ----------
+// fake "vote for me" contest page asking for a code
+export function voteSite(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#fff7ed'); statusBar(g, '#111');
+  g.fillStyle = '#eef0f3'; roundRect(g, 20, 70, W - 40, 56, 28); g.fill();
+  g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = '#c0392b'; g.font = `600 22px ${FONT}`; g.fillText('⚠ vote-concours-2026.top', W / 2, 106);
+  g.fillStyle = '#f59e0b'; roundRect(g, 30, 150, W - 60, 230, 24); g.fill();
+  g.fillStyle = '#fff'; g.font = `800 44px ${FONT}`; g.fillText('🏆 CONCOURS', W / 2, 225); g.font = `600 26px ${FONT}`; g.fillText('Vote pour Sara !', W / 2, 275);
+  g.font = `500 20px ${FONT}`; g.fillText('Gagne un iPhone 17', W / 2, 320);
+  g.fillStyle = '#111'; g.font = `700 28px ${FONT}`; g.fillText('Confirme ton vote', W / 2, 450);
+  g.fillStyle = '#555'; g.font = `400 21px ${FONT}`; g.fillText('Entre le code reçu sur WhatsApp', W / 2, 490);
+  const code = o.code ?? ''; const cells = 8;
+  for (let i = 0; i < cells; i++) { const x = 46 + i * 58 + (i >= 4 ? 12 : 0); g.fillStyle = '#f3f4f6'; roundRect(g, x, 530, 50, 70, 10); g.fill();
+    if (code[i]) { g.fillStyle = '#111'; g.font = `700 34px monospace`; g.fillText(code[i], x + 25, 578); } }
+  g.fillStyle = '#16a34a'; roundRect(g, 60, 650, W - 120, 84, 42); g.fill(); g.fillStyle = '#fff'; g.font = `700 30px ${FONT}`; g.fillText('VOTER ✓', W / 2, 703);
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// WhatsApp "link with phone number" code screen
+export function pairCode(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#0b141a'); statusBar(g);
+  g.fillStyle = '#e9edef'; g.textAlign = 'center'; g.direction = 'ltr'; g.font = `700 32px ${FONT}`; g.fillText('Associer un appareil', W / 2, 180);
+  g.fillStyle = '#8696a0'; g.font = `400 22px ${FONT}`; g.fillText('Code de connexion', W / 2, 230);
+  const code = o.code ?? 'K7Q2-9MXA';
+  g.fillStyle = '#1f2c34'; roundRect(g, 50, 280, W - 100, 120, 20); g.fill(); g.fillStyle = '#25d366'; g.font = `800 56px monospace`; g.fillText(code, W / 2, 360);
+  g.fillStyle = '#8696a0'; g.font = `400 20px ${FONT}`; g.fillText('Un nouvel appareil va être associé', W / 2, 450); g.fillText('à votre compte', W / 2, 480);
+  if (o.linked) { g.fillStyle = '#25d366'; g.beginPath(); g.arc(W / 2, 600, 60, 0, 7); g.fill(); g.strokeStyle = '#0b141a'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(W / 2 - 26, 600); g.lineTo(W / 2 - 6, 620); g.lineTo(W / 2 + 30, 580); g.stroke();
+    g.fillStyle = '#e9edef'; g.font = `700 26px ${FONT}`; g.fillText('Appareil associé', W / 2, 710); }
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// Linked devices list. o.unknown shows the hacker's PC; o.removed strikes it out
+export function linkedDevices(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#0b141a'); statusBar(g);
+  g.fillStyle = '#1f2c34'; g.fillRect(0, 0, W, 150); statusBar(g);
+  g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#e9edef'; g.font = `700 32px ${FONT}`; g.fillText('Appareils connectés', 40, 120);
+  g.fillStyle = '#8696a0'; g.font = `500 21px ${FONT}`; g.fillText('Statut des appareils', 40, 210);
+  const row = (y, name, sub, col, hi) => { if (hi) { g.fillStyle = hi; roundRect(g, 20, y - 10, W - 40, 110, 16); g.fill(); }
+    g.fillStyle = col; roundRect(g, 40, y + 6, 70, 70, 14); g.fill(); g.fillStyle = '#e9edef'; g.font = `600 27px ${FONT}`; g.fillText(name, 130, y + 36); g.fillStyle = '#8696a0'; g.font = `400 20px ${FONT}`; g.fillText(sub, 130, y + 70); };
+  row(240, 'Chrome (Ahmed-PC)', 'Actif il y a 2 jours', '#2a3942');
+  if (o.unknown !== false && !o.removed) row(370, 'Windows · Inconnu', 'Actif maintenant · Casablanca ?', '#e5484d', 'rgba(229,72,77,.18)');
+  if (o.removed) { g.fillStyle = '#25d366'; g.font = `700 24px ${FONT}`; g.fillText('✓ Appareil déconnecté', 40, 420); }
+  if (o.unknown !== false && !o.removed && o.menu) { g.fillStyle = '#233138'; roundRect(g, 60, 500, W - 120, 120, 16); g.fill(); g.fillStyle = '#ff6b6b'; g.font = `700 30px ${FONT}`; g.textAlign = 'center'; g.fillText('Déconnecter', W / 2, 572); }
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// call log with missed calls
+export function missedCalls(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#ffffff'); statusBar(g, '#111');
+  g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#111'; g.font = `700 40px ${FONT}`; g.fillText('Appels', 40, 150);
+  const names = ['Yassine', 'Maman', 'Sara', 'Hamza', 'Khalid', 'Tonton'].slice(0, o.n ?? 6);
+  names.forEach((nm, i) => { const y = 200 + i * 110; g.fillStyle = ['#e76f51', '#2a9d8f', '#e9c46a', '#264653', '#4e4796', '#8d5524'][i]; g.beginPath(); g.arc(80, y + 45, 34, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = `700 26px ${FONT}`; g.textAlign = 'center'; g.fillText(nm[0], 80, y + 55); g.textAlign = 'left';
+    g.fillStyle = '#e5484d'; g.font = `600 28px ${FONT}`; g.fillText(nm, 140, y + 40); g.fillStyle = '#6b7280'; g.font = `400 20px ${FONT}`; g.fillText('↙ Appel manqué · 14:' + String(10 + i * 4).padStart(2, '0'), 140, y + 74); });
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// outgoing/incoming call screen
+export function callScreen(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#1b2a3a'); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#24384d'); gr.addColorStop(1, '#0f1720'); g.fillStyle = gr; g.fillRect(0, 0, W, H); statusBar(g);
+  g.fillStyle = '#e9c46a'; g.beginPath(); g.arc(W / 2, 330, 110, 0, 7); g.fill(); g.fillStyle = '#1b2a3a'; g.font = `800 90px ${FONT}`; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText((o.name ?? 'Ahmed')[0], W / 2, 362);
+  g.fillStyle = '#fff'; g.font = `700 44px ${FONT}`; g.fillText(o.name ?? 'Ahmed', W / 2, 520); g.fillStyle = '#b8c4cf'; g.font = `400 26px ${FONT}`; g.fillText(o.status ?? 'Appel en cours…', W / 2, 570);
+  g.fillStyle = '#e5484d'; g.beginPath(); g.arc(W / 2, 950, 52, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.fillText('✕', W / 2, 965);
+  g.direction = 'rtl'; ph.userData.redraw();
+}

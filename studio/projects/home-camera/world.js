@@ -13,7 +13,7 @@ export const CAM_POS = v(-2.82, 2.2, 1.9), CAM_AIM = v(0.6, 0.85, -1.2);
 export const DOOR_X = 2.35;
 export const TILE = { r: 4, c: 7 }; // Ahmed's tile on the wall
 
-function livingRoom(stage) {
+export function livingRoom(stage) {
   const { scene } = HOME.makeInterior(stage, { mood: 'day' });
   scene.background = new THREE.Color(0xd9c7a8); scene.environmentIntensity = 0.45;
   const S = { scene };
@@ -61,7 +61,7 @@ function boxTex() { const c = document.createElement('canvas'); c.width = 256; c
   g.fillStyle = '#ddd'; g.beginPath(); g.arc(200, 105, 38, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(200, 105, 18, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
-function wallSet(stage) {
+export function wallSet(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x04060c); scene.fog = new THREE.Fog(0x04060c, 8, 34);
   scene.add(new THREE.HemisphereLight(0x4060a0, 0x000000, 0.4));
   const wall = SEC.videoWall({ cols: 14, rows: 9 }); wall.position.set(0, 4.3, -6); scene.add(wall);
