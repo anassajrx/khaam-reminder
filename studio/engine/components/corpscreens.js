@@ -129,3 +129,32 @@ export function socDesk(g) {
   [['#ff5252', 'Connexion suspecte — PC-014'], ['#f7b928', 'E-mail signalé : phishing'], ['#1fa855', 'Menace bloquée'], ['#1fa855', 'Mise à jour appliquée'], ['#4fc3ff', 'Analyse du réseau…']].forEach(([c, t], i) => {
     g.fillStyle = '#10203f'; roundRect(g, 24, 74 + i * 104, W - 48, 88, 10); g.fill(); g.fillStyle = c; g.fillRect(24, 74 + i * 104, 8, 88); g.fillStyle = '#e6edf3'; g.font = `500 24px ${FONT}`; g.fillText(t, 56, 128 + i * 104); });
 }
+
+// Generic official security alert (no agency logo). o.tag = tool name
+export function alertScreen(g, o = {}) {
+  reset(g); g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, H); g.fillStyle = '#b3121b'; g.fillRect(0, 0, W, 110);
+  g.fillStyle = '#fff'; g.font = `800 50px ${FONT}`; g.fillText('⚠ ALERTE FLASH', 40, 72); g.font = `500 22px ${FONT}`; g.textAlign = 'right'; g.fillText('TLP: CLEAR', W - 40, 66); g.textAlign = 'left';
+  g.fillStyle = '#e6edf3'; g.font = `700 40px ${FONT}`; g.fillText('Outil de piratage autonome :', 40, 200); g.fillStyle = '#ff6b6b'; g.font = `800 92px ${FONT}`; g.fillText(o.tag ?? 'ARTEX', 40, 310);
+  g.fillStyle = '#9fb3d1'; g.font = `400 26px ${FONT}`; ['Basé sur l\'IA · open source', 'Trouve et exploite les failles seul', 'Cibles : banques, entreprises'].forEach((l, i) => g.fillText('• ' + l, 40, 400 + i * 50));
+}
+// Expert reading code for months: dense code wall. o.hl = highlighted line
+export function codeScreen(g, o = {}) {
+  reset(g); g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H); g.font = `500 17px monospace`;
+  const cols = ['#79c0ff', '#ff7b72', '#d2a8ff', '#7ee787', '#e6edf3', '#8b949e'];
+  for (let i = 0; i < 30; i++) { g.fillStyle = '#484f58'; g.fillText(String(1200 + i + (o.off ?? 0)), 14, 26 + i * 21.6); let x = 70;
+    for (let j = 0; j < 4 + ((i * 7) % 5); j++) { const w = 30 + ((i * 13 + j * 29) % 110); g.fillStyle = cols[(i + j) % cols.length]; g.fillRect(x, 14 + i * 21.6, w, 10); x += w + 12; } }
+  if (o.hl !== undefined) { g.strokeStyle = '#ff3b30'; g.lineWidth = 3; g.strokeRect(60, 8 + o.hl * 21.6, 600, 22); }
+}
+// The AI tool console: target given, flaws found by itself. o.n = rows visible
+export function aiConsole(g, o = {}) {
+  reset(g); g.fillStyle = '#05070b'; g.fillRect(0, 0, W, H); const n = o.n ?? 99;
+  g.fillStyle = '#4fe3ff'; g.font = `800 34px monospace`; g.fillText('ARTEX', 26, 54); g.fillStyle = '#8b949e'; g.font = `500 18px monospace`; g.fillText('agent IA · mode autonome', 170, 50);
+  const L = [['#e6edf3', 'Cible  > banque-exemple.com'], ['#79c0ff', '[agent 1..400] lancés'], ['#f7b928', '[+] faille trouvée  #1'], ['#f7b928', '[+] faille trouvée  #2'], ['#f7b928', '[+] faille trouvée  #3'], ['#ff7b72', '[!] accès obtenu'], ['#7ee787', 'Temps : 00:04:12']];
+  L.slice(0, n).forEach(([c, t], i) => { g.fillStyle = c; g.font = `600 26px monospace`; g.fillText(t, 26, 120 + i * 62); });
+}
+// Wall calendar page (256×300 canvas): month name, big
+export function calendarPage(g, month) {
+  reset(g); const w = g.canvas.width, h = g.canvas.height; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3121b'; g.fillRect(0, 0, w, 70);
+  g.fillStyle = '#fff'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText(month, w / 2, 48);
+  g.fillStyle = '#333'; g.font = `500 18px ${FONT}`; for (let i = 0; i < 30; i++) g.fillText(String(i + 1), 30 + (i % 7) * 33, 105 + Math.floor(i / 7) * 40);
+}

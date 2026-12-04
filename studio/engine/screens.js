@@ -284,3 +284,35 @@ export function callScreen(ph, o = {}) {
   g.fillStyle = '#e5484d'; g.beginPath(); g.arc(W / 2, 950, 52, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.fillText('✕', W / 2, 965);
   g.direction = 'rtl'; ph.userData.redraw();
 }
+
+// Generic bank app. o.state: 'loading' (spinner, k = phase) | 'error'
+export function bankApp(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#f4f6fa'); g.fillStyle = '#0f3d2e'; g.fillRect(0, 0, W, 260); statusBar(g);
+  g.direction = 'ltr'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.fillText('Ma Banque', W / 2, 150); g.font = `400 22px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('Solde disponible', W / 2, 200);
+  g.fillStyle = '#e1e5ea'; roundRect(g, 140, 215, 260, 30, 10); g.fill();
+  if (o.state === 'error') { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(W / 2, 520, 70, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 80px ${FONT}`; g.fillText('!', W / 2, 548);
+    g.fillStyle = '#111'; g.font = `700 30px ${FONT}`; g.fillText('Service indisponible', W / 2, 660); g.fillStyle = '#6b7280'; g.font = `400 22px ${FONT}`; g.fillText('Réessayez plus tard', W / 2, 700); }
+  else { const k = o.k ?? 0; g.strokeStyle = '#d6dbe2'; g.lineWidth = 14; g.beginPath(); g.arc(W / 2, 540, 70, 0, 7); g.stroke(); g.strokeStyle = '#0f3d2e'; g.lineCap = 'round'; g.beginPath(); g.arc(W / 2, 540, 70, k * 6.28, k * 6.28 + 1.8); g.stroke();
+    g.fillStyle = '#6b7280'; g.font = `500 26px ${FONT}`; g.fillText('Connexion…', W / 2, 680); }
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// "Update available" popup over a home screen. o.press: 'later' highlights "Plus tard"
+export function updatePopup(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#2b3a55'); const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#3a4f7a'); gr.addColorStop(1, '#1d2740'); g.fillStyle = gr; g.fillRect(0, 0, W, H); statusBar(g);
+  for (let i = 0; i < 16; i++) { g.fillStyle = ['#e76f51', '#2a9d8f', '#e9c46a', '#4e4796'][i % 4]; roundRect(g, 50 + (i % 4) * 115, 120 + Math.floor(i / 4) * 140, 90, 90, 22); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; roundRect(g, 40, 380, W - 80, 360, 28); g.fill(); g.direction = 'ltr'; g.textAlign = 'center';
+  g.fillStyle = '#111'; g.font = `700 32px ${FONT}`; g.fillText('Mise à jour disponible', W / 2, 460); g.fillStyle = '#555'; g.font = `400 22px ${FONT}`; g.fillText('Correctifs de sécurité importants', W / 2, 505);
+  g.fillStyle = o.press === 'later' ? '#d6dbe2' : '#eef0f3'; roundRect(g, 70, 580, 190, 80, 18); g.fill(); g.fillStyle = '#333'; g.font = `600 24px ${FONT}`; g.fillText('Plus tard', 165, 630);
+  g.fillStyle = '#1f6feb'; roundRect(g, 280, 580, 190, 80, 18); g.fill(); g.fillStyle = '#fff'; g.fillText('Installer', 375, 630);
+  g.direction = 'rtl'; ph.userData.redraw();
+}
+// Settings toggle list. o.on = which toggles are on (0..4)
+export function securitySettings(ph, o = {}) {
+  const g = ph.userData.ctx; base(g, '#f2f2f7'); statusBar(g, '#111'); g.direction = 'ltr'; g.textAlign = 'left';
+  g.fillStyle = '#111'; g.font = `800 40px ${FONT}`; g.fillText('Réglages', 40, 150);
+  const rows = ['Mises à jour auto', 'Double authentification (2FA)', 'Mots de passe uniques', 'Verrouillage écran']; const on = o.on ?? 0;
+  rows.forEach((r, i) => { const y = 200 + i * 120; g.fillStyle = '#fff'; roundRect(g, 24, y, W - 48, 100, 18); g.fill(); g.fillStyle = '#111'; g.font = `500 24px ${FONT}`; g.fillText(r, 50, y + 60);
+    const a = i < on; g.fillStyle = a ? '#34c759' : '#d1d1d6'; roundRect(g, W - 140, y + 28, 92, 46, 23); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(a ? W - 71 : W - 117, y + 51, 19, 0, 7); g.fill(); });
+  g.direction = 'rtl'; ph.userData.redraw();
+}

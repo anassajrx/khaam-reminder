@@ -157,7 +157,8 @@ export function companyFloor(stage, o = {}) {
 }
 
 // Hacker's room: small dark room, hooded figure at a desk with a laptop (screen = userData.laptop canvas). Faces -z.
-export function hackerDen(stage) {
+// o.hood=false + o.shirt → an ordinary expert at night; o.calendar → wall calendar (userData.calendar texture)
+export function hackerDen(stage, o = {}) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05070c);
   scene.environment = stage.skyEnv('den', ['#05070c', '#0c1220', '#1a2238']); scene.environmentIntensity = 0.25;
   scene.add(new THREE.HemisphereLight(0x33406a, 0x050505, 0.35));
@@ -168,12 +169,15 @@ export function hackerDen(stage) {
   const lap = R.laptop(); lap.position.set(0, 0.76, -0.62); scene.add(lap);
   const m2 = monitor({ w: 0.7 }); m2.position.set(-0.55, 0.76, -0.85); m2.rotation.y = 0.35; scene.add(m2);
   const m3 = monitor({ w: 0.7 }); m3.position.set(0.55, 0.76, -0.85); m3.rotation.y = -0.35; scene.add(m3);
-  const hk = R.seated({ shirt: 0x22252c, pants: 0x16181c, hood: true, hands: [v(-0.12, 0.8, 0.42), v(0.12, 0.8, 0.42)], headDown: 0.25 });
+  const hk = R.seated({ shirt: o.shirt ?? 0x22252c, pants: 0x16181c, hood: o.hood ?? true, hands: [v(-0.12, 0.8, 0.42), v(0.12, 0.8, 0.42)], headDown: 0.25 });
   hk.position.set(0, 0, 0.0); hk.rotation.y = Math.PI; scene.add(hk);
   const key = new THREE.SpotLight(0x8fb8ff, 14, 8, 0.6, 0.6, 1.2); key.position.set(1.6, 2.6, 1.6); key.target.position.set(0, 1.0, -0.2); scene.add(key, key.target);
   const glow = new THREE.PointLight(0x4fc3ff, 3.5, 4, 1.5); glow.position.set(0, 1.2, -0.3); scene.add(glow);
   const rim = new THREE.PointLight(0x7b5cff, 2.5, 5, 1.5); rim.position.set(-1.2, 1.9, 1.0); scene.add(rim);
-  return { scene, laptop: lap, mons: [m2, m3], hacker: hk, glow };
+  let calendar = null;
+  if (o.calendar) { calendar = screenTex(null, 256, 300); const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), new THREE.MeshStandardMaterial({ map: calendar, roughness: 0.8, emissive: 0x222222, emissiveMap: calendar })); cp.position.set(-1.25, 1.75, -1.38); scene.add(cp);
+    const lamp = new THREE.PointLight(0xffd9a0, 3, 4, 1.5); lamp.position.set(-1.0, 2.2, -0.6); scene.add(lamp); }
+  return { scene, laptop: lap, mons: [m2, m3], hacker: hk, glow, calendar };
 }
 
 // Security operations centre (teaser for the next video): dark room, big screen wall, analysts at desks (blue).
