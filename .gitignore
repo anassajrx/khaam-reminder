@@ -1,3 +1,5 @@
 .khaam-reminder/
 studio/projects/*/stills/
 studio/projects/*/prev-*.mp4
+studio/projects/*/seg-*.mp4
+studio/projects/*/.sync/
