@@ -66,3 +66,10 @@ svg.lines { position: absolute; inset: 0; width: 1080px; height: 1920px; overflo
 .cctv .rec b { width: 26px; height: 26px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 14px #ff3b30; }
 .cctv .cam { position: absolute; bottom: 250px; left: 80px; color: #fff; font: 700 32px monospace; direction: ltr; background: rgba(0,0,0,.4); padding: 4px 12px; }
 .cctv .time { position: absolute; top: 330px; right: 80px; color: #fff; font: 700 34px monospace; direction: ltr; }
+
+/* numbered checklist (tips) */
+.checks { position: absolute; top: 300px; right: 60px; display: flex; flex-direction: column; gap: 22px; align-items: flex-end; }
+.checks .ck { display: flex; align-items: center; gap: 18px; background: rgba(18, 22, 30, .82); color: #fff; font-size: 40px; font-weight: 700;
+  padding: 12px 30px 16px 16px; border-radius: 22px; border: 3px solid rgba(255,255,255,.14); box-shadow: 0 12px 30px rgba(0,0,0,.35); white-space: nowrap; transform-origin: right center; }
+.checks .ck i { width: 58px; height: 58px; border-radius: 16px; background: var(--green); display: grid; place-items: center; font-style: normal; font-size: 34px; }
+.checks .ck.done { opacity: .55; }

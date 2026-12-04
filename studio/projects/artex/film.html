@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../engine/overlay.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+.endcard { background: radial-gradient(ellipse at 50% 38%, rgba(29, 43, 79, .9), rgba(6, 9, 18, .97)); }
+.endcard .badge { background: transparent; box-shadow: 0 0 0 14px rgba(247,185,40,.18), 0 0 60px rgba(247,185,40,.35); }
+.endcard .badge svg { width: 190px; height: 190px; }
+.endcard .comment .av { background: linear-gradient(135deg, #f7b928, #1d2b4f); }
+.cap { background: rgba(10, 12, 18, .7); }
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas><div id="ui"></div></div>
+<script type="module">
+import * as K from '../../engine/kit3d.js';
+import { init } from './film.js';
+await K.loadFonts('/fonts/');
+let timing = null;
+try { const r = await fetch('timing.json'); if (r.ok) timing = await r.json(); } catch {}
+const st = K.makeStage(document.getElementById('c'), 1080, 1920);
+const film = init(st, document.getElementById('ui'), timing);
+window.DURATION = film.duration;
+window.SHOTS = film.shots;
+window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>

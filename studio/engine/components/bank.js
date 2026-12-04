@@ -5,6 +5,8 @@ import * as R from '../real.js';
 import { screenTex } from './office.js';
 const { THREE } = K;
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
+// HDR boost per window colour so the bloom pass makes lit/red windows glow
+const GLOW = { 0xffd9a0: 1.0, 0xff2a2a: 1.9, 0x6fc8ff: 1.5 };
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; return b; };
 
@@ -40,7 +42,7 @@ export function tower(o = {}) {
   const bricks = pos.map(p => { const b = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), bm); b.position.copy(p).add(v(0, 0, 0.04)); b.visible = false; g.add(b); return b; });
   const c = new THREE.Color();
   g.userData = { pos, n, cols, floors, H, w, d, wins,
-    setWin: (i, hex) => { wins.setColorAt(i, c.set(hex)); wins.instanceColor.needsUpdate = true; },
+    setWin: (i, hex) => { wins.setColorAt(i, hex === 0xff2a2a ? c.setRGB(1.25, 0.0, 0.0) : c.set(hex).multiplyScalar(GLOW[hex] ?? 1)); wins.instanceColor.needsUpdate = true; },
     brick: (i, k) => { const b = bricks[i]; b.visible = k > 0; b.scale.set(1, Math.max(0.001, k), 1); b.position.y = pos[i].y - (1 - k) * wh / 2; },
     reset: (hex = WIN.dark) => { for (let j = 0; j < n; j++) { wins.setColorAt(j, c.set(hex)); bricks[j].visible = false; } wins.instanceColor.needsUpdate = true; },
     win: (col, row) => row * cols + col };

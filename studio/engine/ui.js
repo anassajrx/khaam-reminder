@@ -40,6 +40,7 @@ export function drawUI(el, spec, ctx = {}) {
   h += `<div class="logo"><i>${brand.logo(brand.color)}</i>${brand.name}</div>`;
   if (spec.title) h += `<div class="title" style="${pop(spec.titleAge)}">${gold(spec.title).replace(/\n/g, '<br>')}</div>`;
   if (spec.chip) h += `<div class="chip ${spec.chip.kind}" style="${pop(spec.chip.age)}"><i>${spec.chip.kind === 'red' ? '✕' : '✓'}</i><small>${spec.chip.label}</small>${spec.chip.text}</div>`;
+  if (spec.checks) h += `<div class="checks">${spec.checks.map(c => `<div class="ck ${c.done ? 'done' : ''}" style="${pop(c.age, '', 0.3)}"><i>${c.n}</i>${gold(c.text)}</div>`).join('')}</div>`;
   if (spec.stat) h += `<div class="stat" style="${spec.stat.top ? `top:${spec.stat.top}px;` : ''}${pop(spec.stat.age)}"><div class="n">${spec.stat.n}</div><div class="s">${spec.stat.s}</div></div>`;
   let lines = '';
   for (const t of spec.tags || []) {
@@ -51,5 +52,5 @@ export function drawUI(el, spec, ctx = {}) {
   if (lines) h = `<svg class="lines">${lines}</svg>` + h;
   if (spec.cap) h += `<div class="cap" style="${spec.capTop ? `top:${spec.capTop}px;` : ''}${pop(spec.capAge, 'translateX(-50%)', 0.22)}">${gold(spec.cap)}</div>`;
   if (spec.flash) h += `<div style="position:absolute;inset:0;background:#fff;opacity:${spec.flash}"></div>`;
-  el.innerHTML = h;
+  el.innerHTML = h; el.style.setProperty('--brand', brand.color);
 }

@@ -39,8 +39,8 @@ export function build(stage) {
   // 3) the bank tower at night ("the castle") + city
   const N = BK.nightCity(stage);
   N.workers = [-1.6, 1.6].map((x, i) => { const w = BK.worker({ shirt: [0x3d6fb6, 0x2a9d8f][i] }); w.position.set(x, 0, 5.6); w.rotation.y = Math.PI; N.scene.add(w); return w; });
-  N.swarm = BK.swarm(600); N.scene.add(N.swarm);
-  N.rings = [N.bank, ...N.others].map(t => { const r = new THREE.Mesh(new THREE.RingGeometry(9, 11, 96), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.copy(t.position).setY(0.1); r.visible = false; N.scene.add(r); return r; });
+  N.swarm = BK.swarm(600); N.swarm.material.color.multiplyScalar(1.6); N.scene.add(N.swarm);
+  N.rings = [N.bank, ...N.others].map(t => { const r = new THREE.Mesh(new THREE.RingGeometry(9, 11, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3b30).multiplyScalar(2.5), transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.copy(t.position).setY(0.1); r.visible = false; N.scene.add(r); return r; });
   const badge = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.054, 0.004), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); badge.visible = false; N.scene.add(badge); N.badge = badge;
   // 4) expert's room (months of work) and 5) the hacker's room (ARTEX)
   const E = OF.hackerDen(stage, { hood: false, shirt: 0x3d6fb6, calendar: true });
