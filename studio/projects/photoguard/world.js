@@ -34,7 +34,7 @@ export function build(stage) {
   const photo = PH.photoPanel(3, 4); photo.position.set(0, PY, 0); V.scene.add(photo); V.photo = photo;
   const blocks = PH.pixelBlocks(3, 4, 30, 40); blocks.position.set(0, PY, 0.05); blocks.visible = false; V.scene.add(blocks); V.blocks = blocks;
   const wall = PH.numberWall(3, 4, 12, 16); wall.position.set(0, PY, 0.06); wall.visible = false; V.scene.add(wall); V.wall = wall;
-  const px = PH.portraitCanvas({}, 384, 512).getContext('2d').getImageData(Math.round(0.36 * 384), Math.round(0.5 * 512), 1, 1).data; const rgb = PH.rgbPillars([px[0], px[1], px[2]]); rgb.position.set(1.9, 0, 1.2); rgb.visible = false; V.scene.add(rgb); V.rgb = rgb;
+  const px = PH.portraitCanvas({}, 384, 512).getContext('2d').getImageData(Math.round(0.36 * 384), Math.round(0.5 * 512), 1, 1).data; const rgb = PH.rgbPillars([px[0], px[1], px[2]]); rgb.userData.vals = [px[0], px[1], px[2]]; rgb.position.set(1.9, 0, 1.2); rgb.visible = false; V.scene.add(rgb); V.rgb = rgb;
   V.scans = [[EYES, 1.05, 0.32, 'العينين'], [NOSE, 0.34, 0.36, 'النيف'], [SMILE, 0.6, 0.26, 'الضحكة']].map(([p, w, h]) => { const f = PH.scanFrame(w, h); f.position.copy(p).add(v(0, 0, 0.05)); f.visible = false; V.scene.add(f); return f; });
   const dome = PH.shieldDome(2.7); dome.position.set(0, PY - 0.1, 0.05); dome.visible = false; V.scene.add(dome); V.dome = dome;
   // second photo (side by side "your eye vs the AI")
