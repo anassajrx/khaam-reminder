@@ -15,6 +15,7 @@
 import * as K from '../../engine/kit3d.js';
 import { shot, SHOTS } from './board.js';
 await K.loadFonts('/fonts/');
+const PH = await import('../../engine/components/photo.js'); const { CROP } = await import('./world.js'); await PH.loadSelfie('selfie.png', CROP);
 const st = K.makeStage(document.getElementById('c'), 1080, 1920);
 window.SHOT_COUNT = SHOTS.length;
 window.shot = async (i) => { await shot(i, st, document.getElementById('ui')); await document.fonts.ready; return true; };

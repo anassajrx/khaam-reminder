@@ -10,9 +10,14 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 
 // ---------- the selfie (pure function of opts → deterministic) ----------
 // o: { mode: 'selfie'|'mugshot', blur: px, noise: 0..1 (AI view of the hidden perturbation), glitch: 0..1 (failed edit), t: seed }
+// a real photo can replace the drawn selfie: await loadSelfie(url, crop) before building the world.
+// crop = [x, y, w, h] in source pixels (3:4 portrait). Everything that uses portrait() then shows the real photo.
+export let SELFIE = null;
+export async function loadSelfie(url, crop) { const im = new Image(); im.src = url; await im.decode(); SELFIE = { im, crop: crop ?? [0, 0, im.width, im.height] }; }
 export function portrait(g, o = {}) {
   const W = g.canvas.width, H = g.canvas.height, s = W / 384;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = o.blur ? `blur(${o.blur * s}px)` : 'none';
+  if (SELFIE && o.mode !== 'mugshot') { g.drawImage(SELFIE.im, ...SELFIE.crop, 0, 0, W, H); g.filter = 'none'; overlays(g, o, W, H, s); g.restore(); return; }
   if (o.mode === 'mugshot') {
     g.fillStyle = '#c9ccd1'; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(40,40,48,.55)'; g.lineWidth = 2 * s; g.fillStyle = 'rgba(40,40,48,.7)'; g.font = `600 ${13 * s}px ${FONT}`; g.textAlign = 'left';
@@ -35,6 +40,10 @@ export function portrait(g, o = {}) {
   g.strokeStyle = '#7a3b2b'; g.lineWidth = 6 * s; g.beginPath(); o.mode === 'mugshot' ? (g.moveTo(W * 0.44, H * 0.56), g.lineTo(W * 0.56, H * 0.56)) : g.arc(W / 2, H * 0.53, W * 0.07, 0.25, Math.PI - 0.25); g.stroke();
   if (o.mode === 'mugshot') { g.fillStyle = '#111'; K.roundRect(g, W * 0.26, H * 0.74, W * 0.48, H * 0.13, 6 * s); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${20 * s}px monospace`; g.textAlign = 'center'; g.fillText('N° 20481', W / 2, H * 0.795); g.font = `500 ${13 * s}px monospace`; g.fillText('POLICE · 05/12', W / 2, H * 0.84); }
   g.filter = 'none';
+  overlays(g, o, W, H, s);
+  g.restore();
+}
+function overlays(g, o, W, H, s) {
   // the hidden perturbation, amplified so we can "see what the AI sees"
   if (o.noise) { const n = 48, cw = W / n, ch = H / (n * H / W); for (let y = 0; y < H / cw; y++) for (let x = 0; x < n; x++) { const h1 = hash(x, y), h2 = hash(y + 9, x + 3);
     g.fillStyle = `rgba(${h1 > 0.5 ? 255 : 0},${h2 > 0.5 ? 220 : 40},${hash(x * 3, y * 7) > 0.5 ? 255 : 30},${(0.12 + 0.5 * h1 * h2) * o.noise})`; g.fillRect(x * cw, y * cw, cw, cw); } }
@@ -44,7 +53,6 @@ export function portrait(g, o = {}) {
     for (let i = 0; i < 26; i++) { const y = hash(i, t) * H, h = (4 + hash(t, i) * 40) * s, dx = (hash(i + 5, t) - 0.5) * 120 * s * k;
       g.drawImage(g.canvas, 0, y, W, h, dx, y, W, h); g.fillStyle = `rgba(${hash(i, 1) * 255},${hash(i, 2) * 255},${hash(i, 3) * 255},${0.25 * k})`; g.fillRect(0, y, W, h * 0.5); }
     for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(${90 + hash(i, t + 1) * 80},${90 + hash(t, i + 2) * 80},${90 + hash(i + 3, t) * 80},${0.6 * k})`; g.fillRect(hash(i, t + 4) * W, hash(t + 5, i) * H, (10 + hash(i, 9) * 60) * s, (10 + hash(9, i) * 60) * s); } }
-  g.restore();
 }
 export function portraitCanvas(o = {}, w = 384, h = 512) { const c = document.createElement('canvas'); c.width = w; c.height = h; portrait(c.getContext('2d'), o); return c; }
 
@@ -61,7 +69,7 @@ export function photoPanel(w = 3, h = 4) {
 export function pixelBlocks(w = 3, h = 4, nx = 30, ny = 40) {
   const src = portraitCanvas({}, nx, ny); const d = src.getContext('2d').getImageData(0, 0, nx, ny).data;
   const cs = w / nx; const geo = new THREE.BoxGeometry(cs * 0.92, cs * 0.92, cs * 0.92);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.05, emissive: 0xffffff, emissiveIntensity: 0.0 }), nx * ny);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({}), nx * ny);
   const cols = []; const c = new THREE.Color(); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = (j * nx + i) * 4; c.setRGB(d[p] / 255, d[p + 1] / 255, d[p + 2] / 255, THREE.SRGBColorSpace); mesh.setColorAt(j * nx + i, c); cols.push([d[p], d[p + 1], d[p + 2]]); }
   const base = (i) => { const x = i % nx, y = Math.floor(i / nx); return v(-w / 2 + cs * (x + 0.5), h / 2 - cs * (y + 0.5), 0); };
@@ -220,11 +228,16 @@ export function cctvFake(g, o = {}) {
   g.fillStyle = '#2e2e2e'; g.fillRect(0, H * 0.62, W * 0.55, H * 0.38); g.fillStyle = '#444'; g.fillRect(W * 0.08, H * 0.55, W * 0.2, H * 0.08); // counter + till
   g.fillStyle = '#7d7d7d'; g.fillRect(0, H * 0.86, W, H * 0.14);
   // the person (grey hoodie), head turned, hand in the till
-  g.fillStyle = '#9a9a9a'; g.beginPath(); g.ellipse(W * 0.4, H * 0.66, W * 0.17, H * 0.2, 0, 0, 7); g.fill();
-  g.fillStyle = '#b9b9b9'; g.beginPath(); g.ellipse(W * 0.42, H * 0.38, W * 0.1, H * 0.085, 0, 0, 7); g.fill();
-  g.fillStyle = '#3d3d3d'; g.beginPath(); g.ellipse(W * 0.42, H * 0.32, W * 0.105, H * 0.05, 0, Math.PI, 0); g.fill();
+  // hoodie silhouette (dark), hood behind the head, arm into the till
+  g.fillStyle = '#4b4b4d'; g.beginPath(); g.moveTo(W * 0.2, H * 0.9); g.bezierCurveTo(W * 0.2, H * 0.6, W * 0.26, H * 0.5, W * 0.36, H * 0.47); g.lineTo(W * 0.5, H * 0.47);
+  g.bezierCurveTo(W * 0.6, H * 0.5, W * 0.66, H * 0.6, W * 0.66, H * 0.9); g.closePath(); g.fill();
+  g.fillStyle = '#3a3a3c'; g.beginPath(); g.ellipse(W * 0.42, H * 0.37, W * 0.135, H * 0.125, 0, 0, 7); g.fill();
+  g.strokeStyle = '#4b4b4d'; g.lineWidth = 26 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(W * 0.3, H * 0.55); g.quadraticCurveTo(W * 0.22, H * 0.6, W * 0.16, H * 0.6); g.stroke();
+  g.fillStyle = '#b9b9b9'; g.beginPath(); g.ellipse(W * 0.42, H * 0.38, W * 0.1, H * 0.095, 0, 0, 7); g.fill();
   for (const x of [0.39, 0.46]) { g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(W * x, H * 0.38, 3.2 * s, 0, 7); g.fill(); }
-  g.strokeStyle = '#9a9a9a'; g.lineWidth = 16 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(W * 0.32, H * 0.58); g.lineTo(W * 0.2, H * 0.58); g.stroke();
+  if (SELFIE) { // the selfie's face, grey and low-res like a CCTV grab
+    const [cx, cy, cw, ch] = SELFIE.crop; g.save(); g.beginPath(); g.ellipse(W * 0.42, H * 0.38, W * 0.105, H * 0.1, 0, 0, 7); g.clip();
+    g.filter = 'grayscale(1) contrast(1.15) brightness(.9) blur(.6px)'; g.drawImage(SELFIE.im, cx + cw * 0.12, cy + ch * 0.02, cw * 0.76, ch * 0.78, W * 0.42 - W * 0.115, H * 0.38 - H * 0.105, W * 0.23, H * 0.235); g.filter = 'none'; g.restore(); }
   // scanlines, vignette, timestamp
   for (let y = 0; y < H; y += 3 * s) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, y, W, 1.2 * s); }
   const vg = g.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, W * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
