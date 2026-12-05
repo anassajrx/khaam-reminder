@@ -13,6 +13,8 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 // a real photo can replace the drawn selfie: await loadSelfie(url, crop) before building the world.
 // crop = [x, y, w, h] in source pixels (3:4 portrait). Everything that uses portrait() then shows the real photo.
 export let SELFIE = null;
+export let FAKE = null;   // optional real 'fake' image (e.g. a CCTV still) → replaces the drawn cctvFake
+export async function loadFake(url, cx = 0.5, cy = 0.5, zoom = 1) { const im = new Image(); im.src = url; await im.decode(); FAKE = { im, cx, cy, zoom }; }
 export async function loadSelfie(url, crop) { const im = new Image(); im.src = url; await im.decode(); SELFIE = { im, crop: crop ?? [0, 0, im.width, im.height] }; }
 export function portrait(g, o = {}) {
   const W = g.canvas.width, H = g.canvas.height, s = W / 384;
@@ -222,6 +224,10 @@ export function shieldCode(g, o = {}) {
 // the fake: black & white CCTV still of "you" robbing a store (pure canvas, deterministic)
 export function cctvFake(g, o = {}) {
   const W = g.canvas.width, H = g.canvas.height, s = W / 384; g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (FAKE) { const { im, cx, cy, zoom } = FAKE, a = W / H; let sw = im.height * a, sh = im.height; if (sw > im.width) { sw = im.width; sh = im.width / a; } sw /= zoom; sh /= zoom;
+    const sx = Math.min(im.width - sw, Math.max(0, im.width * cx - sw / 2)), sy = Math.min(im.height - sh, Math.max(0, im.height * cy - sh / 2)); g.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
+    g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(14 * s, H - 18 * s, 5 * s, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${14 * s}px monospace`; g.textAlign = 'left'; g.direction = 'ltr'; g.fillText('REC', 24 * s, H - 13 * s);
+    g.restore(); return; }
   g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, W, H);
   for (let r = 0; r < 4; r++) { const y = H * (0.12 + r * 0.17); g.fillStyle = '#3a3a3a'; g.fillRect(W * 0.55, y, W * 0.45, H * 0.02);
     for (let i = 0; i < 9; i++) { g.fillStyle = ['#8a8a8a', '#b0b0b0', '#6e6e6e', '#9c9c9c'][(i + r) % 4]; g.fillRect(W * 0.56 + i * W * 0.048, y - H * 0.08, W * 0.04, H * 0.08); } }
