@@ -33,7 +33,7 @@ export function drawUI(el, spec, ctx = {}) {
     const a = spec.end.age ?? 9;
     h += `<div class="endcard" style="opacity:${clamp(a / 0.5)}"><div class="badge" style="${pop(a, '', 0.5)}">${brand.logo(brand.color)}</div>
       <h1 style="${pop(a - 0.2, '', 0.4)}">${brand.name}</h1>
-      <div class="cta" style="${pop(a - 0.45, '', 0.4)}">${spec.end.cta}</div>${spec.end.comment ? commentBubble(spec.end.comment, a - 0.9) : ''}<p style="opacity:${clamp((a - 0.7) / 0.3)}">${gold(spec.end.sub)}</p></div>`;
+      <div class="cta" style="${pop(a - 0.45, '', 0.4)}">${spec.end.cta}</div>${spec.end.comment ? commentBubble(spec.end.comment, spec.end.commentAge ?? a - 0.9) : ''}<p style="opacity:${clamp((a - 0.7) / 0.3)}">${gold(spec.end.sub)}</p></div>`;
     el.innerHTML = h; return;
   }
   if (spec.cctv) h += `<div class="cctv"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="rec"><b></b>REC · LIVE</div><div class="cam">${spec.cctv.label}</div><div class="time">${spec.cctv.time}</div></div>`;
