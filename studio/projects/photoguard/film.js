@@ -83,10 +83,11 @@ const SHOTS = [
       W.marks.forEach((m, i) => { m.visible = true; m.position.lerpVectors(markHome[i], markWrong[i], k).add(V(0, 0, 0.08)); m.rotation.z = k * [0.3, -0.4, 0.2][i]; m.userData.set(k > 0.5 ? wrong[i] : right[i], 1); }); },
     fx: (lt, d, A) => ({ glitch: Math.abs(lt - A('يديو', 0.5) - 0.6) < 0.25 ? 0.35 : 0 }), sfxFn: (d, A) => [[A('يديو', 0.5), 'whoosh'], [A('الغالط', 0.85), 'alert']],
     ui: (lt, d, S, A) => ({ chip: chip(lt, A('الغالط', 0.85), 'red', 'AI', 'الطريق الغالط') }) },
-  { id: 'repo', set: 'D', look: 'room', dur: 3.5, text: 'وهادشي بالضبط اللي كيدير الكود المجاني ديال MIT،', gold: ['الكود المجاني', 'MIT'],
-    cam: LAP, update(S, lt) { S.D.hacker.visible = false; const hl = Math.min(3, Math.floor(lt * 1.5)); once('repo', hl, () => { PH.repoPage(S.D.laptop.userData.ctx, { hl }); S.D.laptop.userData.redraw(); }); },
-    sfxFn: () => [[0.6, 'click'], [1.3, 'click'], [2.0, 'click']],
-    ui: (lt, d, S, A) => ({ chip: chip(lt, A('المجاني', 0.5), 'green', 'MIT', 'كود مجاني') }) },
+  { id: 'repo', set: 'V', look: 'night', dur: 3.5, text: 'وهادشي بالضبط اللي كيدير الكود المجاني ديال MIT،', gold: ['الكود المجاني', 'MIT'],
+    cam: { fov: 42, from: [[0.7, PY - 0.1, 8.6], [0.1, PY - 0.05, 0]], to: [[0.2, PY, 7.3], [0.1, PY - 0.05, 0]] },
+    update(S, lt) { const W = S.V; W.photo.visible = false; W.gh.visible = true; const k = easeOut(seg(lt, 0.9, 1.6)); W.gh.userData.side.position.set(lerp(2.6, 0.95, k), PY - 0.95, 0.6); W.gh.userData.side.visible = lt > 0.9; },
+    sfxFn: () => [[0.2, 'pop'], [1.3, 'click'], [2.0, 'click']],
+    ui: (lt, d, S, A) => ({ chip: chip(lt, A('المجاني', 0.5), 'green', 'MIT', 'كود مجاني'), tags: [...tag(lt, 0.4, V(-1.04, PY + 1.04, 0.05), 'MadryLab / photoguard', 'gold', -80, 170), ...tag(lt, 1.7, V(0.66, PY - 1.24, 0.66), 'MIT license · ★ 1k', 'dark', -40, -230)] }) },
   { id: 'loop', set: 'V', look: 'night', dur: 4.5, text: 'غير هو كيعاودها مئات المرات، كيسول الـ AI فين يدفع كل رقم،', gold: ['مئات المرات', 'فين يدفع'],
     cam: { fov: 46, from: [[0.2, 2.4, 9.2], [0.4, 2.1, 0]], to: [[1.2, 2.4, 8.0], [0.6, 2.1, 0]] },
     update(S, lt, d) { const W = S.V; W.photo.visible = false; W.wall.visible = true; const n = Math.max(1, Math.round(200 * easeOut(seg(lt, 0.2, d - 0.3))));
@@ -132,7 +133,15 @@ export function init(stage, uiEl, timing) {
   const cam = R.cam(45); cam.near = 0.02;
   const scenes = { L: S.L.scene, D: S.D.scene, V: S.V.scene, C: S.C.scene };
   const cuts = shots.slice(1).map(s => s.start);
-  const resetV = () => { const W = S.V; W.photo.visible = true; W.photo.position.set(0, PY, 0); W.photo.scale.setScalar(1); W.photo.userData.draw({});
+  { const im = PH.IMG.github, gh = new THREE.Group();
+    const card = (sx, sy, sw, sh, pw, pos, ry) => { const c = document.createElement('canvas'); c.width = sw; c.height = sh; if (im) c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+      const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const g = new THREE.Group(), ph = pw * sh / sw;
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.06, ph + 0.06, 0.04), new THREE.MeshStandardMaterial({ color: 0x30363d, emissive: 0x4fe3ff, emissiveIntensity: 0.35 })); fr.position.z = -0.03; g.add(fr);
+      g.add(new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }))); g.position.copy(pos); g.rotation.y = ry; gh.add(g); return g; };
+    gh.userData.main = card(0, 120, 1880, 1560, 2.8, V(0, PY + 0.3, 0), 0.04);
+    gh.userData.side = card(1926, 512, 621, 1037, 1.1, V(1.05, PY - 0.9, 0.6), -0.22);
+    gh.visible = false; S.V.scene.add(gh); S.V.gh = gh; }
+  const resetV = () => { const W = S.V; W.gh.visible = false; W.photo.visible = true; W.photo.position.set(0, PY, 0); W.photo.scale.setScalar(1); W.photo.userData.draw({});
     [W.blocks, W.wall, W.rgb, W.dome, W.photo2, W.eye, W.ring, ...W.ais, ...W.beams, ...W.marks, ...W.scans].forEach(o => (o.visible = false)); W.wall.userData.draw({}); };
   const resetC = () => { S.C.card.visible = false; S.C.selfie.visible = true; S.C.selfie.userData.redraw((g) => g.drawImage(PH.portraitCanvas({}, 456, 608), 0, -40, 456, 608)); };
   let cur = null;

@@ -13,6 +13,8 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 // a real photo can replace the drawn selfie: await loadSelfie(url, crop) before building the world.
 // crop = [x, y, w, h] in source pixels (3:4 portrait). Everything that uses portrait() then shows the real photo.
 export let SELFIE = null;
+export const IMG = {};   // named images loaded by the page (e.g. a real screenshot)
+export async function loadImg(k, url) { const im = new Image(); im.src = url; await im.decode(); IMG[k] = im; }
 export let FAKE = null;   // optional real 'fake' image (e.g. a CCTV still) → replaces the drawn cctvFake
 export async function loadFake(url, cx = 0.5, cy = 0.5, zoom = 1) { const im = new Image(); im.src = url; await im.decode(); FAKE = { im, cx, cy, zoom }; }
 export async function loadSelfie(url, crop) { const im = new Image(); im.src = url; await im.decode(); SELFIE = { im, crop: crop ?? [0, 0, im.width, im.height] }; }

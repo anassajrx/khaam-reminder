@@ -16,6 +16,7 @@ import * as PH from '../../engine/components/photo.js';
 import { CROP } from './world.js';
 await K.loadFonts('/fonts/');
 await PH.loadSelfie('selfie.png', CROP);
+await PH.loadImg('github', 'github.png');
 await PH.loadFake('fake.jpg', 0.54, 0.5, 1.45);
 const { init } = await import('./film.js');
 let timing = null;
