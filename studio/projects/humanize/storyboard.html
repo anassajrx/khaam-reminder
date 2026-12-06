@@ -1,0 +1,160 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Readex; src: url(../../fonts/readex-pro-arabic-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Readex; src: url(../../fonts/readex-pro-arabic-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: Readex; src: url(../../fonts/readex-pro-latin-700-normal.woff2); font-weight: 700; unicode-range: U+0000-00FF; }
+@font-face { font-family: Readex; src: url(../../fonts/readex-pro-latin-400-normal.woff2); font-weight: 400; unicode-range: U+0000-00FF; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #0b0d12; font-family: Readex, sans-serif; color: #fff; padding: 24px; width: 2232px; }
+h1 { font-size: 34px; margin: 0 0 18px; } h1 span { color: #f7b928; }
+.grid { display: grid; grid-template-columns: repeat(6, 360px); gap: 14px; }
+.cell { display: flex; flex-direction: column; gap: 8px; }
+.f { position: relative; width: 360px; height: 640px; overflow: hidden; border-radius: 10px; background: #10131b; }
+.meta { font-size: 13px; line-height: 1.45; color: #c9cfdb; direction: rtl; min-height: 92px; }
+.meta b { color: #f7b928; font-size: 14px; } .meta i { color: #8fd3ff; font-style: normal; direction: ltr; unicode-bidi: isolate; }
+.photo { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 15px; color: rgba(255,255,255,.85); }
+.photo .tagp { background: rgba(0,0,0,.55); border: 1px dashed rgba(255,255,255,.6); padding: 8px 12px; border-radius: 8px; }
+.p1 { background: radial-gradient(circle at 60% 35%, #e9b778 0, #6b4325 30%, #1b1410 75%); }
+.p2 { background: radial-gradient(circle at 40% 40%, #c2a183 0, #4f3d33 35%, #15110f 80%); }
+.p3 { background: radial-gradient(circle at 50% 60%, #5d8bd6 0, #20324f 40%, #090c14 80%); }
+.p4 { background: radial-gradient(circle at 50% 30%, #f1d3a4 0, #8b6b4e 35%, #231a14 80%); }
+.p5 { background: linear-gradient(180deg, #9cc3e8, #c8a36f 60%, #5a4632); }
+.void { background: radial-gradient(circle at 50% 40%, #1d2b4f 0, #0a0e1a 60%, #05070c); }
+.grid3d { position: absolute; left: -40%; right: -40%; bottom: -10%; height: 45%; background-image: linear-gradient(rgba(79,227,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(79,227,255,.25) 1px, transparent 1px); background-size: 40px 40px; transform: perspective(300px) rotateX(62deg); }
+.cap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 92px; background: rgba(10,12,18,.75); padding: 6px 14px; border-radius: 10px; font-size: 21px; font-weight: 700; white-space: nowrap; direction: rtl; }
+.cap em { color: #f7b928; font-style: normal; }
+.handle { position: absolute; top: 12px; left: 12px; background: #fff; color: #1d2b4f; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+.chip { position: absolute; left: 50%; transform: translateX(-50%); top: 120px; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 17px; white-space: nowrap; direction: rtl; }
+.red { background: #e5383b; } .green { background: #1fa855; } .gold { background: #f7b928; color: #111; }
+.panel { position: absolute; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 0 2px rgba(79,227,255,.5); background: #fff; }
+.panel img { width: 100%; display: block; }
+.chat { position: absolute; left: 22px; right: 22px; top: 150px; background: #262624; border-radius: 16px; padding: 14px; font-size: 12.5px; direction: ltr; text-align: left; color: #ece9e1; box-shadow: 0 20px 50px rgba(0,0,0,.6); font-family: Readex, sans-serif; }
+.chat .u { background: #3a3936; border-radius: 12px; padding: 9px 11px; margin-left: 40px; margin-bottom: 10px; }
+.chat .a { padding: 4px 2px; color: #d8d4ca; line-height: 1.55; }
+.chat .in { margin-top: 10px; background: #30302e; border: 1px solid #4a4945; border-radius: 12px; padding: 10px; color: #fff; }
+.menu { margin-top: 6px; background: #1f1e1d; border: 1px solid #4a4945; border-radius: 10px; padding: 6px; }
+.menu div { padding: 6px 8px; border-radius: 6px; color: #bbb; } .menu .on { background: #d97757; color: #fff; font-weight: 700; }
+.hl { background: rgba(229,56,59,.35); border-bottom: 2px solid #e5383b; border-radius: 3px; padding: 0 2px; }
+.word { position: absolute; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(4px); direction: ltr; }
+.x { text-decoration: line-through; text-decoration-color: #e5383b; text-decoration-thickness: 3px; color: #ffb3b3; }
+.card { position: absolute; width: 230px; height: 120px; left: 65px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.25); display: flex; align-items: center; gap: 12px; padding: 14px; direction: rtl; font-weight: 700; font-size: 18px; }
+.card .n { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #1d2b4f; border: 2px solid #f7b928; color: #f7b928; font-size: 22px; flex: none; }
+.gauge { position: absolute; left: 50%; top: 220px; width: 250px; height: 125px; transform: translateX(-50%); border-radius: 250px 250px 0 0; background: conic-gradient(from 270deg at 50% 100%, #1fa855 0 60deg, #f7b928 60deg 120deg, #e5383b 120deg 180deg, transparent 180deg); }
+.gauge::after { content: ''; position: absolute; inset: 24px 24px 0; border-radius: 200px 200px 0 0; background: #0d1220; }
+.needle { position: absolute; left: 50%; top: 340px; width: 4px; height: 110px; background: #fff; transform-origin: 50% 100%; margin-top: -110px; border-radius: 3px; z-index: 2; }
+.big { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; direction: rtl; }
+.doc { position: absolute; background: #f7f4ec; color: #222; border-radius: 6px; padding: 12px; font-size: 9px; line-height: 1.5; direction: ltr; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+.stamp { position: absolute; border: 4px solid #e5383b; color: #e5383b; font-weight: 700; font-size: 30px; padding: 2px 12px; border-radius: 8px; transform: rotate(-14deg); background: rgba(255,255,255,.4); direction: ltr; }
+.end { background: radial-gradient(ellipse at 50% 38%, rgba(29,43,79,.95), #060912); }
+.badge { position: absolute; left: 50%; top: 170px; transform: translateX(-50%); width: 110px; height: 110px; border-radius: 50%; background: #1d2b4f; border: 3px solid #f7b928; display: grid; place-items: center; color: #f7b928; font-size: 56px; font-weight: 700; }
+.legend { margin-top: 22px; direction: rtl; font-size: 15px; color: #c9cfdb; line-height: 1.7; }
+.legend b { color: #f7b928; }
+</style></head><body>
+<h1>Storyboard — <span>/human</span> · 118 s · @anass.savvy</h1>
+<div class="grid">
+
+<!-- 1 -->
+<div class="cell"><div class="f"><div class="photo p2"><span class="tagp">📷 صورة 2<br>الأستاذ كيقرا الـ chapter</span></div>
+<div class="doc" style="left:70px;top:300px;width:220px;height:200px;transform:rotate(-5deg)">Chapter 2 — Literature Review<br><br>In recent years, researchers have examined how students adapt their writing...<br>......................................</div>
+<div class="stamp" style="left:120px;top:360px">AI 98%</div>
+<div class="handle">@anass.savvy</div><div class="chip red">AI detector ✕</div><div class="cap">هاد الـ <em>chapter</em> كتبو ChatGPT</div></div>
+<div class="meta"><b>1 · hook (0–4 s)</b> صورة حقيقية ديال أستاذ، Ken-Burns + parallax. ورقة الـ chapter كتطيح على البيرو، و<b>طابع أحمر «AI 98%»</b> كيتختم عليها مع slam + glitch.</div></div>
+
+<!-- 2 -->
+<div class="cell"><div class="f"><div class="photo p1"><span class="tagp">📷 صورة 1<br>طالب كيكتب بالليل</span></div>
+<div class="word" style="left:40px;top:220px;direction:rtl">✍️ كتبتو بيديك</div>
+<div class="handle">@anass.savvy</div><div class="cap">حتى لو <em>كتبتيه بيديك</em></div></div>
+<div class="meta"><b>2 · بيديك (4–8 s)</b> نفس الطالب، كاميرا كتدخل للشاشة. الكتابة كتبان letter-by-letter بالـ cursor. Freeze-frame + «علاش؟».</div></div>
+
+<!-- 3 -->
+<div class="cell"><div class="f void"><div class="grid3d"></div><div class="gauge"></div><div class="needle" style="transform:rotate(55deg)"></div>
+<div class="big" style="top:370px;font-size:40px;color:#e5383b">ماشي دقاق</div>
+<div class="word" style="left:40px;top:450px">human ✓ → AI ✕</div>
+<div class="handle">@anass.savvy</div><div class="cap">الـ AI detectors <em>ماشي دقاق</em></div></div>
+<div class="meta"><b>3 · detector (8–12 s)</b> عداد 3D ديال الـ detector، الإبرة كتسطا (randomly) بين human و AI. نفس النص كيعطي 12% ثم 87%.</div></div>
+
+<!-- 4 -->
+<div class="cell"><div class="f void"><div class="panel" style="left:18px;right:18px;top:150px"><img src="ref/arxiv.png" style="width:170%;margin:-8px 0 -330px -6px"></div>
+<div class="big" style="top:400px;font-size:64px;color:#f7b928">61%</div><div class="big" style="top:475px;font-size:15px;color:#ddd">من مقالات اللي ماشي لغتهم الأم<br>تصنفو «AI» غلط</div>
+<div class="handle">@anass.savvy</div><div class="chip gold" style="top:100px">Stanford · 2023</div><div class="cap">دراسة ديال <em>Stanford</em></div></div>
+<div class="meta"><b>4 · Stanford (12–20 s)</b> screenshot حقيقي ديال الورقة <i>arXiv 2304.02819</i> (Liang et al.) كيطير ف 3D. count-up <b>61%</b> (TOEFL essays). «بحالك وبحالي» = جوج avatars كيتلونو حمر.</div></div>
+
+<!-- 5 -->
+<div class="cell"><div class="f p1"><div class="photo p1" style="opacity:.4"></div>
+<div class="doc" style="left:30px;right:30px;top:190px;font-size:12px">Furthermore, it is important to note that this study <span class="hl">delves</span> into the rich <span class="hl">tapestry</span> of factors <span class="hl">—</span> highlighting a <span class="hl">pivotal</span> shift...</div>
+<div class="handle">@anass.savvy</div><div class="chip red">بلا ما تحس</div><div class="cap">ولّيتي <em>كتكتب بحال الـ AI</em></div></div>
+<div class="meta"><b>5 · المشكل الحقيقي (20–28 s)</b> النص ديال الطالب كيتبدل بوحدو: الكلمات كتولي «AI words» وكيتضواو بالحمر واحد بواحد.</div></div>
+
+<!-- 6 -->
+<div class="cell"><div class="f void"><div class="grid3d"></div>
+<div class="card" style="top:140px"><div class="n">1</div>Claude</div>
+<div class="card" style="top:270px"><div class="n">2</div>Wikipedia</div>
+<div class="card" style="top:400px;box-shadow:0 0 30px #f7b928;border-color:#f7b928;transform:scale(1.08)"><div class="n">3</div>skill</div>
+<div class="card" style="top:530px;opacity:.5"><div class="n">4</div>/human</div>
+<div class="handle">@anass.savvy</div><div class="cap" style="bottom:30px"><em>4 خطوات</em></div></div>
+<div class="meta"><b>6 · 4 خطوات (28–36 s)</b> 4 كارطات زجاج 3D كيطلعو بالترتيب. الكارطة <b>3</b> كتضوي ذهبي و«تقريبا حتى واحد ما كيديرها».</div></div>
+
+<!-- 7 -->
+<div class="cell"><div class="f void"><div class="chip gold" style="top:90px">الخطوة 1</div>
+<div class="chat"><div class="u">From now on, any text I give you: <b>humanize it</b>. Make it sound like a human wrote it, in my style.</div><div class="in">Reply…</div></div>
+<div class="handle">@anass.savvy</div><div class="cap">قول ليه: <em>humanize it</em></div></div>
+<div class="meta"><b>7 · الخطوة 1 (36–44 s)</b> واجهة chat (مرسومة، بلا logo) ف لابتوب حقيقي. البرومبت كيتكتب حرف بحرف. «ما كافيش» → الجواب فيه كلمات حمرا.</div></div>
+
+<!-- 8 -->
+<div class="cell"><div class="f void"><div class="panel" style="left:14px;right:14px;top:140px"><img src="ref/wiki.png" style="width:180%;margin:-20px 0 -560px -230px"></div>
+<div class="handle">@anass.savvy</div><div class="chip gold" style="top:90px">الخطوة 2</div><div class="cap"><em>Signs of AI writing</em></div></div>
+<div class="meta"><b>8 · الخطوة 2 (44–50 s)</b> screenshot حقيقي ديال <i>Wikipedia: Signs of AI writing</i>، scroll حتى لـ «Words to watch».</div></div>
+
+<!-- 9 -->
+<div class="cell"><div class="f void"><div class="panel" style="left:14px;right:14px;top:160px;opacity:.35"><img src="ref/wiki-delve.png" style="width:100%"></div>
+<div class="word" style="left:30px;top:200px">delve</div><div class="word" style="left:190px;top:260px">tapestry</div><div class="word" style="left:60px;top:340px">it’s important to note</div><div class="word" style="left:220px;top:420px;font-size:30px">—</div>
+<div class="handle">@anass.savvy</div><div class="cap">delve، tapestry، <em>em dash</em></div></div>
+<div class="meta"><b>9 · الكلمات (50–56 s)</b> الكلمات كيخرجو من الصفحة الحقيقية وكيطيرو ف 3D مع pop على كل كلمة كتتقال.</div></div>
+
+<!-- 10 -->
+<div class="cell"><div class="f void">
+<div class="doc" style="left:50px;right:50px;top:170px;font-size:16px;line-height:2">BLOCKLIST<br><span class="x">delve</span><br><span class="x">tapestry</span><br><span class="x">it’s important to note</span><br><span class="x">— (em dash)</span></div>
+<div class="handle">@anass.savvy</div><div class="chip red">ما يعاودش يستعملهم</div><div class="cap">يدير ليك <em>لائحة</em></div></div>
+<div class="meta"><b>10 · اللائحة (56–62 s)</b> الكلمات كيتجمعو ف لائحة، وكل وحدة كيتشطب عليها بخط أحمر. «الخطوة اللي كتبدل كلشي…» → zoom-out سريع.</div></div>
+
+<!-- 11 -->
+<div class="cell"><div class="f void"><div class="chip gold" style="top:90px">الخطوة 3 ★</div>
+<div class="chat"><div class="a">…</div><div class="in">/</div><div class="menu"><div>/compact</div><div class="on">/skill-creator</div><div>/review</div></div></div>
+<div class="handle">@anass.savvy</div><div class="cap">كتب <em>“/”</em> وختار skill-creator</div></div>
+<div class="meta"><b>11 · الخطوة 3 (62–68 s)</b> نفس الـ chat: كتب «/»، القائمة كتحل، الـ highlight كينزل لـ <i>skill-creator</i> مع click.</div></div>
+
+<!-- 12 -->
+<div class="cell"><div class="f void"><div class="doc" style="left:40px;right:40px;top:150px;height:330px;font-family:monospace;font-size:11px;background:#1b1d23;color:#cfe3ff">human/SKILL.md<br>---<br>name: human<br>description: rewrite my drafts in my own voice<br>---<br>• never use: delve, tapestry…<br>• no em dashes<br>• keep my sentence length<br>• …</div>
+<div class="handle">@anass.savvy</div><div class="chip green">skill: human ✓</div><div class="cap">Claude <em>كيحفظ الأسلوب ديالك</em></div></div>
+<div class="meta"><b>12 · skill (68–78 s)</b> ملف الـ skill كيتبنى سطر بسطر ف 3D، وكيتطوى ف «كبسولة» ذهبية كتدخل للدماغ/الـ chat.</div></div>
+
+<!-- 13 -->
+<div class="cell"><div class="f void"><div class="chip gold" style="top:90px">الخطوة 4</div>
+<div class="word" style="left:110px;top:170px;font-size:30px;background:#d97757;border:0">/human</div>
+<div class="doc" style="left:30px;top:300px;width:95px;height:130px;transform:rotate(-8deg)">ABSTRACT</div><div class="doc" style="left:132px;top:290px;width:95px;height:130px">CHAPTER 2</div><div class="doc" style="left:234px;top:300px;width:95px;height:130px;transform:rotate(8deg)">COVER LETTER</div>
+<div class="handle">@anass.savvy</div><div class="cap">قبل كل chapter: <em>/human</em></div></div>
+<div class="meta"><b>13 · الخطوة 4 (78–90 s)</b> install (progress bar)، من بعد /human كيتكتب، والوثائق الثلاثة كيتقلبو (abstract، chapter، cover letter).</div></div>
+
+<!-- 14 -->
+<div class="cell"><div class="f p4"><div class="photo p4"><span class="tagp" style="margin-top:-260px">📷 صورة 3<br>الطالب مرتاح</span></div>
+<div class="doc" style="left:30px;right:30px;top:330px;font-size:11px">I spent two weeks reading these papers, and honestly the results surprised me...</div>
+<div class="handle">@anass.savvy</div><div class="chip green">كيبان بحالك نتا</div><div class="cap">ماشي بحال <em>روبو</em></div></div>
+<div class="meta"><b>14 · النتيجة (90–98 s)</b> before/after: النص الروبوتي كيذوب ويولي نص طبيعي. العداد كيرجع لـ human.</div></div>
+
+<!-- 15 -->
+<div class="cell"><div class="f p5"><div class="photo p5"><span class="tagp" style="margin-top:-250px">📷 صورة 4<br>جامعة</span></div>
+<div class="doc" style="left:40px;right:40px;top:300px;font-size:14px;line-height:1.8;direction:rtl;font-family:Readex">✓ الـ draft ديالك نتا<br>✓ احترم الـ AI policy<br>✕ ماشي باش تخبي</div>
+<div class="handle">@anass.savvy</div><div class="chip gold">⚠️ رد البال</div><div class="cap">احترم <em>الـ AI policy</em></div></div>
+<div class="meta"><b>15 · تنبيه (98–112 s)</b> صورة جامعة حقيقية، checklist كتبان سطر بسطر مع الصوت.</div></div>
+
+<!-- 16 -->
+<div class="cell"><div class="f end"><div class="badge">A</div><div class="big" style="top:300px;font-size:26px;direction:ltr">@anass.savvy</div>
+<div class="big" style="top:350px"><span style="background:#f7b928;color:#111;padding:6px 18px;border-radius:12px;font-size:20px">تبّعني</span></div>
+<div style="position:absolute;left:40px;right:40px;top:410px;background:#fff;color:#111;border-radius:30px;padding:10px 18px;font-weight:700;direction:ltr">HUMAN ▏</div>
+<div class="big" style="top:470px;font-size:14px;color:#ccc">كتب HUMAN فالكومنتير ونصيفطليك الـ prompt كامل</div></div>
+<div class="meta"><b>16 · CTA (112–118 s)</b> End card، «HUMAN» كيتكتب ف الكومنتير. «أنا أنس».</div></div>
+
+</div>
+<div class="legend"><b>الستايل:</b> صور حقيقية (من الـ AI generator ديالك) مركبة ف 3D بـ parallax + Ken-Burns · شاشات زجاج كتطير ف فضاء ليلي (bloom، grain، chromatic aberration) · screenshots حقيقية ديال arXiv و Wikipedia · whip-pan بين الشوطات · كلمات kinetic مع الصوت · SFX (whoosh، pop، click، slam). الـ chat مرسوم بلا logo.</div>
+</body></html>
