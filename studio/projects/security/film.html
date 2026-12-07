@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../engine/overlay.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+.endcard { background: radial-gradient(ellipse at 50% 38%, rgba(70, 14, 24, .92), rgba(8, 6, 12, .97)); }
+.endcard .badge { background: transparent; box-shadow: 0 0 0 14px rgba(255,59,69,.18), 0 0 60px rgba(255,59,69,.35); }
+.endcard .badge svg { width: 190px; height: 190px; }
+.endcard .comment .av { background: linear-gradient(135deg, #ff3b45, #1d2b4f); }
+.cap { background: rgba(10, 12, 18, .78); }
+.chip { top: 150px; }
+#hud { position: absolute; inset: 0; pointer-events: none; font-family: Readex, sans-serif; color: #fff; }
+.timer { position: absolute; top: 26px; right: 30px; width: 120px; height: 120px; display: grid; place-items: center; }
+.timer svg { position: absolute; inset: 0; width: 120px; height: 120px; transform: rotate(-90deg); }
+.timer .bg { fill: rgba(10,12,18,.78); stroke: rgba(255,255,255,.15); stroke-width: 8; }
+.timer .fg { fill: none; stroke: #ff3b45; stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255,59,69,.8)); }
+.timer b { position: relative; color: #fff; font-size: 44px; line-height: 1; margin-top: -8px; direction: ltr; }
+.timer small { position: absolute; bottom: 20px; font-size: 17px; color: #ffb3b7; }
+.bignum { position: absolute; top: 140px; right: 40px; font-size: 150px; font-weight: 700; line-height: 1; color: #ff3b45; text-shadow: 0 0 40px rgba(255,59,69,.75); direction: ltr; transform-origin: 80% 30%; }
+.list { position: absolute; left: 30px; right: 30px; top: 1170px; height: auto; min-height: 560px; border-radius: 34px; background: rgba(12,14,22,.9); border: 2px solid rgba(255,255,255,.1); padding: 24px 30px; box-shadow: 0 20px 60px rgba(0,0,0,.6); overflow: hidden; }
+.lh { display: flex; justify-content: space-between; font-size: 30px; color: #9aa3b5; font-weight: 700; } .lh .cnt { color: #ff6b73; direction: ltr; }
+.prog { height: 10px; background: #2a2d36; border-radius: 5px; margin: 14px 0 18px; } .prog i { display: block; height: 100%; background: #ff3b45; border-radius: 5px; box-shadow: 0 0 12px rgba(255,59,69,.8); }
+.row { display: flex; align-items: center; gap: 18px; font-size: 36px; color: #8d93a3; padding: 10px 0; }
+.row .n { width: 50px; height: 50px; flex: none; border-radius: 50%; background: #2a2d36; display: grid; place-items: center; font-size: 28px; font-weight: 700; direction: ltr; } .row .n.red { background: #ff3b45; color: #fff; }
+.row .tt { unicode-bidi: plaintext; } .row .x { margin-right: auto; color: #ff3b45; font-size: 28px; font-weight: 700; } .row .qm { margin-right: auto; color: #ff3b45; font-size: 40px; font-weight: 700; }
+.act { background: linear-gradient(270deg, rgba(255,59,69,.28), rgba(255,59,69,.06)); border: 3px solid #ff3b45; border-radius: 26px; padding: 20px 26px; margin-top: 10px; box-shadow: 0 0 30px rgba(255,59,69,.35); }
+.act .t { display: flex; align-items: center; gap: 20px; font-size: 58px; font-weight: 700; } .act .t span:last-child { unicode-bidi: plaintext; }
+.act .t .n { width: 76px; height: 76px; flex: none; border-radius: 50%; background: #ff3b45; display: grid; place-items: center; font-size: 46px; direction: ltr; }
+.act .e { font-size: 36px; color: #d6dbe6; margin-top: 10px; unicode-bidi: plaintext; }
+.list.full { top: 190px; height: auto; padding: 26px 34px; } .list.full .row { font-size: 44px; color: #eef; padding: 9px 0; }
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas><div id="hud"></div><div id="ui"></div></div>
+<script type="module">
+import * as K from '../../engine/kit3d.js';
+import { loadImages } from './world.js';
+
+await K.loadFonts('/fonts/');
+await loadImages({ shock: 'img/shock.jpg', server: 'img/server.jpg', sofa: 'img/sofa.jpg', dev: 'img/dev.jpg' });
+const { init } = await import('./film.js');
+let timing = null;
+try { const r = await fetch('timing.json'); if (r.ok) timing = await r.json(); } catch {}
+const st = K.makeStage(document.getElementById('c'), 1080, 1920);
+const film = init(st, document.getElementById('ui'), timing, document.getElementById('hud'));
+window.DURATION = film.duration;
+window.SHOTS = film.shots;
+window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>
