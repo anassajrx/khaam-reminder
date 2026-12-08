@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../engine/overlay.css">
+<style>
+body{margin:0} #t{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:Readex,sans-serif;direction:rtl;
+ background:radial-gradient(ellipse at 50% 52%,#fffdf8 0%,#f4eee3 55%,#e4d9c6 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(60,40,10,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(60,40,10,.06) 2px,transparent 2px);background-size:90px 90px}
+.logo2{position:absolute;top:60px;left:50%;transform:translateX(-50%);color:#141414;font-size:34px;opacity:.8;direction:ltr}
+h1{position:absolute;top:255px;width:100%;text-align:center;margin:0;color:#141414;font-size:150px;line-height:1.08;font-weight:700;letter-spacing:-2px}
+h1 b{color:#d97757}
+.side{position:absolute;width:300px;height:450px;object-fit:cover;border-radius:12px;box-shadow:0 30px 60px rgba(60,40,10,.3);top:760px}
+.l{left:-40px;transform:rotate(-12deg)} .r{right:-40px;transform:rotate(12deg)}
+.win{position:absolute;top:640px;left:135px;width:810px;background:#fff;border-radius:34px;box-shadow:0 50px 100px rgba(60,40,10,.3),0 0 0 2px #ebe5d9;direction:ltr;overflow:hidden;transform:rotate(-2deg)}
+.bar{height:70px;background:#f7f3ec;border-bottom:2px solid #ebe5d9;display:flex;align-items:center;gap:14px;padding:0 28px;font-size:30px;font-weight:700;color:#141414}
+.d{width:20px;height:20px;border-radius:50%}
+.hd{display:flex;justify-content:space-between;align-items:baseline;padding:28px 40px 14px;font-size:52px;font-weight:700;color:#141414}
+.hd span{color:#d97757}
+.row{display:flex;align-items:center;gap:22px;padding:13px 40px;font:600 34px ui-monospace,Menlo,monospace;color:#2a2622}
+.row img{width:46px;height:66px;object-fit:cover;border-radius:5px;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.row i{margin-left:auto;width:84px;height:46px;border-radius:23px;background:#d97757;position:relative}
+.row i:after{content:'';position:absolute;right:5px;top:5px;width:36px;height:36px;border-radius:50%;background:#fff}
+.cmt{position:absolute;top:1520px;left:50%;transform:translateX(-50%);direction:ltr;display:flex;align-items:center;gap:20px;background:#141414;color:#fff;box-shadow:0 20px 40px rgba(60,40,10,.25);font-size:64px;font-weight:700;padding:20px 52px;border-radius:64px;white-space:nowrap}
+</style></head><body><div id="t"><div class="grid"></div><div class="logo2">@anass.savvy</div>
+<h1>7 كتب فـ <b>Claude</b></h1>
+<img class="side l" src="img/c7.jpg"><img class="side r" src="img/c4.jpg">
+<div class="win"><div class="bar"><b class="d" style="background:#ff5f57"></b><b class="d" style="background:#febc2e"></b><b class="d" style="background:#28c840"></b>&nbsp;Claude</div>
+<div class="hd">Skills <span>7 / 7</span></div><div id="rows"></div><div style="height:22px"></div></div>
+<div class="cmt">💬 Comment BOOK</div></div>
+<script type="module">
+import { scorecard } from './thumbsc.js';
+const items=[['img/c1.jpg','obviously-awesome'],['img/c2.jpg','storybrand'],['img/c3.jpg','contagious'],['img/c4.jpg','made-to-stick'],[scorecard(),'scorecard-marketing'],['img/c6.jpg','predictable-revenue'],['img/c7.jpg','100m-offers']];
+const r=document.getElementById('rows');
+items.forEach(([s,n])=>{r.insertAdjacentHTML('beforeend',`<div class="row"><img src="${s}">${n}<i></i></div>`)});
+await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode())); window.ready=true;
+</script></body></html>
