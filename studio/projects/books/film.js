@@ -23,11 +23,12 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function onShelf(S, sec, ids, at, lt) {
   const sy = CY - 0.8, w = sec === 3 ? 2.2 : 3.2; put(S.shelves[sec], 0, sy, 0, pop(lt, 0, 0.4), 0.12 * Math.sin(lt * 0.6));
   ids.forEach((b, j) => { const x = ids.length === 1 ? 0 : (j ? 0.82 : -0.82), a = at[j], e = easeOut(seg(lt, a, a + 0.5)), m = S.books[b];
-    put(m, x, sy + 0.08 + 0.75 + 3.2 * (1 - e), 0.05, lt > a ? 1 : 0, (1 - e) * 2.4 + 0.18 * Math.sin(lt * 0.8 + j) + (j ? -0.15 : 0.15));
+    put(m, x, sy + 0.08 + 0.75 + 0.6 * (1 - e), 0.05, lt > a ? Math.max(0.001, back(seg(lt, a, a + 0.45))) : 0, (1 - e) * 1.2 + 0.18 * Math.sin(lt * 0.8 + j) + (j ? -0.15 : 0.15));
     put(S.P.tags[b], x, sy - 0.36, 0.5, pop(lt, a + 0.35, 0.4) * 0.92); });
 }
 // 7 books orbiting the Claude window
-function orbit(S, lt, r = 2.1, sp = 0.55, y0 = CY) { S.books.forEach((m, i) => { const a = i / 7 * Math.PI * 2 + lt * sp; put(m, Math.sin(a) * r, y0 + 0.55 * Math.sin(a * 2 + i), Math.cos(a) * r * 0.75, 0.55, a + Math.PI * 0.15); }); }
+// halo: books circle the window, always facing the camera
+function orbit(S, lt, r = 1.45, sp = 0.35, y0 = CY) { S.books.forEach((m, i) => { const a = i / 7 * Math.PI * 2 + lt * sp; put(m, Math.sin(a) * r, y0 + Math.cos(a) * r * 1.3, 0.5 + 0.15 * Math.sin(a), 0.42, 0.25 * Math.sin(a + lt), 0, 0.12 * Math.sin(a * 2)); }); }
 
 const CFG = {
   hook: { look: 'night', cam: CAM(9.6, 8.6, 0.3, CY - 0.2),
@@ -39,14 +40,14 @@ const CFG = {
       W.userData.draw({ mode: 'skills', n, hl: n ? n - 1 : -1 }); },
     sfxFn: () => [[0.02, 'whoosh'], ...Array.from({ length: 7 }, (_, i) => [0.3 + i * 0.42, 'pop']), [3.25, 'ding']] },
   twist: { look: 'night', cam: { fov: 42, from: [[0.2, CY + 0.2, 7.8], [0, CY + 0.2, 0]], to: [[0, CY + 0.25, 6.8], [0, CY + 0.25, 0]] },
-    update(S, lt) { put(S.P.win, 0, CY + 0.2, 0, 1, 0); S.P.win.userData.draw({ mode: 'skills', n: 7 }); orbit(S, lt + 4, 2.4, 0.3, CY + 0.2); },
+    update(S, lt) { put(S.P.win, 0, CY + 0.2, 0, 1, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: 6 }); },
     fx: (lt) => ({ zoom: 0.14 * Math.exp(-lt * 5), glitch: lt < 0.25 ? 0.5 : 0 }),
     sfxFn: () => [[0.02, 'slam']] },
-  generic: { look: 'night', cam: CAM(8.8, 8.0, 0.3),
+  generic: { look: 'night', cam: CAM(7.9, 7.3, 0.3),
     update(S, lt, d, A) { put(S.P.win, 0, CY, 0, 1, 0.1 - 0.15 * seg(lt, 0, d)); S.P.win.userData.draw({ mode: 'generic', k: q(seg(lt, 0.1, 1.4)), x: q(seg(lt, A('عامة', 0.7), A('عامة', 0.7) + 0.35), 10) }); },
     fx: (lt, d, A) => { const a = A('عامة', 0.7); return { glitch: lt > a && lt < a + 0.25 ? 0.5 : 0 }; },
     sfxFn: (d, A) => [[0.15, 'pop'], [A('عامة', 0.7), 'alert']] },
-  skills: { look: 'night', cam: CAM(8.8, 8.0, -0.3),
+  skills: { look: 'night', cam: CAM(7.9, 7.3, -0.3),
     update(S, lt, d, A, G) { const g1 = G(1);
       if (lt < g1) { put(S.P.win, 0, CY, 0, 1, -0.1 + 0.15 * seg(lt, 0, g1)); S.P.win.userData.draw({ mode: 'framework', k: q(seg(lt, 0.2, g1 - 0.4)) }); }
       else { S.P.win.visible = false; S.books.forEach((m, i) => { const a = g1 + 0.1 + i * 0.14, e = easeOut(seg(lt, a, a + 0.35));
@@ -69,7 +70,7 @@ const CFG = {
     ui: (lt, d, S, A) => ({ chip: chip(lt, A('المنافسين', 0.8), 'red', 'كلهم', 'بحال بحال') }) },
   p1b: { look: 'night', sec: 0, cam: CAM(7.8, 7.1, 0.3),
     update(S, lt, d, A, G) { if (lt < G(1)) onShelf(S, 0, [0, 1], [A('Obviously', 0.05), A('StoryBrand', 0.2)], lt);
-      else { put(S.P.feed, 0, CY, 0, pop(lt, G(1), 0.35), -0.12); S.P.feed.userData.draw({ k: q(seg(lt, G(1) + 0.2, d)) }); } },
+      else { put(S.P.feed, 0, CY - 0.15, 0, 0.8 * pop(lt, G(1), 0.35), -0.12); S.P.feed.userData.draw({ k: q(seg(lt, G(1) + 0.2, d)) }); } },
     sfxFn: (d, A, sh) => [[A('Obviously', 0.05), 'whoosh'], [A('StoryBrand', 0.2), 'whoosh'], [sh.G(1) + 0.5, 'alert']],
     ui: (lt, d, S, A, G) => ({ chip: lt > G(1) + 0.6 ? chip(lt, G(1) + 0.6, 'red', 'خصهم', 'يشوفوك أصلا') : null }) },
   p2: { look: 'night', sec: 1, cam: CAM(7.8, 7.1, -0.3),
@@ -85,14 +86,14 @@ const CFG = {
     update(S, lt, d, A, G) { if (lt < G(1)) onShelf(S, 2, [4, 5], [A('Scorecard', 0.25), A('Predictable', 0.55)], lt);
       else { put(S.P.funnel, 0, CY, 0, pop(lt, G(1), 0.35), -0.08 * Math.sin(lt)); S.P.funnel.userData.draw({ k: q(seg(lt, G(1) + 0.1, d - 0.2)) }); } },
     sfxFn: (d, A, sh) => [[A('Scorecard', 0.25), 'whoosh'], [A('Predictable', 0.55), 'whoosh'], ...Array.from({ length: 8 }, (_, i) => [sh.G(1) + 0.8 + i * 0.22, 'click']), [sh.dur - 0.4, 'ding']] },
-  lock: { look: 'night', cam: { fov: 42, from: [[0, CY, 9.6], [0, CY, 0]], to: [[0.7, CY - 0.5, 6.8], [0.7, CY - 0.6, 0]] },
+  lock: { look: 'night', cam: { fov: 42, from: [[0, CY, 9.6], [0, CY, 0]], to: [[0.45, CY - 0.35, 8.0], [0.45, CY - 0.45, 0]] },
     update(S, lt, d, A, G) { const br = G(1) - 0.25, sh = lt < br ? 0.06 * Math.sin(lt * 40) * seg(lt, br - 1.2, br) : 0;
       put(S.P.sections, 0, CY, -0.2, 1, 0); S.P.sections.userData.draw({ n: 4, hl: 3 });
       const L = S.lock; put(L, 1.19 + sh, CY - 0.96, 0.35, 0.13, -0.3 + sh * 3);
       const f = seg(lt, br, br + 0.9), body = L.children[0], hole = L.children[4];
       [1, 2, 3].forEach(c => { const m = L.children[c]; m.userData.p0 ||= m.position.clone(); m.position.copy(m.userData.p0); m.position.y += 9 * easeOut(f); m.position.x += 4 * f; m.rotation.z = -2.2 * f; });
       body.userData.p0 ||= body.position.clone(); hole.userData.p0 ||= hole.position.clone(); body.position.y = body.userData.p0.y - 6 * f * f; hole.position.y = hole.userData.p0.y - 6 * f * f; L.visible = f < 0.95; },
-    fx: (lt, d, A, sh) => { const br = sh.G(1) - 0.25; return { flash: lt > br && lt < br + 0.15 ? 0.3 : 0, flashCol: 0xc084fc, zoom: lt > br ? 0.08 * Math.exp(-(lt - br) * 4) : 0 }; },
+    fx: (lt, d, A, sh) => { const br = sh.G(1) - 0.25; return { flash: lt > br && lt < br + 0.12 ? 0.1 : 0, flashCol: 0xc084fc, zoom: lt > br ? 0.08 * Math.exp(-(lt - br) * 4) : 0 }; },
     sfxFn: (d, A, sh) => [[0.1, 'whoosh'], [sh.G(1) - 0.25, 'slam'], [sh.G(1) - 0.2, 'beam']],
     secFrom: (G) => G(1) - 0.1, sec: 3 },
   mistake: { look: 'night', sec: 3, cam: CAM(8.6, 7.8, -0.3),
@@ -103,22 +104,22 @@ const CFG = {
     update(S, lt, d, A, G) { if (lt < G(1)) onShelf(S, 3, [6], [A('$100M', 0.3) - 0.2], lt);
       else { put(S.P.valueEq, 0, CY, 0, pop(lt, G(1), 0.35), 0.06 * Math.sin(lt)); S.P.valueEq.userData.draw({ x: q(seg(lt, G(1) + 0.15, G(1) + 0.45), 10), v: q(seg(lt, A('فالقيمة', 0.6), d - 0.2)) }); } },
     sfxFn: (d, A, sh) => [[A('$100M', 0.3) - 0.2, 'whoosh'], [sh.G(1) + 0.15, 'alert'], [A('فالقيمة', 0.6), 'beam']] },
-  proof: { look: 'night', cam: CAM(8.8, 8.2, 0.3),
-    update(S, lt, d) { put(S.P.win, 0, CY, 0, pop(lt, 0, 0.35), 0.1 - 0.1 * seg(lt, 0, d)); S.P.win.userData.draw({ mode: 'offer', k: q(seg(lt, 0.2, d + 1.6)) }); },
+  proof: { look: 'night', cam: CAM(7.6, 7.1, 0.2),
+    update(S, lt, d) { put(S.P.win, 0, CY, 0, pop(lt, 0, 0.35), 0.1 - 0.1 * seg(lt, 0, d)); S.P.win.userData.draw({ mode: 'offer', k: q(seg(lt, 0.15, 1.55)) }); },
     sfxFn: () => [[0.1, 'pop'], [0.6, 'click'], [1.0, 'click']] },
-  back: { look: 'night', cam: CAM(9.4, 8.6, -0.3),
+  back: { look: 'night', cam: CAM(8.2, 7.8, -0.2),
     update(S, lt, d, A) { const y = A('يعني', 0.35);
-      if (lt < y) { put(S.P.win, 0, CY, 0, 1, 0); S.P.win.userData.draw({ mode: 'offer', k: q(seg(lt + 1.68, 0.2, 1.68 + 1.6)) }); }
-      else S.books.forEach((m, i) => { const a = y + i * 0.06, e = easeOut(seg(lt, a, a + 0.4)); put(m, (i - 3) * 0.5, CY + 2 * (1 - e), 0.2 * Math.cos(i), lt > a ? 0.48 : 0, 0.25 * Math.sin(lt + i)); }); },
+      if (lt < y) { put(S.P.win, 0, CY, 0, 1, 0); S.P.win.userData.draw({ mode: 'offer', k: 1 }); }
+      else S.books.forEach((m, i) => { const a = y + i * 0.06, e = easeOut(seg(lt, a, a + 0.4)); put(m, (i - 3) * 0.44, CY, 0.2 * Math.cos(i), lt > a ? 0.42 * Math.max(0.001, back(seg(lt, a, a + 0.4))) : 0, 0.25 * Math.sin(lt + i)); }); },
     sfxFn: (d, A) => [[0.3, 'ding'], [A('يعني', 0.35), 'whoosh'], [A('المشكل', 0.85), 'slam']],
     ui: (lt, d, S, A) => ({ chip: chip(lt, A('المشكل', 0.85), 'green', 'الكتب', 'ماشي هي المشكل') }) },
   payoff: { look: 'night', cam: { fov: 42, from: [[0, CY + 1.2, 9.6], [0, CY, 0]], to: [[0.4, CY + 0.5, 8.4], [0, CY, 0]] },
-    update(S, lt, d, A, G) { put(S.P.win, 0, CY, 0, 0.8 * pop(lt, 0, 0.4), 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: Math.floor(lt * 3) % 7 });
-      const f = easeOut(seg(lt, 0, 0.9)); orbit(S, lt, 2.1 + 1.5 * (1 - f), 0.6, CY); },
+    update(S, lt, d, A, G) { put(S.P.win, 0, CY, 0, 0.62 * pop(lt, 0, 0.4), 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: Math.floor(lt * 3) % 7 });
+      const f = easeOut(seg(lt, 0, 0.9)); orbit(S, lt, 1.45 + 1.5 * (1 - f)); },
     sfxFn: (d, A, sh) => [[0.05, 'whoosh'], [sh.G(1), 'beam']],
     ui: (lt, d, S, A, G) => ({ chip: chip(lt, G(1) + 0.2, 'green', 'ودابا', 'عندك شكون يطبق معاك') }) },
   cta: { look: 'night', cam: { fov: 42, from: [[0.4, CY + 0.5, 8.4], [0, CY, 0]], to: [[-0.4, CY + 0.2, 7.4], [0, CY, 0]] },
-    update(S, lt) { put(S.P.win, 0, CY, 0, 0.8, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: Math.floor((lt + 4) * 3) % 7 }); orbit(S, lt + 4.2, 2.1, 0.6, CY); },
+    update(S, lt) { put(S.P.win, 0, CY, 0, 0.62, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: Math.floor((lt + 4) * 3) % 7 }); orbit(S, lt + 4.2); },
     sfxFn: (d, A) => [[A('BOOK', 0.4), 'whoosh'], ...[0, 1, 2, 3].map(i => [A('BOOK', 0.4) + 0.55 + i * 0.083, 'click']), [A('BOOK', 0.4) + 1.0, 'ding']],
     ui: (lt, d, S, A) => (lt < A('BOOK', 0.4) - 0.15 ? { chip: chip(lt, 0.15, 'green', 'بغيتي', 'الـ 7 skills؟') } : { end: { cta: 'تبّعني', comment: 'BOOK', sub: 'كتب [BOOK] فالكومنتير ونصيفطهوم ليك', age: lt - A('BOOK', 0.4) + 0.4, commentAge: lt - A('BOOK', 0.4) + 0.2 } }) },
 };
@@ -150,8 +151,12 @@ function hud(el, t, sh, lt, words) {
   const cur = chunks.find(ch => t >= ch[0].start - 0.02 && t < (chunks[chunks.indexOf(ch) + 1]?.[0].start ?? sh.end));
   if (cur && !sh.hideCap?.(lt)) {
     const age = t - cur[0].start;
-    h += `<div class="wcap" style="transform:translateX(-50%) scale(${(0.85 + 0.15 * back(age / 0.2)).toFixed(3)})">` + cur.map(w => { const on = t >= w.start - 0.02, now = on && t < w.end + 0.02, col = KEY[clean(w.w)];
-      if (!on) return ''; return `<span class="${now ? 'now' : ''}" style="${col ? `color:${col};` : ''}">${esc(w.w.replace(/[،.]$/, ''))}</span>`; }).filter(Boolean).join(' ') + '</div>';
+    const lat = w => /^[A-Za-z$0-9]/.test(w.w); const parts = [];
+    cur.forEach(w => { const on = t >= w.start - 0.02; if (!on) return; const p = parts[parts.length - 1];
+      if (p && lat(w) && p.lat) p.ws.push(w); else parts.push({ lat: lat(w), ws: [w] }); });
+    h += `<div class="wcap" style="transform:translateX(-50%) scale(${(0.85 + 0.15 * back(age / 0.2)).toFixed(3)})">` + parts.map(p => {
+      const now = p.ws.some(w => t < w.end + 0.02), col = p.ws.map(w => KEY[clean(w.w)]).find(Boolean), txt = p.ws.map(w => esc(w.w.replace(/[،.]$/, ''))).join(' ');
+      return `<span class="${now ? 'now' : ''}" dir="${p.lat ? 'ltr' : 'rtl'}" style="${col ? `color:${col};` : ''}">${txt}</span>`; }).join(' ') + '</div>';
   }
   el.innerHTML = h;
 }

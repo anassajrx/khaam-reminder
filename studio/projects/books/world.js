@@ -42,7 +42,7 @@ export function book(i, H = 1.5) {
   const pages = new THREE.MeshStandardMaterial({ map: PT, roughness: 0.9 });
   const spine = new THREE.MeshStandardMaterial({ color: new THREE.Color(SECTIONS[BOOKS[i][3]][1]).multiplyScalar(0.55), roughness: 0.5 });
   const cover = new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }); cover.color.setScalar(0.95);
-  const back = new THREE.MeshStandardMaterial({ color: 0x1b1e26, roughness: 0.6 });
+  const back = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), [pages, spine, pages, pages, cover, back]);
   const g = new THREE.Group(); g.add(m); g.userData.w = w; g.visible = false; return g;
 }
@@ -70,8 +70,8 @@ function chrome(g, W, H, url) {
   box(g, 170, 14, 260, 52, 16, '#faf8f3'); star(g, 204, 40, 14); T(g, 'Claude', 232, 52, 30, '#222', { w: 700 });
   box(g, 40, 70, W - 80, 32, 16, '#fff'); g.fillStyle = '#c6e64a'; g.beginPath(); g.arc(64, 86, 8, 0, 7); g.fill(); T(g, url, 84, 96, 24, '#555', { mono: 1 });
 }
-function bubbleUser(g, W, y, s) { g.font = `700 34px ${FONT}`; const w = g.measureText(s).width + 60; box(g, W - 50 - w, y, w, 76, 30, '#2b2d33'); T(g, s, W - 80, y + 50, 34, '#fff', { w: 700, align: 'right', dir: 'rtl' }); }
-function asst(g, y, s, col = '#222', size = 32, w = 400) { star(g, 72, y - 12, 14); return T(g, s, 104, y, size, col, { w }); }
+function bubbleUser(g, W, y, s) { g.font = `700 46px ${FONT}`; const w = g.measureText(s).width + 70; box(g, W - 50 - w, y, w, 100, 40, '#2b2d33'); T(g, s, W - 85, y + 66, 46, '#fff', { w: 700, align: 'right', dir: 'rtl' }); }
+function asst(g, y, s, col = '#222', size = 32, w = 400) { star(g, 76, y - size * 0.35, 20); return T(g, s, 114, y, size, col, { w }); }
 export function claudeWin() {
   return panel(3.3, 3.0, 1100, (g, W, H, o) => {
     const mode = o.mode || 'skills';
@@ -86,23 +86,25 @@ export function claudeWin() {
         box(g, W - 170, y + 26, 84, 42, 21, on ? ORANGE : '#d6d0c4'); g.fillStyle = '#fff'; g.beginPath(); g.arc(on ? W - 107 : W - 149, y + 47, 16, 0, 7); g.fill(); }
       return; }
     chrome(g, W, H, mode === 'offer' ? 'claude.ai/chat/my-offer' : 'claude.ai/chat'); const k = o.k || 0;
+    const row = (y, h, a, fill = '#fff', stroke = '#e6dfd0') => { g.globalAlpha = a; box(g, 50, y, W - 100, h, 24, fill, stroke, 3); };
     if (mode === 'generic') {
-      bubbleUser(g, W, 150, 'كيفاش نزيد فالمبيعات؟');
-      const L = ['Here are some tips to grow your sales:', '1. Post consistently on social media', '2. Know your target audience', '3. Offer great customer service', '4. Use hashtags and engage'];
-      L.forEach((s, i) => { if (k * 5 > i) (i ? T(g, s, 104, 330 + i * 70, 32, '#666') : asst(g, 330, s, '#222', 32, 700)); });
-      if (o.x) { g.save(); g.globalAlpha = Math.min(1, o.x); box(g, 60, 680, W - 120, 120, 26, 'rgba(255,59,69,.1)', RED, 5); T(g, 'نصائح عامة = ما كتنفع حتى واحد', W / 2, 760, 46, RED, { w: 700, align: 'center', dir: 'rtl' }); g.restore(); bigX(g, W / 2, 470, 260, Math.min(1, o.x) * 0.85); }
+      bubbleUser(g, W, 140, 'كيفاش نزيد فالمبيعات؟');
+      asst(g, 330, 'Tips to grow your sales:', '#222', 48, 700);
+      ['• Post consistently', '• Know your audience', '• Use hashtags'].forEach((t, i) => { const a = Math.min(1, Math.max(0, k * 4 - i - 0.5)); if (a > 0) { g.globalAlpha = a; T(g, t, 104, 430 + i * 84, 50, '#555'); g.globalAlpha = 1; } });
+      if (o.x) { g.save(); g.globalAlpha = Math.min(1, o.x); box(g, 50, 720, W - 100, 170, 30, '#fff0f0', RED, 6); T(g, 'نصائح عامة', W / 2, 790, 58, RED, { w: 700, align: 'center', dir: 'rtl' }); T(g, 'ما كتنفع حتى واحد', W / 2, 860, 50, '#c81e28', { w: 700, align: 'center', dir: 'rtl' }); g.restore(); bigX(g, W / 2, 500, 300, Math.min(1, o.x) * 0.85); }
     } else if (mode === 'framework') {
-      bubbleUser(g, W, 150, 'كيفاش نزيد فالمبيعات؟');
-      asst(g, 330, 'Applying: Obviously Awesome', ORANGE, 36, 700);
-      const L = ['① Competitive alternatives → ChatGPT, freelancers', '② Unique attributes → Darija + done-for-you', '③ Value → first client in 14 days', '④ Best-fit customer → coaches, 1-5 people', '⑤ Market category → "AI growth partner"'];
-      L.forEach((s, i) => { const a = Math.min(1, Math.max(0, k * 5.5 - i)); if (a > 0) { g.globalAlpha = a; box(g, 60, 370 + i * 96, W - 120, 80, 18, '#fff', '#e6dfd0', 2); T(g, s, 84, 422 + i * 96, 30, '#222', { w: i === 2 ? 700 : 400 }); g.globalAlpha = 1; } });
+      bubbleUser(g, W, 140, 'كيفاش نزيد فالمبيعات؟');
+      asst(g, 320, 'Obviously Awesome framework', ORANGE, 48, 700);
+      [['① Alternatives', 'freelancers, ChatGPT'], ['② Unique', 'Darija + done-for-you'], ['③ Value', '1st client in 14 days'], ['④ Best-fit', 'coaches & creators']].forEach(([l, r], i) => { const a = Math.min(1, Math.max(0, k * 4.5 - i)); if (a > 0) { const y = 360 + i * 152;
+        row(y, 136, a, i === 2 ? '#fdebe3' : '#fff', i === 2 ? ORANGE : '#e6dfd0'); T(g, l, 84, y + 58, 46, '#141414', { w: 700 }); T(g, r, 84, y + 114, 42, '#555'); g.globalAlpha = 1; } });
     } else if (mode === 'offer') {
-      bubbleUser(g, W, 140, 'هادا الـ offer ديالي: Coaching · 990 DH');
-      asst(g, 300, 'Applying: $100M Offers — value stack', ORANGE, 34, 700);
-      const L = [['Dream outcome: 10 clients in 30 days', '2,000 DH'], ['Bonus: 30 ready-to-post scripts', '1,500 DH'], ['Done-with-you weekly calls', '2,400 DH'], ['Guarantee: results or refund', 'priceless']];
-      L.forEach(([s, v], i) => { const a = Math.min(1, Math.max(0, k * 6 - i)); if (a > 0) { g.globalAlpha = a; box(g, 60, 340 + i * 92, W - 120, 78, 18, '#fff', '#e6dfd0', 2); T(g, '✓ ' + s, 84, 392 + i * 92, 30, '#1a7a46', { w: 700 }); T(g, v, W - 84, 392 + i * 92, 30, '#777', { align: 'right', mono: 1 }); g.globalAlpha = 1; } });
-      const a = Math.min(1, Math.max(0, k * 6 - 4.2)); if (a > 0) { g.globalAlpha = a; box(g, 60, 730, W - 120, 160, 30, '#1f2a1f', GREEN, 5);
-        T(g, 'Value', 110, 790, 30, '#9fd8b4'); T(g, '5,900+ DH', 110, 860, 60, '#fff', { w: 700, mono: 1 }); T(g, 'Price', W - 110, 790, 30, '#9fd8b4', { align: 'right' }); T(g, '990 DH', W - 110, 860, 60, GREEN, { w: 700, align: 'right', mono: 1 }); g.globalAlpha = 1; }
+      bubbleUser(g, W, 140, 'الـ offer ديالي: Coaching · 990 DH');
+      asst(g, 315, '$100M Offers → value stack', ORANGE, 48, 700);
+      [['✓ 10 clients in 30 days', '2,000'], ['✓ 30 ready-to-post scripts', '1,500'], ['✓ Weekly calls with me', '2,400'], ['✓ Results or refund', '∞']].forEach(([l, v], i) => { const a = Math.min(1, Math.max(0, k * 6 - i)); if (a > 0) { const y = 350 + i * 104;
+        row(y, 92, a); T(g, l, 80, y + 62, 44, '#15803d', { w: 700 }); T(g, v, W - 80, y + 62, 44, '#777', { align: 'right', mono: 1 }); g.globalAlpha = 1; } });
+      const a = Math.min(1, Math.max(0, k * 6 - 4.2)); if (a > 0) { g.globalAlpha = a; box(g, 50, 784, W - 100, 196, 34, '#ecfdf3', GREEN, 6);
+        T(g, 'Value', 100, 846, 40, '#15803d', { w: 700 }); T(g, '5,900 DH', 100, 940, 76, '#141414', { w: 700, mono: 1 }); T(g, 'Price', W - 100, 846, 40, '#15803d', { w: 700, align: 'right' }); T(g, '990 DH', W - 100, 940, 76, '#16a34a', { w: 700, align: 'right', mono: 1 });
+        T(g, '→', W / 2, 930, 70, '#15803d', { w: 700, align: 'center' }); g.globalAlpha = 1; }
     }
   });
 }
@@ -112,7 +114,7 @@ const SUB = ['علاش نتا؟', 'شكون كيشوفك؟', 'شكون مهتم�
 export function sections() {
   return panel(3.3, 3.3, 1000, (g, W, H, o) => { const n = o.n ?? 4;
     for (let i = 0; i < 4; i++) { if (i >= n) continue; const x = 20 + (i % 2) * 490, y = 20 + Math.floor(i / 2) * 490, [name, col] = SECTIONS[i], hl = o.hl === i, dim = o.hl != null && o.hl >= 0 && !hl;
-      g.save(); g.globalAlpha = dim ? 0.3 : 1;
+      g.save(); g.globalAlpha = dim ? 0.5 : 1;
       box(g, x, y, 470, 470, 40, col + (hl ? 'ff' : 'cc')); g.shadowBlur = 0;
       T(g, '0' + (i + 1), x + 40, y + 120, 100, 'rgba(255,255,255,.95)', { w: 700, mono: 1 });
       T(g, name, x + 40, y + 300, i === 0 ? 60 : 66, '#fff', { w: 700 }); T(g, SUB[i], x + 430, y + 400, 40, 'rgba(255,255,255,.9)', { w: 700, align: 'right', dir: 'rtl' }); g.restore(); } });
@@ -216,7 +218,7 @@ function paper(scene) {
 }
 
 export function build(stage) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf1ebe0);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf1ebe0); scene.environment = stage.skyEnv('paper', ['#ffffff', '#f4eee3', '#cfc2ab']);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cdb8, 2.2)); const key = new THREE.DirectionalLight(0xfff4e0, 2.4); key.position.set(3, 6, 8); scene.add(key);
   paper(scene);
   const add = (m, o) => { scene.add(m); const p = m.geometry.parameters; withShadow(m, p.width, p.height, o); return m; };
