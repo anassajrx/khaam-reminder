@@ -51,7 +51,9 @@ const CFG = {
     update(S, lt, d, A, G) { const g1 = G(1);
       if (lt < g1) { put(S.P.win, 0, CY, 0, 1, -0.1 + 0.15 * seg(lt, 0, g1)); S.P.win.userData.draw({ mode: 'framework', k: q(seg(lt, 0.2, g1 - 0.4)) }); }
       else { S.P.win.visible = false; S.books.forEach((m, i) => { const a = g1 + 0.1 + i * 0.14, e = easeOut(seg(lt, a, a + 0.35));
-        put(m, 0.05 * Math.sin(i * 2.1), CY - 1.3 + i * 0.27 + 2.5 * (1 - e), 0, lt > a ? 1.05 : 0, 0.35 * Math.sin(i * 1.7) + 0.08 * lt, -Math.PI / 2 + 0.35); }); } },
+        // neat pile: books flat along a stack axis tilted toward the camera (no overlap), dropping in one by one
+        const th = 0.62, u = -0.7 + i * 0.235 + 1.6 * (1 - e), wob = lt > a ? 0.02 * Math.sin(lt * 1.5 + i) : 0;
+        put(m, 0.04 * Math.sin(i * 2.1), CY + 0.25 + u * Math.cos(th), u * Math.sin(th), lt > a ? 0.95 : 0, 0, -Math.PI / 2 + th, 0.22 * Math.sin(i * 1.7) + wob); }); } },
     sfxFn: (d, A, sh) => [[0.2, 'pop'], ...[0, 1, 2, 3, 4].map(i => [0.2 + i * (sh.G(1) - 0.6) / 5, 'click']), ...Array.from({ length: 7 }, (_, i) => [sh.G(1) + 0.1 + i * 0.14 + 0.3, 'click'])],
     ui: (lt, d, S, A, G) => ({ chip: chip(lt, G(1) + 1.2, 'red', 'ما بقاش خاصك تقرا', '7 × 300 صفحة') }) },
   four: { look: 'night', cam: CAM(10, 9.0, 0.3),
