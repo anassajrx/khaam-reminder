@@ -8,6 +8,7 @@ import { build, BRAND, CY } from './world.js';
 import { SEGS, SECTIONS, BOOKS, speed, textOf } from './data.js';
 const { THREE } = K; const { seg, easeOut, lerp, clamp } = TL;
 const TITLE = '7 كتوب فـ [Claude]';
+const LIGHT = { bloom: 0.06, threshold: 2.5, radius: 0.3, vig: 0.1, grain: 0.025, ca: 0.3, sat: 1.06, con: 1.0, lift: [0, 0, 0], gain: [1.12, 1.11, 1.09] };
 const smooth = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const pop = (lt, at, d = 0.45) => (lt < at ? 0.001 : Math.max(0.001, back((lt - at) / d)));
@@ -139,8 +140,9 @@ function hud(el, t, sh, lt, words) {
   let h = '';
   const sec = sh.sec != null && (!sh.secFrom || lt > sh.secFrom(sh.G)) ? sh.sec : null;
   if (sec != null) { const [nm, col] = SECTIONS[sec], a = sh.secFrom ? lt - sh.secFrom(sh.G) : (shotsPrevSec(sh) === sec ? 9 : lt);
-    h += `<div class="sec" style="opacity:${clamp(a / 0.2)};transform:translateX(-50%) scale(${(0.7 + 0.3 * back(a / 0.35)).toFixed(3)})"><span class="num" style="background:${col}">0${sec + 1}</span><span class="nm">${nm}</span>
-      <span class="dots">${[0, 1, 2, 3].map(j => `<i style="background:${j <= sec ? SECTIONS[j][1] : 'rgba(255,255,255,.2)'}"></i>`).join('')}</span></div>`; }
+    h += `<div class="sec" style="opacity:${clamp(a / 0.2)};transform:translateX(${(-60 * (1 - easeOut(clamp(a / 0.4)))).toFixed(1)}px)"><small style="background:${col}">0${sec + 1} / 04</small>
+      <h2>${nm}</h2><p>${['علاش يشريو منك نتا؟', 'شكون كيشوفك؟', 'شكون مهتم بيك؟', 'علاش ما كيبيعش؟'][sec]}</p>
+      <span class="dots">${[0, 1, 2, 3].map(j => `<i style="background:${j <= sec ? SECTIONS[j][1] : 'rgba(0,0,0,.12)'}"></i>`).join('')}</span></div>`; }
   // caption chunk: ≤3 words, broken after punctuation
   const ws = words.filter(w => w.start >= sh.start - 0.05 && w.start < sh.end - 0.05);
   const chunks = []; let c = [];
@@ -162,6 +164,8 @@ export function init(stage, uiEl, timing, hudEl) {
   const words = timing?.words || [];
   shots.forEach(sh => { sh.A = (w, f) => { const hit = words.find(x => x.start >= sh.start - 0.05 && x.start < sh.end && (x.w || '').includes(w)); return hit ? Math.max(0, hit.start - sh.start) : f * sh.dur; };
     sh.G = j => { const sg = SEGS[sh.id][j]; return sg ? speed(sg[0]) - sh.start : sh.dur; }; });
+  shots.forEach(sh => { if (sh.sec != null && sh.id !== 'lock') { const sc = sh.cam, mv = p => [p[0], p[1] + 0.32, p[2] + 1.3], mt = p => [p[0], p[1] + 0.32, p[2]];
+    sh.cam = { ...sc, from: [mv(sc.from[0]), mt(sc.from[1])], to: [mv(sc.to[0]), mt(sc.to[1])] }; } });
   const inner = shots.flatMap(sh => SEGS[sh.id].slice(1).map(s => speed(s[0])));
   const cam = R.cam(42); cam.near = 0.05;
   const cuts = shots.slice(1).map(s => s.start);
@@ -180,7 +184,7 @@ export function init(stage, uiEl, timing, hudEl) {
     cam.rotateX(Math.sin(t * 1.3 + 1) * 0.003 + Math.sin(t * 3.1) * 0.001);
     cam.rotateZ(Math.sin(t * 0.5) * 0.006);
     cam.updateMatrixWorld();
-    const fx = { ...LOOK[sh.look], threshold: 1.05, bloom: 0.45, ...(sh.fx?.(lt, d, A, sh) || {}) };
+    const fx = { ...LIGHT, ...(sh.fx?.(lt, d, A, sh) || {}) };
     for (let c = 0; c < cuts.length; c++) { const dt = t - cuts[c]; if (Math.abs(dt) < 0.14) { const s = 1 - Math.abs(dt) / 0.14, dir = c % 2 ? 1 : -1; fx.blur = [dir * 320 * s * s, 0]; fx.flash = Math.max(fx.flash || 0, 0.12 * s * s); } }
     for (let c = 0; c < inner.length; c++) { const dt = t - inner[c]; if (Math.abs(dt) < 0.1) { const s = 1 - Math.abs(dt) / 0.1; fx.blur = [(c % 2 ? 1 : -1) * 200 * s * s, 0]; } }
     const END = shots[shots.length - 1].end; if (t > END - 0.4) fx.fade = seg(t, END - 0.4, END);
