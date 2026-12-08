@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../engine/overlay.css">
+<style>
+html,body{margin:0;background:#fff}
+#stage{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:Readex,sans-serif;color:#0f1a17;
+ background:radial-gradient(ellipse at 20% 10%,rgba(14,122,95,.10),transparent 55%),radial-gradient(ellipse at 90% 95%,rgba(14,122,95,.08),transparent 50%),#f6f9f8}
+#stage:before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(14,122,95,.13) 2.2px,transparent 2.6px);background-size:54px 54px}
+#world,#dyn,#cap{position:absolute;inset:0}
+.handle{position:absolute;top:58px;left:50%;transform:translateX(-50%);direction:ltr;font-size:32px;font-weight:600;color:#0f1a17;opacity:.75;background:#fff;padding:6px 24px 10px;border-radius:30px;box-shadow:0 6px 18px rgba(15,40,30,.08)}
+.abs{position:absolute}
+.card{position:absolute;background:#fff;border-radius:34px;box-shadow:0 30px 70px rgba(15,40,30,.14),0 0 0 2px #e3ece9}
+.pill{position:absolute;white-space:nowrap;border-radius:60px;font-weight:700}
+.ltr{direction:ltr}.rtl{direction:rtl}
+.mono{font-family:"DejaVu Sans Mono",ui-monospace,monospace}
+.brow{position:absolute;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 34px 80px rgba(15,40,30,.2),0 0 0 2px #e3ece9;transform-origin:50% 50%}
+.brow .bar{height:58px;background:#f1f5f4;border-bottom:2px solid #e3ece9;display:flex;align-items:center;gap:12px;padding:0 22px;direction:ltr;font-size:24px;color:#4b5a55}
+.brow .bar i{width:16px;height:16px;border-radius:50%;background:#d5dedb;display:inline-block}
+.brow .bar span{margin-left:14px;background:#fff;border-radius:16px;padding:4px 18px 6px;flex:1}
+.brow .vp{position:relative;overflow:hidden}
+.brow img{position:absolute;left:0;top:0;transform-origin:0 0}
+.wcap{position:absolute;top:1590px;left:50%;white-space:nowrap;direction:rtl;background:#0f1a17;color:#fff;font-size:64px;font-weight:700;padding:12px 40px 26px;border-radius:30px;box-shadow:0 18px 40px rgba(15,40,30,.25)}
+.wcap span{display:inline-block;unicode-bidi:isolate}
+.wcap span.now{transform:scale(1.08)}
+.lab{position:absolute;top:170px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:34px;font-weight:700;letter-spacing:3px;color:#0e7a5f;direction:ltr;background:#e4f3ee;padding:8px 28px 12px;border-radius:40px}
+</style></head><body>
+<div id="stage"><div id="world"></div><div id="dyn"></div><div id="cap"></div><div class="handle">@anass.savvy</div></div>
+<script type="module">
+import { film } from './film.js';
+await document.fonts.load('700 40px Readex'); await document.fonts.load('400 40px Readex'); await document.fonts.ready;
+await film.init(document.getElementById('world'), document.getElementById('dyn'), document.getElementById('cap'));
+window.DURATION = film.duration; window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script></body></html>
