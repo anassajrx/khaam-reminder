@@ -31,17 +31,26 @@ function onShelf(S, sec, ids, at, lt) {
 function orbit(S, lt, r = 1.45, sp = 0.35, y0 = CY) { S.books.forEach((m, i) => { const a = i / 7 * Math.PI * 2 + lt * sp; put(m, Math.sin(a) * r, y0 + Math.cos(a) * r * 1.3, 0.5 + 0.15 * Math.sin(a), 0.42, 0.25 * Math.sin(a + lt), 0, 0.12 * Math.sin(a * 2)); }); }
 
 const CFG = {
-  hook: { look: 'night', cam: CAM(9.6, 8.8, 0.3, CY - 0.2),
-    // 0–0.5s: the 7 books BURST out of the centre into a fan (slam + flash + punch-in) → then each flies into the Claude window (1/7 → 7/7)
-    update(S, lt) { const W = S.P.win; put(W, 0, CY + 0.85, 0, 0.78 * pop(lt, 0.45, 0.4), 0.1 * Math.sin(lt * 0.7));
-      let n = 0; S.books.forEach((m, i) => { const ta = 1.05 + i * 0.33, t0 = ta - 0.45, b = back(seg(lt, 0.02 * i, 0.5 + 0.02 * i)), f = smooth(seg(lt, t0, ta));
-        if (lt >= ta) { m.visible = false; n++; return; }
-        const fx = (i - 3) * 0.42, fy = CY - 0.55 - 0.05 * (i - 3) * (i - 3) + 0.04 * Math.sin(lt * 3 + i), fz = 1.2;
-        const bx = lerp(0, fx, b), by = lerp(CY - 0.2, fy, b), bz = lerp(-1.2, fz, b), spin = (1 - b) * Math.PI * 2;
-        put(m, lerp(bx, 0, f), lerp(by, CY + 0.85, f), lerp(bz, 0.1, f), Math.max(0.001, 0.6 * Math.min(1, b * 1.1) * (1 - 0.88 * f)), spin + f * Math.PI * 2, 0, lerp(-(i - 3) * 0.1, 0, f)); });
+  hook: { look: 'night', cam: { fov: 44, from: [[0.25, CY + 0.1, 9.4], [0, CY + 0.1, 0]], to: [[-0.2, CY + 0.15, 8.3], [0, CY + 0.15, 0]] },
+    // frame 1 = peak action: a tunnel of covers flies at the camera → the 7 books snap into a spinning carousel around Claude
+    // → each is sucked into the window (1/7 → 7/7) → punch-in on 7/7
+    update(S, lt) {
+      S.tunnel.forEach((m, k) => { const s = -0.5 + k * 0.033, p = (lt - s) / 0.6; if (p < 0 || p > 1) return;
+        const ang = k * 2.4 + lt * 3, r = 1.5 + 0.45 * (k % 3), z = lerp(-16, 10.5, p * p);
+        put(m, Math.cos(ang) * r, CY + 0.1 + Math.sin(ang) * r * 1.25, z, 0.75, lt * 5 + k, k * 0.7, k); });
+      const W = S.P.win, wp = pop(lt, 0.55, 0.45), punch = lt > 3.2 ? 0.12 * back(seg(lt, 3.2, 3.6)) : 0;
+      let pulse = 0; let n = 0;
+      S.books.forEach((m, i) => { const ta = 1.7 + i * 0.24, f = smooth(seg(lt, ta - 0.3, ta));
+        if (lt >= ta) { n++; pulse = Math.max(pulse, Math.exp(-(lt - ta) * 9)); m.visible = false; return; }
+        const spin = 7 * (1 - Math.exp(-Math.max(0, lt - 0.6) * 2.6)), a = i / 7 * Math.PI * 2 + spin;
+        const rx = Math.sin(a) * 2.0, rz = Math.cos(a) * 1.6, ry = CY - 0.35 + Math.cos(a) * 0.35;
+        const app = lt > 0.6 + i * 0.03 ? Math.max(0.001, back(seg(lt, 0.6 + i * 0.03, 0.95 + i * 0.03))) : 0;
+        put(m, lerp(rx, 0, f), lerp(ry, CY + 0.2, f), lerp(rz, 0.4, f), 0.55 * app * (1 - 0.85 * f), lerp(a, Math.PI * 4, f)); });
+      put(W, 0, CY + 0.2, 0, (0.72 + 0.05 * pulse + punch) * wp, 0.15 * Math.sin(lt * 0.8) * (1 - seg(lt, 3, 3.6)));
       W.userData.draw({ mode: 'skills', n, hl: n ? n - 1 : -1 }); },
-    fx: (lt) => ({ zoom: 0.32 * Math.exp(-lt * 5), flash: lt < 0.12 ? 0.45 * (1 - lt / 0.12) : 0, blur: lt < 0.25 ? [0, 120 * (1 - lt / 0.25)] : [0, 0] }),
-    sfxFn: () => [[0.0, 'slam'], [0.03, 'whoosh'], [0.45, 'pop'], ...Array.from({ length: 7 }, (_, i) => [1.05 + i * 0.33, 'pop']), [3.15, 'ding']] },
+    fx: (lt) => { const sl = t0 => Math.max(0, Math.exp(-(lt - t0) * 7)) * (lt >= t0 ? 1 : 0);
+      return { zoom: 0.3 * sl(0) + 0.18 * sl(0.45) + 0.12 * sl(3.2), flash: 0, blur: lt < 0.6 ? [0, 60 * (1 - lt / 0.6)] : [0, 0] }; },
+    sfxFn: () => [[0.0, 'slam'], [0.02, 'whoosh'], [0.28, 'whoosh'], [0.45, 'slam'], [0.6, 'beam'], ...Array.from({ length: 7 }, (_, i) => [1.7 + i * 0.24, 'pop']), [3.2, 'slam'], [3.25, 'ding']] },
   twist: { look: 'night', cam: { fov: 42, from: [[0.2, CY + 0.2, 7.8], [0, CY + 0.2, 0]], to: [[0, CY + 0.25, 6.8], [0, CY + 0.25, 0]] },
     update(S, lt) { put(S.P.win, 0, CY + 0.2, 0, 1, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: 6 }); },
     fx: (lt) => ({ zoom: 0.14 * Math.exp(-lt * 5), glitch: lt < 0.25 ? 0.5 : 0 }),
@@ -149,6 +158,9 @@ function hud(el, t, sh, lt, words) {
     h += `<div class="sec" style="opacity:${clamp(a / 0.2)};transform:translateX(${(-60 * (1 - easeOut(clamp(a / 0.4)))).toFixed(1)}px)"><small style="background:${col}">0${sec + 1} / 04</small>
       <h2>${nm}</h2><p>${['علاش يشريو منك نتا؟', 'شكون كيشوفك؟', 'شكون مهتم بيك؟', 'علاش ما كيبيعش؟'][sec]}</p>
       <span class="dots">${[0, 1, 2, 3].map(j => `<i style="background:${j <= sec ? SECTIONS[j][1] : 'rgba(0,0,0,.12)'}"></i>`).join('')}</span></div>`; }
+  if (sh.id === 'hook') { const sl = (t0, txt, cls) => { const a = lt - t0; if (a < 0) return ''; const s = 1.9 - 0.9 * back(a / 0.25);
+      return `<div class="kin ${cls}" style="opacity:${(t0 === 0 ? 1 : clamp(a / 0.06)) * (1 - seg(lt, 4.3, 4.8))};transform:translateX(-50%) scale(${s.toFixed(3)}) rotate(${(-4 * (1 - clamp(a / 0.28))).toFixed(2)}deg)">${txt}</div>`; };
+    h += sl(0, '7 كتب', 'k1') + sl(0.45, 'فـ <em>Claude</em>', 'k2'); }
   // caption chunk: ≤3 words, broken after punctuation
   const ws = words.filter(w => w.start >= sh.start - 0.05 && w.start < sh.end - 0.05);
   const chunks = []; let c = [];
@@ -179,7 +191,7 @@ export function init(stage, uiEl, timing, hudEl) {
   const inner = shots.flatMap(sh => SEGS[sh.id].slice(1).map(s => speed(s[0])));
   const cam = R.cam(42); cam.near = 0.05;
   const cuts = shots.slice(1).map(s => s.start);
-  const all = [...Object.values(S.P).flat(), ...S.books, ...S.shelves, S.lock];
+  const all = [...Object.values(S.P).flat(), ...S.books, ...S.shelves, S.lock, ...S.tunnel];
   let cur = null;
   function renderAt(t) {
     const i = Math.max(0, shots.findIndex((s, k) => t >= s.start && (t < s.end || k === shots.length - 1)));
@@ -200,7 +212,7 @@ export function init(stage, uiEl, timing, hudEl) {
     const END = shots[shots.length - 1].end; if (t > END - 0.4) fx.fade = seg(t, END - 0.4, END);
     post.render(S.scene, cam, fx, t);
     const extra = sh.ui?.(lt, d, S, A, G) || {};
-    const spec = extra.end ? extra : { ...(t < 2.6 ? { title: TITLE, titleAge: t } : {}), ...extra };
+    const spec = extra.end ? extra : { ...extra };
     drawUI(uiEl, spec, { camera: cam, brand: BRAND });
     if (hudEl) { if (extra.end) hudEl.innerHTML = ''; else hud(hudEl, t, sh, lt, words); }
   }

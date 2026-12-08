@@ -225,7 +225,8 @@ export function build(stage) {
   const P = { win: add(claudeWin()), sections: add(sections(), { op: 0.25 }), compare: add(compare()), feed: add(feed()), videos: add(videos()), noClients: add(noClients()), funnel: add(funnel()), price: add(priceTag()), valueEq: add(valueEq()),
     tags: BOOKS.map(b => { const t = tag(b[2], SECTIONS[b[3]][1]); scene.add(t); return t; }) };
   const books = BOOKS.map((_, i) => { const g = book(i); scene.add(g); withShadow(g, g.userData.w, 1.5, { op: 0.4, dz: -0.3 }); return g; });
+  const tunnel = Array.from({ length: 21 }, (_, k) => { const g = book(k % 7); scene.add(g); return g; });   // hook fly-through clones
   const shelves = SECTIONS.map(s => { const g = shelf(s[1], s === SECTIONS[3] ? 2.2 : 3.2); scene.add(g); return g; });
   const lock = K.padlock(0.13, 0x8b5cf6); lock.visible = false; scene.add(lock);
-  const dust = new THREE.Object3D(); return { scene, dust, P, books, shelves, lock };
+  const dust = new THREE.Object3D(); return { scene, dust, P, books, shelves, lock, tunnel };
 }
