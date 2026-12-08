@@ -1,4 +1,4 @@
-// «7 كتوب فـ Claude» — dark data void + real 3D books (cover photos), a Claude-style skills window, colored shelves,
+// «7 كتب فـ Claude» — dark data void + real 3D books (cover photos), a Claude-style skills window, colored shelves,
 // 4 problem boxes with a 3D padlock, and small canvas panels per idea. Panels: userData.draw(o) (memoised).
 import * as K from '../../engine/kit3d.js';
 import { panel, IM, CY } from '../humanize/world.js';

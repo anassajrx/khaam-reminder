@@ -1,4 +1,4 @@
-// «7 كتوب فـ Claude» — renderAt(t) depends only on t. Beats pinned to words: A(word, fallbackFraction); segment turns: G(j).
+// «7 كتب فـ Claude» — renderAt(t) depends only on t. Beats pinned to words: A(word, fallbackFraction); segment turns: G(j).
 import * as K from '../../engine/kit3d.js';
 import * as R from '../../engine/real.js';
 import { drawUI } from '../../engine/ui.js';
@@ -7,7 +7,7 @@ import * as TL from '../../engine/timeline.js';
 import { build, BRAND, CY } from './world.js';
 import { SEGS, SECTIONS, BOOKS, speed, textOf } from './data.js';
 const { THREE } = K; const { seg, easeOut, lerp, clamp } = TL;
-const TITLE = '7 كتوب فـ [Claude]';
+const TITLE = '7 كتب فـ [Claude]';
 const LIGHT = { bloom: 0.06, threshold: 2.5, radius: 0.3, vig: 0.1, grain: 0.025, ca: 0.3, sat: 1.06, con: 1.0, lift: [0, 0, 0], gain: [1.12, 1.11, 1.09] };
 const smooth = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -111,7 +111,7 @@ const CFG = {
       if (lt < y) { put(S.P.win, 0, CY, 0, 1, 0); S.P.win.userData.draw({ mode: 'offer', k: q(seg(lt + 1.68, 0.2, 1.68 + 1.6)) }); }
       else S.books.forEach((m, i) => { const a = y + i * 0.06, e = easeOut(seg(lt, a, a + 0.4)); put(m, (i - 3) * 0.5, CY + 2 * (1 - e), 0.2 * Math.cos(i), lt > a ? 0.48 : 0, 0.25 * Math.sin(lt + i)); }); },
     sfxFn: (d, A) => [[0.3, 'ding'], [A('يعني', 0.35), 'whoosh'], [A('المشكل', 0.85), 'slam']],
-    ui: (lt, d, S, A) => ({ chip: chip(lt, A('المشكل', 0.85), 'green', 'الكتوب', 'ماشي هي المشكل') }) },
+    ui: (lt, d, S, A) => ({ chip: chip(lt, A('المشكل', 0.85), 'green', 'الكتب', 'ماشي هي المشكل') }) },
   payoff: { look: 'night', cam: { fov: 42, from: [[0, CY + 1.2, 9.6], [0, CY, 0]], to: [[0.4, CY + 0.5, 8.4], [0, CY, 0]] },
     update(S, lt, d, A, G) { put(S.P.win, 0, CY, 0, 0.8 * pop(lt, 0, 0.4), 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: Math.floor(lt * 3) % 7 });
       const f = easeOut(seg(lt, 0, 0.9)); orbit(S, lt, 2.1 + 1.5 * (1 - f), 0.6, CY); },
