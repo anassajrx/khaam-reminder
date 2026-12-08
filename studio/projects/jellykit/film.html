@@ -4,11 +4,11 @@ html,body{margin:0;background:#000}
 #stage{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:Readex,sans-serif;background:#050506;direction:ltr}
 #bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 45% at 50% 45%,#17171a 0%,#0b0b0d 55%,#030304 100%)}
 #world,#fx,#cap,#vig{position:absolute;inset:0}
-#world{overflow:hidden}
+#world{overflow:hidden;z-index:0}
 #world img.scr{position:absolute;left:0;top:0;transform-origin:0 0;display:none;will-change:transform}
 #vig{pointer-events:none;background:
  radial-gradient(ellipse 85% 70% at 50% 46%,transparent 52%,rgba(0,0,0,.55) 80%,rgba(0,0,0,.9) 100%),
- linear-gradient(180deg,rgba(0,0,0,.55) 0%,transparent 14%,transparent 54%,rgba(0,0,0,.72) 66%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.4) 100%)}
+ linear-gradient(180deg,rgba(0,0,0,.55) 0%,transparent 14%,transparent 66%,rgba(0,0,0,.75) 77%,rgba(0,0,0,.75) 88%,rgba(0,0,0,.6) 100%)}
 #dim{position:absolute;inset:0;background:#000;opacity:0}
 .box{position:absolute;border:7px solid #FFD60A;border-radius:18px;box-shadow:0 0 22px rgba(255,214,10,.55),inset 0 0 14px rgba(255,214,10,.25);transform-origin:50% 50%}
 /* tweet card: laid out in 390-wide "page" px, scaled by the camera like a screenshot */
@@ -28,7 +28,7 @@ html,body{margin:0;background:#000}
 #tw .row{display:flex;justify-content:space-between;align-items:center;color:#71767b;font-size:12.5px;margin-top:14px;padding:0 2px}
 #tw .row span{display:inline-flex;align-items:center;gap:4px}
 #tw .row svg{width:17px;height:17px;fill:none;stroke:#71767b;stroke-width:1.8}
-.cw{position:absolute;left:60px;right:60px;top:1230px;text-align:center;direction:rtl;font-weight:700;font-size:96px;line-height:1.18;color:#fff;
+.cw{position:absolute;left:60px;right:60px;top:1500px;text-align:center;direction:rtl;font-weight:700;font-size:96px;line-height:1.18;color:#fff;
  text-shadow:0 4px 0 rgba(0,0,0,.55),0 10px 34px rgba(0,0,0,.95),0 0 3px #000}
 .cw span{display:inline-block;margin:0 12px;unicode-bidi:isolate;transform-origin:50% 70%}
 .cw span.k{color:#FFD60A}
