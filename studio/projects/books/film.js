@@ -31,26 +31,20 @@ function onShelf(S, sec, ids, at, lt) {
 function orbit(S, lt, r = 1.45, sp = 0.35, y0 = CY) { S.books.forEach((m, i) => { const a = i / 7 * Math.PI * 2 + lt * sp; put(m, Math.sin(a) * r, y0 + Math.cos(a) * r * 1.3, 0.5 + 0.15 * Math.sin(a), 0.42, 0.25 * Math.sin(a + lt), 0, 0.12 * Math.sin(a * 2)); }); }
 
 const CFG = {
-  hook: { look: 'night', cam: { fov: 44, from: [[0.25, CY + 0.1, 9.4], [0, CY + 0.1, 0]], to: [[-0.2, CY + 0.15, 8.3], [0, CY + 0.15, 0]] },
-    // frame 1 = peak action: a tunnel of covers flies at the camera → the 7 books snap into a spinning carousel around Claude
-    // → each is sucked into the window (1/7 → 7/7) → punch-in on 7/7
+  hook: { look: 'night', cam: { fov: 42, from: [[0.15, CY + 0.15, 8.6], [0, CY + 0.15, 0]], to: [[-0.1, CY + 0.2, 7.9], [0, CY + 0.2, 0]] },
+    // clean hook: one focal point. Covers land crisply on a deck (1/7 → 7/7), then the deck glides into the Claude window
     update(S, lt) {
-      S.tunnel.forEach((m, k) => { const s = -0.5 + k * 0.033, p = (lt - s) / 0.6; if (p < 0 || p > 1) return;
-        const ang = k * 2.4 + lt * 3, r = 1.5 + 0.45 * (k % 3), z = lerp(-16, 10.5, p * p);
-        put(m, Math.cos(ang) * r, CY + 0.1 + Math.sin(ang) * r * 1.25, z, 0.75, lt * 5 + k, k * 0.7, k); });
-      const W = S.P.win, wp = pop(lt, 0.55, 0.45), punch = lt > 3.2 ? 0.12 * back(seg(lt, 3.2, 3.6)) : 0;
-      let pulse = 0; let n = 0;
-      S.books.forEach((m, i) => { const ta = 1.7 + i * 0.24, f = smooth(seg(lt, ta - 0.3, ta));
-        if (lt >= ta) { n++; pulse = Math.max(pulse, Math.exp(-(lt - ta) * 9)); m.visible = false; return; }
-        const spin = 7 * (1 - Math.exp(-Math.max(0, lt - 0.6) * 2.6)), a = i / 7 * Math.PI * 2 + spin;
-        const rx = Math.sin(a) * 2.0, rz = Math.cos(a) * 1.6, ry = CY - 0.35 + Math.cos(a) * 0.35;
-        const app = lt > 0.6 + i * 0.03 ? Math.max(0.001, back(seg(lt, 0.6 + i * 0.03, 0.95 + i * 0.03))) : 0;
-        put(m, lerp(rx, 0, f), lerp(ry, CY + 0.2, f), lerp(rz, 0.4, f), 0.55 * app * (1 - 0.85 * f), lerp(a, Math.PI * 4, f)); });
-      put(W, 0, CY + 0.2, 0, (0.72 + 0.05 * pulse + punch) * wp, 0.15 * Math.sin(lt * 0.8) * (1 - seg(lt, 3, 3.6)));
+      const land = i => -0.15 + i * 0.27, W = S.P.win, we = lt > 1.85 ? back(seg(lt, 1.85, 2.35)) : 0;
+      let n = 0;
+      S.books.forEach((m, i) => { const t0 = land(i) - 0.22; if (lt < t0) return;
+        const e = easeOut(seg(lt, t0, land(i))), c0 = 2.05 + (6 - i) * 0.07, f = smooth(seg(lt, c0, c0 + 0.38));
+        if (f >= 1) { n++; return; }
+        const dx = 0.07 * Math.sin(i * 2.3), dy = 0.06 * Math.cos(i * 1.7), z = i * 0.32, rz = 0.06 * Math.sin(i * 1.9 + 1);
+        put(m, lerp(dx, 0, f), lerp(CY + 0.05 + dy, CY + 0.25, f), lerp(z + 1.4 * (1 - e), 0.3, f), 1.15 * (1 + 0.12 * (1 - e)) * (1 - 0.9 * f), 0, 0, rz + 0.25 * (1 - e)); });
+      put(W, 0, CY + 0.25 - 0.5 * (1 - Math.min(1, we)), -0.6, Math.max(0.001, 0.82 * we), 0);
       W.userData.draw({ mode: 'skills', n, hl: n ? n - 1 : -1 }); },
-    fx: (lt) => { const sl = t0 => Math.max(0, Math.exp(-(lt - t0) * 7)) * (lt >= t0 ? 1 : 0);
-      return { zoom: 0.3 * sl(0) + 0.18 * sl(0.45) + 0.12 * sl(3.2), flash: 0, blur: lt < 0.6 ? [0, 60 * (1 - lt / 0.6)] : [0, 0] }; },
-    sfxFn: () => [[0.0, 'slam'], [0.02, 'whoosh'], [0.28, 'whoosh'], [0.45, 'slam'], [0.6, 'beam'], ...Array.from({ length: 7 }, (_, i) => [1.7 + i * 0.24, 'pop']), [3.2, 'slam'], [3.25, 'ding']] },
+    fx: (lt) => { let z = 0; for (let i = 1; i < 7; i++) { const t0 = -0.15 + i * 0.27; if (lt >= t0) z += 0.025 * Math.exp(-(lt - t0) * 10); } return { zoom: z }; },
+    sfxFn: () => [...Array.from({ length: 6 }, (_, i) => [-0.15 + (i + 1) * 0.27, 'pop']), [1.85, 'whoosh'], ...Array.from({ length: 7 }, (_, i) => [2.43 + (6 - i) * 0.07, 'click']), [2.95, 'ding']] },
   twist: { look: 'night', cam: { fov: 42, from: [[0.2, CY + 0.2, 7.8], [0, CY + 0.2, 0]], to: [[0, CY + 0.25, 6.8], [0, CY + 0.25, 0]] },
     update(S, lt) { put(S.P.win, 0, CY + 0.2, 0, 1, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: 6 }); },
     fx: (lt) => ({ zoom: 0.14 * Math.exp(-lt * 5), glitch: lt < 0.25 ? 0.5 : 0 }),
@@ -158,9 +152,9 @@ function hud(el, t, sh, lt, words) {
     h += `<div class="sec" style="opacity:${clamp(a / 0.2)};transform:translateX(${(-60 * (1 - easeOut(clamp(a / 0.4)))).toFixed(1)}px)"><small style="background:${col}">0${sec + 1} / 04</small>
       <h2>${nm}</h2><p>${['علاش يشريو منك نتا؟', 'شكون كيشوفك؟', 'شكون مهتم بيك؟', 'علاش ما كيبيعش؟'][sec]}</p>
       <span class="dots">${[0, 1, 2, 3].map(j => `<i style="background:${j <= sec ? SECTIONS[j][1] : 'rgba(0,0,0,.12)'}"></i>`).join('')}</span></div>`; }
-  if (sh.id === 'hook') { const sl = (t0, txt, cls) => { const a = lt - t0; if (a < 0) return ''; const s = 1.9 - 0.9 * back(a / 0.25);
-      return `<div class="kin ${cls}" style="opacity:${(t0 === 0 ? 1 : clamp(a / 0.06)) * (1 - seg(lt, 4.3, 4.8))};transform:translateX(-50%) scale(${s.toFixed(3)}) rotate(${(-4 * (1 - clamp(a / 0.28))).toFixed(2)}deg)">${txt}</div>`; };
-    h += sl(0, '7 كتب', 'k1') + sl(0.45, 'فـ <em>Claude</em>', 'k2'); }
+  if (sh.id === 'hook') { const n = [0, 1, 2, 3, 4, 5, 6].filter(i => lt >= -0.15 + i * 0.27).length, fade = 1 - seg(lt, 1.8, 2.1);
+    h += `<div class="head" style="opacity:${1 - seg(lt, 4.4, 4.8)}">7 كتب فـ <em>Claude</em></div>`;
+    if (fade > 0) h += `<div class="cnt7" style="opacity:${fade}"><b>${n}</b> / 7</div>`; }
   // caption chunk: ≤3 words, broken after punctuation
   const ws = words.filter(w => w.start >= sh.start - 0.05 && w.start < sh.end - 0.05);
   const chunks = []; let c = [];
