@@ -31,14 +31,17 @@ function onShelf(S, sec, ids, at, lt) {
 function orbit(S, lt, r = 1.45, sp = 0.35, y0 = CY) { S.books.forEach((m, i) => { const a = i / 7 * Math.PI * 2 + lt * sp; put(m, Math.sin(a) * r, y0 + Math.cos(a) * r * 1.3, 0.5 + 0.15 * Math.sin(a), 0.42, 0.25 * Math.sin(a + lt), 0, 0.12 * Math.sin(a * 2)); }); }
 
 const CFG = {
-  hook: { look: 'night', cam: CAM(9.6, 8.6, 0.3, CY - 0.2),
-    update(S, lt) { const W = S.P.win; put(W, 0, CY + 0.85, 0, 0.78 * pop(lt, 0, 0.35), 0.12 * Math.sin(lt * 0.7));
-      let n = 0; S.books.forEach((m, i) => { const ta = 0.3 + i * 0.42, t0 = ta - 0.5, f = smooth(seg(lt, t0, ta));
-        const x0 = (i - 3) * 0.62, y0 = CY - 1.25 + 0.12 * Math.sin(lt * 3 + i), z0 = 1.6 + 0.3 * (i % 2);
+  hook: { look: 'night', cam: CAM(9.6, 8.8, 0.3, CY - 0.2),
+    // 0–0.5s: the 7 books BURST out of the centre into a fan (slam + flash + punch-in) → then each flies into the Claude window (1/7 → 7/7)
+    update(S, lt) { const W = S.P.win; put(W, 0, CY + 0.85, 0, 0.78 * pop(lt, 0.45, 0.4), 0.1 * Math.sin(lt * 0.7));
+      let n = 0; S.books.forEach((m, i) => { const ta = 1.05 + i * 0.33, t0 = ta - 0.45, b = back(seg(lt, 0.02 * i, 0.5 + 0.02 * i)), f = smooth(seg(lt, t0, ta));
         if (lt >= ta) { m.visible = false; n++; return; }
-        put(m, lerp(x0, 0, f), lerp(y0, CY + 0.85, f), lerp(z0, 0.1, f), 0.52 * (1 - 0.85 * f) * pop(lt, -0.4, 0.3), lerp(0.4 * Math.sin(lt * 2 + i), Math.PI * 2, f), -0.15 * f); });
+        const fx = (i - 3) * 0.42, fy = CY - 0.55 - 0.05 * (i - 3) * (i - 3) + 0.04 * Math.sin(lt * 3 + i), fz = 1.2;
+        const bx = lerp(0, fx, b), by = lerp(CY - 0.2, fy, b), bz = lerp(-1.2, fz, b), spin = (1 - b) * Math.PI * 2;
+        put(m, lerp(bx, 0, f), lerp(by, CY + 0.85, f), lerp(bz, 0.1, f), Math.max(0.001, 0.6 * Math.min(1, b * 1.1) * (1 - 0.88 * f)), spin + f * Math.PI * 2, 0, lerp(-(i - 3) * 0.1, 0, f)); });
       W.userData.draw({ mode: 'skills', n, hl: n ? n - 1 : -1 }); },
-    sfxFn: () => [[0.02, 'whoosh'], ...Array.from({ length: 7 }, (_, i) => [0.3 + i * 0.42, 'pop']), [3.25, 'ding']] },
+    fx: (lt) => ({ zoom: 0.32 * Math.exp(-lt * 5), flash: lt < 0.12 ? 0.45 * (1 - lt / 0.12) : 0, blur: lt < 0.25 ? [0, 120 * (1 - lt / 0.25)] : [0, 0] }),
+    sfxFn: () => [[0.0, 'slam'], [0.03, 'whoosh'], [0.45, 'pop'], ...Array.from({ length: 7 }, (_, i) => [1.05 + i * 0.33, 'pop']), [3.15, 'ding']] },
   twist: { look: 'night', cam: { fov: 42, from: [[0.2, CY + 0.2, 7.8], [0, CY + 0.2, 0]], to: [[0, CY + 0.25, 6.8], [0, CY + 0.25, 0]] },
     update(S, lt) { put(S.P.win, 0, CY + 0.2, 0, 1, 0); S.P.win.userData.draw({ mode: 'skills', n: 7, hl: 6 }); },
     fx: (lt) => ({ zoom: 0.14 * Math.exp(-lt * 5), glitch: lt < 0.25 ? 0.5 : 0 }),
@@ -50,11 +53,11 @@ const CFG = {
   skills: { look: 'night', cam: CAM(7.9, 7.3, -0.3),
     update(S, lt, d, A, G) { const g1 = G(1);
       if (lt < g1) { put(S.P.win, 0, CY, 0, 1, -0.1 + 0.15 * seg(lt, 0, g1)); S.P.win.userData.draw({ mode: 'framework', k: q(seg(lt, 0.2, g1 - 0.4)) }); }
-      else { S.P.win.visible = false; S.books.forEach((m, i) => { const a = g1 + 0.1 + i * 0.14, e = easeOut(seg(lt, a, a + 0.35));
-        // neat pile: books flat along a stack axis tilted toward the camera (no overlap), dropping in one by one
-        const th = 0.62, u = -0.7 + i * 0.235 + 1.6 * (1 - e), wob = lt > a ? 0.02 * Math.sin(lt * 1.5 + i) : 0;
-        put(m, 0.04 * Math.sin(i * 2.1), CY + 0.25 + u * Math.cos(th), u * Math.sin(th), lt > a ? 0.95 : 0, 0, -Math.PI / 2 + th, 0.22 * Math.sin(i * 1.7) + wob); }); } },
-    sfxFn: (d, A, sh) => [[0.2, 'pop'], ...[0, 1, 2, 3, 4].map(i => [0.2 + i * (sh.G(1) - 0.6) / 5, 'click']), ...Array.from({ length: 7 }, (_, i) => [sh.G(1) + 0.1 + i * 0.14 + 0.3, 'click'])],
+      else { S.P.win.visible = false; S.books.forEach((m, i) => { const a = g1 + 0.05 + i * 0.2, e = smooth(seg(lt, a, a + 0.5));
+        // neat pile: books flat along a stack axis tilted toward the camera, each glides down and lands exactly on the one below
+        const th = 0.62, u = -0.7 + i * 0.232 + 0.9 * (1 - e);
+        put(m, 0, CY + 0.25 + u * Math.cos(th), u * Math.sin(th), lt > a ? 0.95 : 0, 0, -Math.PI / 2 + th, (i % 2 ? 1 : -1) * 0.05); }); } },
+    sfxFn: (d, A, sh) => [[0.2, 'pop'], ...[0, 1, 2, 3, 4].map(i => [0.2 + i * (sh.G(1) - 0.6) / 5, 'click']), ...Array.from({ length: 7 }, (_, i) => [sh.G(1) + 0.05 + i * 0.2 + 0.48, 'click'])],
     ui: (lt, d, S, A, G) => ({ chip: chip(lt, G(1) + 1.2, 'red', 'ما بقاش خاصك تقرا', '7 × 300 صفحة') }) },
   four: { look: 'night', cam: CAM(10, 9.0, 0.3),
     update(S, lt, d, A, G) { const g1 = G(1), g2 = G(2), b0 = A('ربعة', 0.4);

@@ -1,7 +1,7 @@
 // Spoken text per shot with segment times in the ORIGINAL voice (hand-aligned from Whisper chunks). Rendered voice is ×1.25.
 export const SPEED = 1.25;
 export const speed = t => t / SPEED;
-export const VOICE_END = speed(93.96);
+export const VOICE_END = speed(91.5);  // voice cut after the first CTA (the take repeats it)
 export const SEGS = {
   hook: [[0, 5.9, 'عطيت لـ Claude 7 ديال الكتب فالـ marketing، وقلت ليه: قراهم وتولّي نتا الخبير.']],
   twist: [[6.2, 8.9, 'واللي وقع من بعد… ما كانش متوقع.']],
@@ -19,7 +19,7 @@ export const SEGS = {
   proof: [[76.7, 78.6, 'وعطيت لـ Claude الـ offer ديالي…']],
   back: [[78.8, 82.4, 'وهادشي نرجع ليه… يعني الكتب عمرها ما كانت هي المشكل.']],
   payoff: [[82.4, 85.2, 'المشكل كان هو شكون يطبق ليك داك الشي اللي فيها.'], [85.5, 87.4, 'ودابا عندك شكون يطبق معاك.']],
-  cta: [[87.7, 88.6, 'بغيتي الـ 7 skills؟'], [88.8, 91.8, 'كتب BOOK فالكومنتير ونصيفطهوم ليك.']],
+  cta: [[87.9, 89.0, 'بغيتي الـ 7 skills؟'], [89.25, 91.45, 'كتب BOOK فالكومنتير ونصيفطهوم ليك.']],
 };
 export const textOf = id => SEGS[id].map(s => s[2]).join(' ');
 // 7 books: [image key or null (drawn), title, author, section 0..3]
