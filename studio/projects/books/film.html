@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../engine/overlay.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+.endcard { background: radial-gradient(ellipse at 50% 38%, rgba(60, 30, 20, .92), rgba(8, 6, 12, .97)); }
+.endcard .badge { background: transparent; box-shadow: 0 0 0 14px rgba(217,119,87,.2), 0 0 60px rgba(217,119,87,.4); }
+.endcard .badge svg { width: 190px; height: 190px; }
+.endcard .comment .av { background: linear-gradient(135deg, #d97757, #1d2b4f); }
+.chip { top: 1330px; }
+.title { top: 150px; }
+#hud { position: absolute; inset: 0; pointer-events: none; font-family: Readex, sans-serif; }
+.sec { position: absolute; top: 150px; left: 50%; display: flex; align-items: center; gap: 18px; direction: ltr; white-space: nowrap;
+  background: rgba(12,14,22,.9); border: 2px solid rgba(255,255,255,.12); border-radius: 60px; padding: 12px 30px 12px 12px; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+.sec .num { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 40px; font-weight: 700; }
+.sec .nm { color: #fff; font-size: 56px; font-weight: 700; }
+.sec .dots { display: flex; gap: 8px; margin-left: 10px; } .sec .dots i { width: 18px; height: 18px; border-radius: 50%; }
+.wcap { position: absolute; top: 1500px; left: 50%; white-space: nowrap; direction: rtl; background: #fff; color: #111; font-size: 66px; font-weight: 700;
+  padding: 10px 36px 22px; border-radius: 30px; box-shadow: 0 12px 34px rgba(0,0,0,.45); transform-origin: 50% 50%; }
+.wcap span { display: inline-block; unicode-bidi: isolate; text-shadow: 0 0 1px rgba(0,0,0,.25); }
+.wcap span[style*="color"] { -webkit-text-stroke: 1.5px rgba(0,0,0,.25); }
+.wcap span.now { transform: scale(1.08); }
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas><div id="hud"></div><div id="ui"></div></div>
+<script type="module">
+import * as K from '../../engine/kit3d.js';
+import { loadImages } from './world.js';
+
+await K.loadFonts('/fonts/');
+await loadImages({ c1: 'img/c1.jpg', c2: 'img/c2.jpg', c3: 'img/c3.jpg', c4: 'img/c4.jpg', c6: 'img/c6.jpg', c7: 'img/c7.jpg' });
+const { init } = await import('./film.js');
+let timing = null;
+try { const r = await fetch('timing.json'); if (r.ok) timing = await r.json(); } catch {}
+const st = K.makeStage(document.getElementById('c'), 1080, 1920);
+const film = init(st, document.getElementById('ui'), timing, document.getElementById('hud'));
+window.DURATION = film.duration;
+window.SHOTS = film.shots;
+window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>
