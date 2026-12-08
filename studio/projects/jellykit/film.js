@@ -131,25 +131,41 @@ export const film = {
   },
   renderAt(t) {
     const o = t * K, s = shotAt(o), dt = o - s.t;
-    let [cx, cy, z] = interp(s.cam, o, s.linear);
-    const ent = s.t > 0 ? 1 - ease(dt / 0.3) : (1 - ease(dt / 0.5));
-    z *= 1 + 0.1 * ent;
-    if (s.src !== 'tweet' && z >= 1) { const m = 540 / (S0 * z); cx = clamp(cx, m, 390 - m); }
-    const Sc = S0 * z, X = 540 - cx * Sc, Y = FOCUS_Y - cy * Sc;
-    let blur = 9 * ent; if (s.blur) blur += interp(s.blur, o)[0];
-    const file = seqFile(s, o);
     for (const n in imgs) imgs[n].style.display = 'none';
     tw.style.display = 'none';
-    const tf = `translate(${f(X)}px,${f(Y)}px) scale(${(Sc / (s.src === 'tweet' ? 1 : 4)).toFixed(4)})`;
-    const el = s.src === 'tweet' ? tw : imgs[file];
-    el.style.display = 'block'; el.style.transform = tf; el.style.filter = blur > .2 ? `blur(${f(blur)}px)` : 'none';
-    el.style.opacity = s.t === 0 ? f(clamp(dt / 0.35)) : 1;
+    const XF = 0.4; // crossfade length (orig s)
+    const place = (sh, oo, op, zi) => {
+      const idx = SHOTS.indexOf(sh), tEnd = idx + 1 < SHOTS.length ? SHOTS[idx + 1].t : 99;
+      // smoothed camera: gaussian average of the keyframed path, so moves start early and land softly
+      let cx = 0, cy = 0, z = 0, wsum = 0;
+      for (let k = -6; k <= 6; k++) {
+        const ts = clamp(oo + k * 0.09, sh.t, tEnd), w = Math.exp(-k * k / 18);
+        const [a1, b1, c1] = interp(sh.cam, ts, sh.linear); cx += a1 * w; cy += b1 * w; z += c1 * w; wsum += w;
+      }
+      cx /= wsum; cy /= wsum; z /= wsum;
+      if (sh.src !== 'tweet' && z > 1) z = 1 + (z - 1) * 0.8;
+      const d = oo - sh.t, ent = 1 - ease(d / (sh.t > 0 ? 0.6 : 0.8));
+      z *= 1 + 0.03 * ent;
+      if (sh.src !== 'tweet' && z >= 1) { const m = 540 / (S0 * z); cx = clamp(cx, m, 390 - m); }
+      const Sc = S0 * z, X = 540 - cx * Sc, Y = FOCUS_Y - cy * Sc;
+      let blur = sh.t === 0 ? 4 * ent : 0; if (sh.blur) blur += interp(sh.blur, oo)[0];
+      const file = seqFile(sh, oo);
+      const el = sh.src === 'tweet' ? tw : imgs[file];
+      el.style.display = 'block'; el.style.zIndex = zi;
+      el.style.transform = `translate(${f(X)}px,${f(Y)}px) scale(${(Sc / (sh.src === 'tweet' ? 1 : 4)).toFixed(4)})`;
+      el.style.filter = blur > .2 ? `blur(${f(blur)}px)` : 'none';
+      el.style.opacity = f(op);
+      return { X, Y, Sc, file };
+    };
+    const { X, Y, Sc, file } = place(s, o, s.t === 0 ? clamp(dt / 0.5) : 1, 1);
+    const si = SHOTS.indexOf(s);
+    if (si > 0 && dt < XF) place(SHOTS[si - 1], o, 1 - ease(dt / XF), 2);
     // boxes
     let h = '';
     for (const [b0, key, b1] of (s.boxes || [])) {
       if (o < b0 || (b1 && o >= b1)) continue;
       const r = rectOf(s, key, file); if (!r) continue;
-      const p = (o - b0) / 0.26, sc = 1.35 - 0.35 * back(p), pad = 7;
+      const p = (o - b0) / 0.26, sc = 1.15 - 0.15 * back(p), pad = 7;
       const x = X + r.x * Sc - pad, y = Y + r.y * Sc - pad, w = r.w * Sc + 2 * pad, hh = r.h * Sc + 2 * pad;
       const op = clamp(p * 2.5) * (b1 ? clamp((b1 - o) / 0.12) : 1);
       h += `<div class="box" style="left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(hh)}px;opacity:${f(op)};transform:scale(${f(sc)})"></div>`;
