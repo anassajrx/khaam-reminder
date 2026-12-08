@@ -59,6 +59,10 @@ const pop = (t, t0, d = 0.38) => { const k = seg(t, t0, t0 + d); return { o: cla
 const box = (x, y, w, h, inner, st = '') => `<div class="card" style="left:${f(x - w / 2)}px;top:${f(y - h / 2)}px;width:${w}px;height:${h}px;${st}">${inner}</div>`;
 const T = (x, y, txt, st = '') => `<div class="abs" style="left:${f(x)}px;top:${f(y)}px;transform:translate(-50%,-50%);white-space:nowrap;${st}">${txt}</div>`;
 const tag = (txt, bg, fg, fs = 30) => `<span style="display:inline-block;background:${bg};color:${fg};font-size:${fs}px;font-weight:700;padding:6px 20px 10px;border-radius:30px;margin:7px;white-space:nowrap">${txt}</span>`;
+// photo card: rounded image with a slow Ken Burns push
+const photo = (src, x, y, w, h, { o = 1, s = 1, rot = 0, z = 1, fx = 50, fy = 50, r = 34, st = '' } = {}) => o <= 0 ? '' :
+  `<div style="position:absolute;left:${f(x - w / 2)}px;top:${f(y - h / 2)}px;width:${w}px;height:${h}px;border-radius:${r}px;overflow:hidden;opacity:${f(o)};transform:rotate(${f(rot)}deg) scale(${f(s)});box-shadow:0 34px 80px rgba(15,40,30,.25),0 0 0 4px #fff;${st}">
+   <img src="img/${src}.jpg" style="width:100%;height:100%;object-fit:cover;object-position:${fx}% ${fy}%;transform:scale(${f(z)});transform-origin:${fx}% ${fy}%"></div>`;
 const label = (txt, o = 1) => `<div class="lab" style="opacity:${f(o)}">${txt}</div>`;
 
 // ---------- scenes (absolute times on voice-final.mp3) ----------
@@ -69,14 +73,16 @@ const fadeIO = (t, a, b, i = 0.25, o = 0.25) => Math.min(seg(t, a, a + i), 1 - s
 // 1 · HOOK — roles, then the official announcement
 scene(0, 6.45, t => {
   let h = '';
-  const roles = [[0.0, 'طبيب', I.steth], [1.0, 'طالب فالطب', I.cap], [1.86, 'خدّام فالصحة', I.hosp]];
+  const roles = [[0.0, 'طبيب', I.steth, 'p-doctor', 3], [1.0, 'طالب فالطب', I.cap, 'p-student', -3], [1.86, 'خدّام فالصحة', I.hosp, 'p-worker', 2]];
   const out = smooth(seg(t, 2.45, 2.85));
-  roles.forEach(([t0, txt, icon], i) => {
-    const p = t0 === 0 ? { o: 1, s: 0.86 + 0.14 * back(seg(t, 0, 0.35)) } : pop(t, t0 - 0.05);
-    if (!p.o) return;
-    const act = (i === 2 || t < roles[i + 1][0] - 0.05), y = 640 + i * 260 - out * 120;
-    h += `<div class="pill rtl" style="left:540px;top:${f(y)}px;transform:translate(-50%,-50%) scale(${f(p.s * (act ? 1.06 : 0.94))});opacity:${f(p.o * (1 - out) * (act ? 1 : 0.55))};
-      display:flex;align-items:center;gap:26px;background:${act ? G : '#fff'};color:${act ? '#fff' : INK};font-size:100px;padding:24px 70px 40px;box-shadow:0 24px 60px rgba(14,122,95,${act ? 0.35 : 0.1})">${ic(icon, 96, act ? '#fff' : G, 2)}${txt}</div>`; });
+  roles.forEach(([t0, txt, icon, img, rot], i) => {
+    const k = t0 === 0 ? 1 : easeOut(seg(t, t0 - 0.08, t0 + 0.3)); if (t < t0 - 0.08) return;
+    const nx = roles[i + 1], behind = nx ? smooth(seg(t, nx[0] - 0.08, nx[0] + 0.3)) + (roles[i + 2] ? smooth(seg(t, roles[i + 2][0] - 0.08, roles[i + 2][0] + 0.3)) : 0) : 0;
+    const x = 540 + (1 - k) * 700 - behind * 40 * (i % 2 ? -1 : 1), y = 820 - behind * 50 - out * 80, s = (1 - behind * 0.07) * (t0 === 0 ? 0.94 + 0.06 * back(seg(t, 0, 0.4)) : 1);
+    const o = (1 - out) * (1 - 0.25 * behind), z = 1.04 + 0.08 * seg(t, t0, t0 + 3);
+    h += photo(img, x, y, 760, 950, { o, s, rot: rot * (1 - k * 0.5) + behind * rot, z, fy: 30 });
+    if (behind < 0.5) h += `<div class="pill rtl" style="left:${f(x)}px;top:${f(y + 470)}px;transform:translate(-50%,-50%) scale(${f(0.7 + 0.3 * back(seg(t, t0 + 0.05, t0 + 0.4)))});opacity:${f(o * (1 - behind * 2))};
+      display:flex;align-items:center;gap:22px;background:${G};color:#fff;font-size:88px;padding:18px 60px 34px;box-shadow:0 24px 60px rgba(14,122,95,.4)">${ic(icon, 84, '#fff', 2)}${txt}</div>`; });
   // announcement card
   const k = seg(t, 2.6, 3.0);
   if (k > 0) {
@@ -123,12 +129,15 @@ scene(12.0, 16.15, t => {
     [13.1, tile('#e4f3ee', ic(I.file, 96, G, 1.6)), 'Dossier patient', 'كيفهم الملف', 'FHIR'],
     [14.46, tile('#e4f3ee', ic(I.code, 96, G, 1.8)), 'Scores cliniques', 'كيحسب بالكود', 'qSOFA = 2'],
   ];
+  const sw = smooth(seg(t, 13.0, 13.35));
+  h += photo('p-xray', 540, 540, 940, 560, { o: smooth(seg(t, 12.0, 12.3)) * (1 - sw), s: 0.96 + 0.04 * easeOut(seg(t, 12, 12.4)), z: 1.05 + 0.08 * seg(t, 12, 13.3), fx: 70 });
+  h += photo('p-records', 540, 540, 940, 560, { o: sw, z: 1.04 + 0.08 * seg(t, 13.1, 16), fx: 60, fy: 40 });
   rows.forEach(([t0, icon, en, ar, chip], i) => {
-    const p = pop(t, t0 - 0.05), y = 520 + i * 330, act = t < (rows[i + 1]?.[0] ?? 99) - 0.05;
+    const p = pop(t, t0 - 0.05), y = 960 + i * 205, act = t < (rows[i + 1]?.[0] ?? 99) - 0.05;
     if (!p.o) return;
     const typed = chip.slice(0, Math.floor(seg(t, t0 + 0.3, t0 + 0.9) * chip.length));
     h += `<div style="position:absolute;left:540px;top:${y}px;transform:translate(-50%,-50%) scale(${f(p.s * (act ? 1.03 : 0.97))});opacity:${f(p.o * (act ? 1 : 0.6))}">
-      ${box(0, 0, 900, 270, `<div class="ltr" style="display:flex;align-items:center;gap:40px;height:100%;padding:0 50px">${icon}
+      ${box(0, 0, 900, 185, `<div class="ltr" style="display:flex;align-items:center;gap:36px;height:100%;padding:0 36px"><div style="transform:scale(.8);margin:-15px">${icon}</div>
       <div><div style="font-size:50px;font-weight:700;white-space:nowrap">${en}</div><div class="rtl" style="font-size:40px;color:${G2};text-align:left">${ar}</div></div>
       ${chip ? `<div class="mono" style="margin-left:auto;background:${INK};color:#9ff0d4;font-size:28px;padding:10px 18px;border-radius:14px;min-width:60px;white-space:nowrap">${esc(typed)}<span style="opacity:${t % 0.8 < 0.4 ? 1 : 0}">▌</span></div>` : ''}</div>`,
       act ? `box-shadow:0 30px 70px rgba(14,122,95,.22),0 0 0 4px ${G}` : '')}</div>`; });
@@ -211,8 +220,9 @@ scene(27.65, 32.8, t => {
   // card B: locked
   h += lockCard(t, lerp(790, 900, grow), lerp(820, 1080, grow), 440, 560, Bk.s * lerp(1, 0.42, grow), Bk.o * lerp(1, 0.0, smooth(seg(t, 29.0, 29.3))));
   // proof
-  const pk = seg(t, 29.4, 29.8);
-  if (pk > 0) brow('server', { y: 1230, w: 900, h: 440, o: pk, z: 1.25 + 0.2 * seg(t, 29.4, 32.8), s: 0.94 + 0.06 * easeOut(pk) });
+  const pk = seg(t, 30.9, 31.3);
+  h += photo('p-server', 540, 1230, 900, 440, { o: seg(t, 29.2, 29.6) * (1 - pk), z: 1.05 + 0.1 * seg(t, 29.2, 31.3), fx: 65 });
+  if (pk > 0) brow('server', { y: 1230, w: 900, h: 440, o: pk, z: 1.25 + 0.2 * seg(t, 30.9, 32.8), s: 0.94 + 0.06 * easeOut(pk) });
   return h;
 });
 
@@ -237,25 +247,23 @@ scene(38.4, 48.75, t => {
   let h = label('SUR LE TERRAIN');
   // Tanzania
   const A = pop(t, 38.44);
-  let a = `<div class="ltr" style="display:flex;align-items:center;gap:26px;padding:36px 44px 0">${flagTZ}<div><div style="font-size:56px;font-weight:700">Tanzania</div><div style="font-size:32px;color:#6b7a75">Jacaranda Health · PROMPTS</div></div>
-    <div style="margin-left:auto">${ic(I.pin, 70, R, 2)}</div></div>`;
+  let a = `<div class="ltr" style="display:flex;align-items:center;gap:22px;padding:40px 30px 0">${flagTZ}<div><div style="font-size:54px;font-weight:700">Tanzania</div><div style="font-size:28px;color:#6b7a75">Jacaranda Health · PROMPTS</div></div></div>`;
   const m1 = pop(t, 40.6), m2 = pop(t, 42.0), ap = seg(t, 43.4, 43.8);
-  a += `<div class="rtl" style="position:absolute;left:44px;top:190px;opacity:${f(m1.o)};transform:scale(${f(m1.s)});transform-origin:0 0;display:flex;align-items:center;gap:14px">
+  a += `<div class="rtl" style="position:absolute;left:30px;top:210px;opacity:${f(m1.o)};transform:scale(${f(m1.s)});transform-origin:0 0;display:flex;align-items:center;gap:14px">
       <div style="background:#eef2f1;border-radius:26px 26px 26px 6px;padding:14px 28px 20px;font-size:36px">${ic(I.msg, 36, '#4b5a55', 2)} SMS · ماما حاملة</div></div>
-    <div class="rtl" style="position:absolute;right:44px;top:300px;opacity:${f(m2.o)};transform:scale(${f(m2.s)});transform-origin:100% 0;background:${G};color:#fff;border-radius:26px 26px 6px 26px;padding:14px 28px 20px;font-size:36px">نصيحة بلغتها
+    <div class="rtl" style="position:absolute;right:30px;top:340px;opacity:${f(m2.o)};transform:scale(${f(m2.s)});transform-origin:100% 0;background:${G};color:#fff;border-radius:26px 26px 6px 26px;padding:14px 28px 20px;font-size:36px">نصيحة بلغتها
       <span style="display:inline-block;background:#fff;color:${G};font-size:28px;font-weight:700;padding:2px 14px 6px;border-radius:12px;margin-right:10px;opacity:${f(ap)}">${ic(I.check, 26, G, 3.4)} nurse-approved</span></div>`;
-  h += `<div style="position:absolute;left:540px;top:${f(640 - 0 * seg(t, 44.9, 45.3))}px;transform:translate(-50%,-50%) scale(${f(A.s * (1 - 0.04 * seg(t, 44.9, 45.3)))});opacity:${f(A.o * (1 - 0.4 * seg(t, 44.9, 45.3)))}">${box(0, 0, 940, 440, a)}</div>`;
+  h += `<div style="position:absolute;left:540px;top:590px;transform:translate(-50%,-50%) scale(${f(A.s * (1 - 0.04 * seg(t, 44.9, 45.3)))});opacity:${f(A.o * (1 - 0.4 * seg(t, 44.9, 45.3)))}">${box(0, 0, 940, 560, photo('p-tanzania', 165, 280, 330, 560, { r: 0, z: 1.05 + 0.1 * seg(t, 38.44, 38.44+5), fx: 50, st: 'box-shadow:none' }) + `<div style="position:absolute;left:330px;right:0;top:0;bottom:0">${a}</div><div style="position:absolute;left:24px;top:24px;background:#fff;border-radius:50%;width:76px;height:76px;display:flex;align-items:center;justify-content:center">${ic(I.pin, 50, R, 2.2)}</div>`, 'overflow:hidden')}</div>`;
   // India
   const B = pop(t, 44.92);
-  let b = `<div class="ltr" style="display:flex;align-items:center;gap:26px;padding:36px 44px 0">${flagIN}<div><div style="font-size:56px;font-weight:700">India</div><div style="font-size:32px;color:#6b7a75">AIIMS New Delhi · triage</div></div>
-    <div style="margin-left:auto">${ic(I.pin, 70, R, 2)}</div></div>`;
+  let b = `<div class="ltr" style="display:flex;align-items:center;gap:22px;padding:40px 30px 0">${flagIN}<div><div style="font-size:54px;font-weight:700">India</div><div style="font-size:28px;color:#6b7a75">AIIMS New Delhi · triage</div></div></div>`;
   const lanes = [['#dc2626', 'urgent'], ['#f59e0b', 'soon'], ['#16a34a', 'routine']];
-  lanes.forEach(([c, n], i) => { b += `<div class="ltr" style="position:absolute;left:560px;top:${185 + i * 78}px;width:340px;height:60px;border-radius:30px;background:${c}1a;border:3px solid ${c}55;font-size:26px;font-weight:700;color:${c};padding-left:22px;line-height:52px;box-sizing:border-box;opacity:${f(seg(t, 45.6, 46))}">${n}</div>`; });
+  lanes.forEach(([c, n], i) => { b += `<div class="ltr" style="position:absolute;left:260px;top:${200 + i * 92}px;width:320px;height:60px;border-radius:30px;background:${c}1a;border:3px solid ${c}55;font-size:26px;font-weight:700;color:${c};padding-left:22px;line-height:52px;box-sizing:border-box;opacity:${f(seg(t, 45.6, 46))}">${n}</div>`; });
   for (let i = 0; i < 9; i++) { const t0 = 46.0 + i * 0.25, k = easeOut(seg(t, t0, t0 + 0.6)), lane = [0, 2, 1, 2, 0, 1, 2, 2, 1][i], slot = [0, 0, 0, 1, 1, 1, 2, 3, 2][i];
-    const x = lerp(80 + (i % 3) * 60, 740 + slot * 40, k), y = lerp(205 + Math.floor(i / 3) * 70, 200 + lane * 78, k);
+    const x = lerp(40 + (i % 3) * 60, 420 + slot * 38, k), y = lerp(225 + Math.floor(i / 3) * 80, 213 + lane * 92, k);
     b += `<div style="position:absolute;left:${f(x)}px;top:${f(y)}px;width:34px;height:34px;border-radius:50%;background:${k > 0.95 ? lanes[lane][0] : '#94a3a0'};opacity:${f(seg(t, 45.4 + i * 0.05, 45.8))}"></div>`; }
-    h += `<div style="position:absolute;left:540px;top:1170px;transform:translate(-50%,-50%) scale(${f(B.s)});opacity:${f(B.o)}">${box(0, 0, 940, 440, b)}</div>`;
-  h += `<div class="ltr abs" style="left:540px;top:1430px;transform:translateX(-50%);font-size:26px;color:#6b7a75;opacity:${f(seg(t, 39, 39.4))}">source: blog.google · Dec 2026</div>`;
+    h += `<div style="position:absolute;left:540px;top:1175px;transform:translate(-50%,-50%) scale(${f(B.s)});opacity:${f(B.o)}">${box(0, 0, 940, 560, photo('p-india', 165, 280, 330, 560, { r: 0, z: 1.05 + 0.1 * seg(t, 44.92, 44.92+5), fx: 62, st: 'box-shadow:none' }) + `<div style="position:absolute;left:330px;right:0;top:0;bottom:0">${b}</div><div style="position:absolute;left:24px;top:24px;background:#fff;border-radius:50%;width:76px;height:76px;display:flex;align-items:center;justify-content:center">${ic(I.pin, 50, R, 2.2)}</div>`, 'overflow:hidden')}</div>`;
+  h += `<div class="ltr abs" style="left:540px;top:1468px;transform:translateX(-50%);font-size:26px;color:#6b7a75;opacity:${f(seg(t, 39, 39.4))}">source: blog.google · Dec 2026</div>`;
   return h;
 });
 
@@ -289,7 +297,7 @@ scene(48.75, 57.0, t => {
       <div class="rtl" style="margin:26px 26px 0 70px;background:#eef2f1;border-radius:24px;padding:14px 22px 20px;font-size:28px">حلّل ليا هاد الصورة</div>
       <div style="margin:18px 26px 0 auto;width:160px;height:130px;border-radius:16px;background:#0f1a17;display:flex;align-items:center;justify-content:center"><svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#cfe9e1" stroke-width="1.1" stroke-linecap="round"><path d="M12 3v18"/><path d="M12 6c-3 0-6 .5-7 2.5M12 6c3 0 6 .5 7 2.5M12 9c-3 0-6 .5-7 2.5M12 9c3 0 6 .5 7 2.5M12 12c-3 0-6 .5-7 2.5M12 12c3 0 6 .5 7 2.5"/></svg></div>
       <div class="rtl" style="margin:18px 70px 0 26px;background:#e4f3ee;border-radius:24px;padding:14px 22px 20px;font-size:28px;opacity:${f(seg(t, 55.0, 55.4))}">✓ كنخدم بلا انترنت</div></div>`;
-    h += `<div style="position:absolute;left:540px;top:${f(lerp(1900, 1160, phoneK))}px;width:420px;height:700px;transform:translate(-50%,-50%);border-radius:70px;background:${INK};box-shadow:0 40px 90px rgba(15,40,30,.35)">${ph}</div>`;
+    h += photo('p-phone', 540, lerp(1900, 1150, phoneK), 470, 740, { z: 1.05 + 0.12 * seg(t, 54.2, 57), fy: 45, rot: -2 * (1 - phoneK) });
     const ok = pop(t, 55.45);
     h += `<div class="pill ltr" style="left:850px;top:930px;transform:translate(-50%,-50%) scale(${f(ok.s)});opacity:${f(ok.o)};background:#fff1f1;color:${R};font-size:40px;padding:10px 28px 16px;border:3px solid #f6c9c9">${ic(I.plane, 34, R, 0)} offline</div>`;
     const fr = pop(t, 56.33);
@@ -302,16 +310,17 @@ scene(48.75, 57.0, t => {
 scene(57.0, 60.9, t => {
   let h = '';
   const n = pop(t, 57.0, 0.5);
-  h += `<div style="position:absolute;left:540px;top:620px;transform:translate(-50%,-50%) scale(${f(n.s)});opacity:${f(n.o)};text-align:center">
+  h += `<div style="position:absolute;left:540px;top:${f(560 - 110 * smooth(seg(t, 58.0, 58.5)))}px;transform:translate(-50%,-50%) scale(${f(n.s * (1 - 0.25 * smooth(seg(t, 58.0, 58.5))))});opacity:${f(n.o)};text-align:center">
     <div style="margin:0 auto 30px;width:150px;height:150px;border-radius:40px;background:${G};display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(14,122,95,.35)">
       <svg width="90" height="90" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#fff"/></svg></div>
     <div class="ltr" style="font-size:128px;font-weight:700;letter-spacing:-4px;line-height:1;white-space:nowrap"><span style="color:${G}">Med</span>Gemma <span style="color:${R}">2</span></div>
     <div class="ltr" style="margin-top:24px">${tag('26B MoE', '#e4f3ee', G2, 38)}${tag('E4B', '#e4f3ee', G2, 38)}</div></div>`;
-  const a = pop(t, 58.13), b = pop(t, 59.85), st = seg(t, 59.4, 59.8);
-  h += `<div class="rtl" style="position:absolute;left:540px;top:1060px;transform:translate(-50%,-50%) scale(${f(a.s)});opacity:${f(a.o * (1 - 0.5 * st))};white-space:nowrap;font-size:64px;font-weight:700;color:#6b7a75">
+  const a = pop(t, 58.13), b = pop(t, 59.85), st = seg(t, 59.4, 59.8), pk = smooth(seg(t, 58.1, 58.5));
+  h += photo('p-together', 540, 960 + 40 * (1 - pk), 940, 500, { o: pk, z: 1.04 + 0.08 * seg(t, 58.1, 61), fx: 45 });
+  h += `<div class="rtl" style="position:absolute;left:540px;top:1265px;transform:translate(-50%,-50%) scale(${f(a.s)});opacity:${f(a.o * (1 - 0.5 * st))};white-space:nowrap;font-size:58px;font-weight:700;color:#6b7a75;background:#fff;padding:6px 36px 16px;border-radius:30px">
      ماشي باش يعوّضك<div style="position:absolute;left:0;top:55%;height:7px;background:${R};border-radius:4px;width:${f(st * 100)}%"></div></div>`;
-  h += `<div class="pill rtl" style="left:540px;top:1210px;transform:translate(-50%,-50%) scale(${f(b.s)});opacity:${f(b.o)};background:${G};color:#fff;font-size:70px;padding:16px 54px 30px">${ic(I.check, 64, '#fff', 3)} باش يعاونك</div>`;
-  h += `<div class="ltr abs" style="left:540px;top:1400px;transform:translateX(-50%);white-space:nowrap;font-size:26px;color:#6b7a75;opacity:${f(seg(t, 57.5, 58))}">Outils pour développeurs · validation clinique obligatoire avant usage</div>`;
+  h += `<div class="pill rtl" style="left:540px;top:1265px;transform:translate(-50%,-50%) scale(${f(b.s)});opacity:${f(b.o)};background:${G};color:#fff;font-size:70px;padding:16px 54px 30px">${ic(I.check, 64, '#fff', 3)} باش يعاونك</div>`;
+  h += `<div class="ltr abs" style="left:540px;top:1395px;transform:translateX(-50%);white-space:nowrap;font-size:26px;color:#6b7a75;opacity:${f(seg(t, 57.5, 58))}">Outils pour développeurs · validation clinique obligatoire avant usage</div>`;
   return h;
 });
 
@@ -358,6 +367,7 @@ function captions(t) {
 export const film = {
   duration: VOICE_END + 2.0, events: EV,
   async init(world, dyn, cap) {
+    this.keep = await Promise.all(['p-doctor','p-student','p-worker','p-xray','p-records','p-server','p-tanzania','p-india','p-phone','p-together'].map(n => { const im = new Image(); im.src = `img/${n}.jpg`; return im.decode().then(() => im, () => im); }));
     this.dyn = dyn; this.cap = cap;
     await Promise.all(Object.entries(SHOTS).map(([k, S]) => new Promise(res => {
       const el = document.createElement('div'); el.className = 'brow'; el.style.display = 'none';
