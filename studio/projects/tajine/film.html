@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:"Cairo";font-weight:900;src:url(/node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2)}
+@font-face{font-family:"Cairo";font-weight:700;src:url(/node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:500;src:url(/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:600;src:url(/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+html,body{margin:0;background:#05070F}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#05070F}
+#c{position:absolute;inset:0;width:1080px;height:1920px}
+#ui{position:absolute;inset:0;pointer-events:none}
+.title{position:absolute;left:0;right:0;text-align:center;direction:rtl;font-family:Cairo;font-weight:900;color:#FFB020;line-height:1.18;
+  text-shadow:0 0 28px rgba(255,176,32,.55),0 0 80px rgba(255,140,0,.25),0 6px 24px rgba(0,0,0,.6)}
+.title .w{display:inline-block;margin:0 .12em;will-change:transform}
+.title .k{color:#FFE2A0;text-shadow:0 0 34px rgba(255,190,60,.9),0 0 90px rgba(255,150,20,.45),0 6px 24px rgba(0,0,0,.6)}
+.ctr{position:absolute;direction:ltr;text-align:right;font-family:"Barlow Condensed";font-weight:700;color:#CFE6FF;letter-spacing:2px;
+  text-shadow:0 0 18px rgba(77,163,255,.9),0 0 46px rgba(77,163,255,.45)}
+.ctr small{font-size:.42em;font-weight:600;color:#4DA3FF;margin-left:10px;letter-spacing:3px}
+.ctr i{display:block;font:500 22px Inter;color:rgba(160,200,255,.6);letter-spacing:4px;font-style:normal;text-shadow:none;margin-top:-8px}
+.loc{position:absolute;direction:ltr;display:flex;align-items:center;gap:14px;font:600 30px Inter;letter-spacing:5px;text-transform:uppercase;color:rgba(230,240,255,.92)}
+.loc b{width:14px;height:14px;border-radius:50%;background:#4DA3FF;box-shadow:0 0 0 6px rgba(77,163,255,.22),0 0 22px #4DA3FF}
+.loc span{display:block;height:2px;width:70px;background:linear-gradient(90deg,#4DA3FF,transparent)}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas><div id="ui"></div></div>
+<script type="module">
+await document.fonts.load('900 80px Cairo', 'ط'); await document.fonts.load('700 80px "Barlow Condensed"', '0'); await document.fonts.load('600 30px Inter', 'A');
+const { init } = await import('./film.js');
+const film = await init(document.getElementById('c'), document.getElementById('ui'));
+window.DURATION = film.duration; window.EVENTS = film.events;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>
