@@ -1,0 +1,97 @@
+# Renders the Tajine reel on GitHub's machines (they have Chromium).
+# What runs is set by studio/projects/tajine/ci.json:
+#   {"mode":"stills","stills":"t1,t2,..."}            → stills + contact sheets (artifact "tajine-stills")
+#   {"mode":"full","segments":[[0,26],[26,52],...]}  → segments in parallel, joined and mixed (artifact "tajine-final")
+name: tajine-render
+on:
+  push:
+    branches: [tajine-full]
+    paths: ['studio/projects/tajine/**', 'studio/engine/**', '.github/workflows/tajine-render.yml']
+  workflow_dispatch:
+concurrency: { group: tajine-render, cancel-in-progress: true }
+permissions: { contents: read }
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      stills: ${{ steps.p.outputs.stills }}
+      segments: ${{ steps.p.outputs.segments }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          F=studio/projects/tajine/ci.json
+          echo "mode=$(jq -r .mode $F)" >> "$GITHUB_OUTPUT"
+          echo "stills=$(jq -r '.stills // ""' $F)" >> "$GITHUB_OUTPUT"
+          echo "segments=$(jq -c '[.segments // [] | to_entries[] | {i: .key, from: .value[0], to: .value[1]}]' $F)" >> "$GITHUB_OUTPUT"
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/tajine-setup
+      - name: Render stills
+        working-directory: studio
+        run: node engine/render.js tajine --stills "${{ needs.plan.outputs.stills }}" 2>&1 | grep -v '^still' || true
+      - name: Contact sheets
+        working-directory: studio/projects/tajine/stills
+        run: |
+          ls t*.png | sort -t t -k2 -g > list.txt
+          split -l 5 -d list.txt grp-
+          for g in grp-*; do ins=""; flt=""; n=0
+            for f in $(cat $g); do ins="$ins -i $f"; flt="$flt[$n:v]scale=360:640,drawtext=text=${f%.png}:x=10:y=10:fontsize=30:fontcolor=yellow:box=1:boxcolor=black@0.6[v$n];"; n=$((n+1)); done
+            for i in $(seq 0 $((n-1))); do flt="$flt[v$i]"; done
+            ffmpeg -v error -y $ins -filter_complex "${flt}hstack=inputs=$n" "sheet-${g#grp-}.jpg"; done
+          rm -f list.txt grp-*
+      - uses: actions/upload-artifact@v4
+        with: { name: tajine-stills, path: 'studio/projects/tajine/stills/', retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: tajine-photo, path: 'studio/projects/tajine/tajine.png', retention-days: 3 }
+
+  segment:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        seg: ${{ fromJSON(needs.plan.outputs.segments) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/tajine-setup
+      - name: Render segment ${{ matrix.seg.i }}
+        working-directory: studio
+        run: node engine/render.js tajine --tag s${{ matrix.seg.i }} --from ${{ matrix.seg.from }} --to ${{ matrix.seg.to }} --out seg-${{ matrix.seg.i }}.mp4 2>&1 | grep -E 'frame [0-9]+/|err|wrote' || true
+      - name: Keep the segment and the sound events
+        run: |
+          mkdir -p out && cp studio/projects/tajine/seg-${{ matrix.seg.i }}.mp4 out/
+          cp studio/projects/tajine/frames-s${{ matrix.seg.i }}/events.json out/events-${{ matrix.seg.i }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: 'seg-${{ matrix.seg.i }}', path: out/, retention-days: 3 }
+
+  join:
+    needs: [plan, segment]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'seg-*', path: segs, merge-multiple: true }
+      - name: Join and mix
+        run: |
+          ls -la segs
+          N=$(echo '${{ needs.plan.outputs.segments }}' | jq length)
+          : > segs/list.txt; for i in $(seq 0 $((N-1))); do echo "file 'seg-$i.mp4'" >> segs/list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i segs/list.txt -an -c:v copy segs/video.mp4
+          bash studio/projects/tajine/ci-mix.sh "$PWD/segs/video.mp4" "$PWD/segs/events-0.json" "$PWD/tajine-full.mp4"
+      - uses: actions/upload-artifact@v4
+        with: { name: tajine-final, path: tajine-full.mp4, retention-days: 7 }
