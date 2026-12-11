@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Bakes tajine.png: a procedural 3D tajine (the "photo mom sends"). node bake.mjs renders it once. -->
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+let S = 5; const r = () => (S = (S * 16807) % 2147483647) / 2147483647;
+const W = 1080, H = 1350;
+const ren = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+ren.setSize(W, H, false); ren.setPixelRatio(1); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .82; ren.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x120a05); scene.fog = new THREE.Fog(0x120a05, 70, 140);
+const pm = new THREE.PMREMGenerator(ren); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+const cam = new THREE.PerspectiveCamera(34, W / H, .1, 500); cam.position.set(4, 46, 50); cam.lookAt(-2, 3, -3);
+
+const tex = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// ---- wooden table
+const wood = tex(1024, 1024, (g, w, h) => { g.fillStyle = '#4a2a16'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const y = r() * h, a = .05 + r() * .12; g.strokeStyle = r() < .5 ? `rgba(20,8,2,${a})` : `rgba(140,80,40,${a})`; g.lineWidth = 1 + r() * 5;
+    g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * .004 + i) * 9 + Math.sin(x * .02 + i * 3) * 2); g.stroke(); }
+  for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(10,4,0,.5)'; g.fillRect(0, k * 256 - 2, w, 4); } });
+wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(2, 2);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ map: wood, roughness: .7 }));
+table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+// embroidered cloth under the dish
+const cloth = tex(1024, 1024, (g, w, h) => { g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#a3241c'; g.lineWidth = 10; for (let k = 0; k < 3; k++) g.strokeRect(40 + k * 26, 40 + k * 26, w - 80 - k * 52, h - 80 - k * 52);
+  g.fillStyle = '#1f4f7a'; for (let x = 70; x < w - 60; x += 46) for (const y of [70, h - 70]) { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 14, y); g.lineTo(x, y + 14); g.lineTo(x - 14, y); g.fill(); }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${r() * .05})`; g.fillRect(r() * w, r() * h, 2, 2); } });
+const cl = new THREE.Mesh(new THREE.PlaneGeometry(70, 70, 40, 40), new THREE.MeshStandardMaterial({ map: cloth, roughness: .95 }));
+{ const p = cl.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, .06 * Math.sin(p.getX(i) * .4) * Math.cos(p.getY(i) * .3)); cl.geometry.computeVertexNormals(); }
+cl.rotation.x = -Math.PI / 2; cl.rotation.z = .3; cl.position.y = .4; cl.receiveShadow = true; scene.add(cl);
+
+// ---- painted glazed terracotta (the dish and the lid share the pattern)
+const paint = tex(1024, 512, (g, w, h) => { g.fillStyle = '#8e2f17'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${r() < .5 ? '40,10,0' : '200,90,40'},${r() * .08})`; g.fillRect(r() * w, r() * h, 3, 3); }
+  const band = (y, hh, col) => { g.fillStyle = col; g.fillRect(0, y, w, hh); };
+  band(h * .70, 14, '#e8d6a8'); band(h * .80, 10, '#1f5a3a'); band(h * .88, 16, '#e8d6a8');
+  for (let x = 0; x < w; x += 64) { g.fillStyle = '#e8d6a8'; g.beginPath(); g.arc(x + 32, h * .755, 12, 0, 7); g.fill(); g.fillStyle = '#1f5a3a'; g.beginPath(); g.arc(x + 32, h * .755, 5, 0, 7); g.fill();
+    g.strokeStyle = '#e8d6a8'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, h * .62); g.lineTo(x + 32, h * .5); g.lineTo(x + 64, h * .62); g.stroke(); } });
+paint.wrapS = THREE.RepeatWrapping;
+const glaze = new THREE.MeshPhysicalMaterial({ map: paint, roughness: .28, clearcoat: .8, clearcoatRoughness: .2 });
+// dish: lathe profile (radius, height)
+const prof = [[0, .6], [13, .6], [14.6, .9], [15.6, 2.0], [16.3, 3.2], [16.9, 3.5], [17.3, 3.3], [17.0, 2.6], [16.2, .9], [14.5, 0], [0, 0]].map(([x, y]) => new THREE.Vector2(x, y)).reverse();
+const dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), glaze); dish.castShadow = dish.receiveShadow = true; scene.add(dish);
+
+// ---- sauce pool
+const sauceT = tex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#6e2a0c'); gr.addColorStop(.8, '#8f3d12'); gr.addColorStop(1, '#4f1c06');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(255,200,80,${r() * .25})`; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 4, 0, 7); g.fill(); }
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(60,20,0,${r() * .3})`; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); } });
+const sauce = new THREE.Mesh(new THREE.CircleGeometry(15.4, 64), new THREE.MeshPhysicalMaterial({ map: sauceT, roughness: .15, clearcoat: 1, clearcoatRoughness: .05 }));
+sauce.rotation.x = -Math.PI / 2; sauce.position.y = 1.5; sauce.receiveShadow = true; scene.add(sauce);
+
+// ---- food: everything leans in to a pyramid, the classic tajine build
+const food = new THREE.Group(); scene.add(food);
+const lumpy = (geo, amt, seed) => { const p = geo.attributes.position, v = new THREE.Vector3(); S = seed;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + (Math.sin(v.x * 2.1 + seed) * Math.cos(v.y * 1.7) * Math.sin(v.z * 2.3)) * amt; p.setXYZ(i, v.x * n, v.y * n, v.z * n); }
+  geo.computeVertexNormals(); return geo; };
+const M = (c, ro = .45, cc = .6) => new THREE.MeshPhysicalMaterial({ color: c, roughness: ro, clearcoat: cc, clearcoatRoughness: .3 });
+const add = (geo, mat, pos, rot) => { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (rot) m.rotation.set(...rot); m.castShadow = m.receiveShadow = true; food.add(m); return m; };
+// meat in the middle (glazed, browned)
+const meatT = tex(256, 256, (g, w, h) => { g.fillStyle = '#5a2a12'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = r() < .5 ? `rgba(30,10,0,${r() * .5})` : `rgba(170,90,40,${r() * .4})`; g.fillRect(r() * w, r() * h, 2 + r() * 5, 2 + r() * 3); } });
+const meatM = new THREE.MeshPhysicalMaterial({ map: meatT, roughness: .35, clearcoat: .9, clearcoatRoughness: .2 });
+for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; add(lumpy(new THREE.SphereGeometry(3.4, 32, 24), .18, i + 1), meatM, [Math.cos(a) * 2.6, 3.6, Math.sin(a) * 2.6], [r(), r(), r()]).scale.set(1, .75, 1); }
+add(lumpy(new THREE.SphereGeometry(3.6, 32, 24), .15, 9), meatM, [0, 9.5, 0]).scale.set(1, 1.1, 1);
+// carrots: long tapered sticks leaning against the centre, alternating with zucchini
+const carrotM = M(0xe0661b, .4, .7), zucM = new THREE.MeshPhysicalMaterial({ map: tex(64, 256, (g, w, h) => { g.fillStyle = '#35602a'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8d49a'; g.fillRect(w * .45, 0, w * .1, h); for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(20,50,10,${r() * .5})`; g.fillRect(r() * w * .4, r() * h, 2, 8); } }), roughness: .4, clearcoat: .6 });
+const potM = new THREE.MeshPhysicalMaterial({ color: 0xe7b35a, roughness: .45, clearcoat: .7, clearcoatRoughness: .3 });
+for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .1, isC = i % 2 === 0, len = 12 + r() * 2;
+  const geo = isC ? new THREE.CylinderGeometry(.55, 1.15, len, 14) : new THREE.CylinderGeometry(.95, 1.05, len, 16);
+  const g2 = lumpy(geo, .03, i); const m = add(g2, isC ? carrotM : zucM, [0, 0, 0]);
+  const rIn = 3.2, rOut = 13.6, mid = (rIn + rOut) / 2; m.position.set(Math.cos(a) * mid, 6.2, Math.sin(a) * mid);
+  m.lookAt(Math.cos(a) * rIn * .1, 15, Math.sin(a) * rIn * .1); m.rotateX(Math.PI / 2); }
+// potato wedges in the gaps, olives and preserved lemon on top
+for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .32, d = 10.5 + r() * 2.2; add(lumpy(new THREE.SphereGeometry(2.0, 28, 20), .14, i + 20), potM, [Math.cos(a) * d, 3.0, Math.sin(a) * d], [r() * 3, r() * 3, r() * 3]).scale.set(1.25, .8, .9); }
+const oliveM = M(0x6b7a1e, .25, 1), oliveP = M(0x3a2030, .25, 1);
+for (let i = 0; i < 14; i++) { const a = r() * 6.283, d = 4 + r() * 9; add(new THREE.SphereGeometry(.85, 20, 14), i % 4 ? oliveM : oliveP, [Math.cos(a) * d, 4.5 + (13 - d) * .85, Math.sin(a) * d]).scale.set(1, .85, 1.3); }
+const lemonT = tex(256, 256, (g, w, h) => { g.fillStyle = '#d9b324'; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill(); g.fillStyle = '#f3e08a'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill();
+  g.strokeStyle = '#e8c949'; g.lineWidth = 6; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(k * .698) * 110, 128 + Math.sin(k * .698) * 110); g.stroke(); } });
+for (const [x, z, ry] of [[-3, -2, .3], [3.4, 1.5, -.4]]) { const m = add(new THREE.CylinderGeometry(2.4, 2.4, .3, 32), [new THREE.MeshStandardMaterial({ color: 0xd9b324 }), new THREE.MeshPhysicalMaterial({ map: lemonT, roughness: .3, clearcoat: 1 }), new THREE.MeshPhysicalMaterial({ map: lemonT })], [x, 12.5, z], [.6, ry, .3]); }
+// cilantro flecks
+const herbM = new THREE.MeshStandardMaterial({ color: 0x2f7a1e, roughness: .6, side: THREE.DoubleSide });
+for (let i = 0; i < 160; i++) { const a = r() * 6.283, d = r() * 13; const y = 4 + (13.5 - d) * .85 + .6; add(new THREE.CircleGeometry(.35 + r() * .3, 5), herbM, [Math.cos(a) * d, y, Math.sin(a) * d], [r() * 6, r() * 6, r() * 6]); }
+
+// ---- the lid, resting beside the dish
+const lp = [[0, 23], [1.2, 23], [1.6, 21.5], [1.2, 20], [2.2, 18.5], [5, 13], [9, 7], [13, 3], [15.6, .9], [16, 0], [15.2, 0], [14.9, .8], [12.4, 3], [8.4, 7], [4.4, 13], [0, 17]].map(([x, y]) => new THREE.Vector2(x, y));
+const lid = new THREE.Mesh(new THREE.LatheGeometry(lp, 96), glaze); lid.castShadow = lid.receiveShadow = true;
+lid.position.set(-27, 4, -20); lid.rotation.set(.12, 0, 1.12); scene.add(lid);
+// bread and a tea glass for context (no brands)
+const breadM = new THREE.MeshStandardMaterial({ map: tex(256, 256, (g, w, h) => { g.fillStyle = '#c88a45'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = r() < .6 ? `rgba(90,45,10,${r() * .4})` : `rgba(245,215,160,${r() * .5})`; g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); } }), roughness: .85 });
+const bread = new THREE.Mesh(lumpy(new THREE.CylinderGeometry(11, 11.5, 2.6, 48, 3), .03, 3), breadM); bread.position.set(26, 1.4, 18); bread.castShadow = bread.receiveShadow = true; scene.add(bread);
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 2.6, 9, 32, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transmission: .9, thickness: .4, ior: 1.5, side: THREE.DoubleSide }));
+glass.position.set(24, 4.5, -8); scene.add(glass);
+const tea = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 2.6, 7, 32), new THREE.MeshPhysicalMaterial({ color: 0x8a3a0a, roughness: .1, transmission: .45, thickness: 2 })); tea.position.set(24, 3.6, -8); scene.add(tea);
+const mint = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), new THREE.MeshStandardMaterial({ color: 0x2f6a24, roughness: .7 })); mint.position.set(24, 8.3, -8); mint.scale.set(1, .6, 1); scene.add(mint);
+
+// ---- steam
+const puff = tex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+for (let i = 0; i < 22; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: .05 + r() * .06, depthWrite: false }));
+  const k = r(); s.position.set((r() - .5) * 10 + Math.sin(k * 9) * 3, 11 + k * 18, (r() - .5) * 8); s.scale.setScalar(6 + k * 12); scene.add(s); }
+
+// ---- light: warm window key, soft fill, rim
+const key = new THREE.DirectionalLight(0xffd2a0, 3.2); key.position.set(-50, 55, -10); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50 }); key.shadow.radius = 6; key.shadow.bias = -.0005; scene.add(key);
+scene.add(new THREE.HemisphereLight(0xffe2c0, 0x2a1206, .55));
+const rim = new THREE.DirectionalLight(0xffb070, 1.4); rim.position.set(30, 20, -50); scene.add(rim);
+const spot = new THREE.PointLight(0xffc27a, 120, 60, 1.6); spot.position.set(5, 30, 18); scene.add(spot);
+ren.render(scene, cam);
+window.ready = true;
+</script></body></html>
