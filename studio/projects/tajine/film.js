@@ -141,7 +141,7 @@ export async function init(canvas, ui) {
     if (inHook) h += hookTitle(t);
     if (s.name === 'xsec') { const W = Wd.xsec, kk = s.k, a = smooth(seg(lt, kk.hair + .1, kk.hair + .5)) * (1 - smooth(seg(lt, kk.end - .4, kk.end)));
       const f = proj(W.O.clone().add(new THREE.Vector3(0, .2, 0)), W.cam), hh = proj(W.O.clone().add(new THREE.Vector3(0, -.65, 0)), W.cam);
-      h += lbl(f[0] - 140, f[1] - 70, TEXT.fiber, a, 'gold') + lbl(hh[0] - 140, hh[1] + 16, TEXT.hair, a); }
+      const cx = x => Math.max(70, Math.min(640, x)); h += lbl(cx(f[0] - 140), f[1] - 70, TEXT.fiber, a, 'gold') + lbl(cx(hh[0] - 140), hh[1] + 16, TEXT.hair, a); }
     if (s.name === 'repeater') { const W = Wd.sea, a = smooth(seg(lt, s.k.rep - .1, s.k.rep + .3)); const p = proj(W.rep.position.clone().add(new THREE.Vector3(0, 2.4, 0)), W.cam); h += lbl(p[0] - 120, p[1] - 80, TEXT.repeater, a, 'blue'); }
     if (s.name === 'globe') { const kk = s.k, W = Wd.globe;
       const sa = smooth(seg(lt, kk.sat, kk.sat + .3)) * (1 - smooth(seg(lt, kk.no + .6, kk.no + 1))), p = proj(W.sat.position, W.cam);

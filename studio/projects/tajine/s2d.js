@@ -270,7 +270,7 @@ export function sMap(g, lt, t, k) {
     if (k.mrs !== undefined) pin('Marseille', k.mrs, C.gold, 1.1);
     // card
     const ca = smooth(seg(lt, k.medusa - .1, k.medusa + .35)), sc = lerp(.85, 1, spring(seg(lt, k.medusa - .1, k.medusa + .6)));
-    g.save(); g.translate(540, 1080); g.scale(sc, sc); g.globalAlpha = ca; rr(g, -420, -110, 840, 220, 30); g.fillStyle = 'rgba(8,14,32,.9)'; g.fill(); g.strokeStyle = C.gold; g.lineWidth = 3; g.stroke();
+    g.save(); g.translate(540, 480); g.scale(sc, sc); g.globalAlpha = ca; rr(g, -420, -110, 840, 220, 30); g.fillStyle = 'rgba(8,14,32,.9)'; g.fill(); g.strokeStyle = C.gold; g.lineWidth = 3; g.stroke();
     font(g, 700, 92, NUM); g.textAlign = 'left'; g.fillStyle = C.gold; g.shadowColor = C.gold; g.shadowBlur = 20; g.fillText('MEDUSA', -380, 0); g.shadowBlur = 0;
     const km = Math.round(smooth(seg(lt, k.km[0], k.km[1])) * 1416); font(g, 700, 92, NUM); g.textAlign = 'right'; g.fillStyle = '#f3f6ff'; g.fillText(km.toLocaleString('en-US'), 300, 0); font(g, 600, 40, NUM); g.fillStyle = '#9fc0ff'; g.fillText('KM', 380, 0);
     font(g, 600, 32, LAB); g.textAlign = 'center'; g.fillStyle = '#cfe0ff'; g.fillText('NADOR  →  MARSEILLE', 0, 70); g.restore(); g.globalAlpha = 1; }

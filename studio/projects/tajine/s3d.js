@@ -133,12 +133,12 @@ export function cityWorld() {
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(50, 1080 / 1920, .1, 2000);
   const sky = canvasTex(8, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#020410'); gr.addColorStop(.6, '#0a1638'); gr.addColorStop(.85, '#1b2c5c'); gr.addColorStop(1, '#2a2f55'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   scene.background = sky; scene.fog = new THREE.Fog(0x0b1636, 120, 900);
-  scene.add(new THREE.HemisphereLight(0x3a5aa0, 0x05070f, .6)); const moon = new THREE.DirectionalLight(0x9db8ff, .6); moon.position.set(-200, 300, -300); scene.add(moon);
+  scene.add(new THREE.HemisphereLight(0x3a5aa0, 0x05070f, .6)); const moon = new THREE.DirectionalLight(0x9db8ff, .35); moon.position.set(-200, 300, -300); scene.add(moon);
   const W = { scene, cam };
   // ground + sea (the sea lies beyond x > 160)
   const groundM = new THREE.MeshStandardMaterial({ color: 0x0d1220, roughness: 1 }); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), groundM); gnd.rotation.x = -Math.PI / 2; scene.add(gnd);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0a1a38, roughness: .18, metalness: .9 })); sea.rotation.x = -Math.PI / 2; sea.position.set(960, .3, 0); scene.add(sea);
-  const moonGlow = glowSprite(0xbcd0ff, 60, .5); moonGlow.position.set(700, 160, -900); scene.add(moonGlow);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0a1a38, roughness: .5, metalness: .3 })); sea.rotation.x = -Math.PI / 2; sea.position.set(960, .3, 0); scene.add(sea);
+  const moonGlow = glowSprite(0xbcd0ff, 40, .3); moonGlow.position.set(700, 160, -900); scene.add(moonGlow);
   // buildings: instanced boxes with a lit-window texture
   const win = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h); SEED = 21;
     for (let y = 4; y < h; y += 10) for (let x = 4; x < w; x += 9) { const r = rnd(); if (r < .38) { g.fillStyle = r < .3 ? '#ffcf7a' : '#9fc8ff'; g.globalAlpha = .5 + rnd() * .5; g.fillRect(x, y, 5, 6); g.globalAlpha = 1; } } });
@@ -167,13 +167,13 @@ export function cityWorld() {
   // packets streaming into the tower (sprites)
   W.pk = []; SEED = 8; for (let i = 0; i < 90; i++) { const s = glowSprite(COLORS.gold, 1.6 + rnd() * 1.4, .9); s.userData = { a: rnd(), x: (rnd() - .5) * 40, z: 30 + rnd() * 50 }; scene.add(s); W.pk.push(s); }
   // radio rings
-  W.rings = []; for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, .25, 6, 96), new THREE.MeshBasicMaterial({ color: COLORS.blue, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); r.rotation.x = Math.PI / 2; r.position.copy(W.top); scene.add(r); W.rings.push(r); }
+  W.rings = []; for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, .04, 6, 96), new THREE.MeshBasicMaterial({ color: COLORS.blue, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); r.rotation.x = Math.PI / 2; r.position.copy(W.top); scene.add(r); W.rings.push(r); }
   W.stars = particles(scene, 900, 2.2, .7, 0xcfe0ff, [3000, 600, 1600], 250, -300, .3);
   // k = { pk:[a,b], radio:[a,b], light, dive, end }
   W.update = (lt, t, k) => {
     // camera: low street view up at the tower → pan to the sea for the radio → tilt down and dive
     const pan = smooth(seg(lt, k.radio[0] - .3, k.radio[0] + 1.2)), back = smooth(seg(lt, k.light - .2, k.dive)), dive = smooth(seg(lt, k.dive, k.end));
-    const p0 = new THREE.Vector3(-60, 14, 110), p1 = new THREE.Vector3(-95, 46, 70), p2 = new THREE.Vector3(-36, 48, 44), p3 = new THREE.Vector3(2, -18, 4);
+    const p0 = new THREE.Vector3(-60, 14, 110), p1 = new THREE.Vector3(-95, 46, 70), p2 = new THREE.Vector3(-72, 42, 74), p3 = new THREE.Vector3(12, -18, 16);
     const pos = p0.clone().lerp(p1, pan).lerp(p2, back).lerp(p3, dive); pos.x += 1.5 * Math.sin(t * .6); cam.position.copy(pos);
     const l0 = new THREE.Vector3(0, H * .72, 0), l1 = new THREE.Vector3(260, 10, -120), l2 = new THREE.Vector3(0, 10, 0), l3 = new THREE.Vector3(40, -16, -30);
     cam.lookAt(l0.clone().lerp(l1, pan).lerp(l2, back).lerp(l3, dive)); cam.fov = 50 - 6 * smooth(seg(lt, 0, k.radio[0])); cam.updateProjectionMatrix();
@@ -184,7 +184,7 @@ export function cityWorld() {
       s.position.copy(q); s.material.opacity = on ? .95 * Math.sin(Math.PI * f) : 0; });
     W.towerGlow.material.opacity = .25 * smooth(seg(lt, k.pk[0] + .5, k.pk[1])) * (1 - smooth(seg(lt, k.radio[0], k.radio[0] + .6))) + .9 * smooth(seg(lt, k.light, k.light + .3)) * (1 - smooth(seg(lt, k.dive + .4, k.end)));
     W.rings.forEach((r, i) => { const f = ((lt - k.radio[0]) / 1.6 + i / 6); const on = lt > k.radio[0] && lt < k.radio[1] + .5, ff = f % 1;
-      r.scale.setScalar(3 + ff * 220); r.position.x = ff * 120; r.material.opacity = on ? .7 * (1 - ff) * (1 - ff) * (1 - smooth(seg(lt, k.radio[1], k.radio[1] + .5))) : 0; });
+      r.scale.set(3 + ff * 220, 3 + ff * 220, 1); r.position.x = ff * 120; r.material.opacity = on ? .45 * (1 - ff) * (1 - ff) * (1 - smooth(seg(lt, k.radio[1], k.radio[1] + .5))) : 0; });
     // light: drops down the tower, then runs along the underground fiber
     const dl = smooth(seg(lt, k.light + .2, k.dive + .2)), yTop = H - 5, y = lerp(yTop, -10, dl);
     W.down.visible = lt > k.light + .2 && lt < k.dive + .8; W.down.position.set(0, (yTop + y) / 2, 0); W.down.scale.set(1, Math.max(.01, yTop - y), 1);
@@ -201,18 +201,18 @@ export function shoreWorld() {
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(48, 1080 / 1920, .1, 3000);
   scene.background = canvasTex(8, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02040c'); gr.addColorStop(.55, '#0a1430'); gr.addColorStop(.8, '#1c2a55'); gr.addColorStop(1, '#0a1020'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   scene.fog = new THREE.Fog(0x0c1530, 80, 1100);
-  scene.add(new THREE.HemisphereLight(0x5070b0, 0x0a0806, .55)); const moon = new THREE.DirectionalLight(0xc8d8ff, 1.3); moon.position.set(300, 260, -900); scene.add(moon);
+  scene.add(new THREE.HemisphereLight(0x5070b0, 0x0a0806, .55)); const moon = new THREE.DirectionalLight(0xc8d8ff, .45); moon.position.set(300, 260, -900); scene.add(moon);
   const W = { scene, cam };
   const sandH = (x, z) => -z * .03 + .5 * fbm(x * .05, z * .05) - 1;          // land at z>0 slopes down to the water at z≈-30
   const sg = new THREE.PlaneGeometry(800, 400, 120, 60); sg.rotateX(-Math.PI / 2); sg.translate(0, 0, 150); const sp = sg.attributes.position;
   for (let i = 0; i < sp.count; i++) sp.setY(i, sandH(sp.getX(i), sp.getZ(i))); sg.computeVertexNormals();
   scene.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x3a3428, roughness: 1 })));
   const wg = new THREE.PlaneGeometry(1800, 1800, 150, 150); wg.rotateX(-Math.PI / 2); wg.translate(0, 0, -880); W.wg = wg; W.wb = wg.attributes.position.array.slice();
-  W.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0a1a3a, roughness: .12, metalness: .95, transparent: true, opacity: .92 })); scene.add(W.water);
-  const mg = glowSprite(0xdfe8ff, 70, .9); mg.position.set(300, 260, -1500); scene.add(mg);
+  W.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0a1a3a, roughness: .5, metalness: .25, transparent: true, opacity: .95 })); scene.add(W.water);
+  const mg = glowSprite(0xdfe8ff, 50, .45); mg.position.set(300, 260, -1500); scene.add(mg);
   // landing station: a low building with a lit door and a mast
-  const st = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 16), new THREE.MeshStandardMaterial({ color: 0x4a5262, roughness: .8 })); st.position.set(-18, 4, 70); scene.add(st);
-  const door = glowSprite(0xffd08a, 5, .7); door.position.set(-18, 3, 61.5); scene.add(door); const lamp = new THREE.PointLight(0xffc07a, 14, 50, 1.6); lamp.position.set(-18, 8, 56); scene.add(lamp);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 16), new THREE.MeshStandardMaterial({ color: 0x2a303c, roughness: .9 })); st.position.set(-18, 4, 70); scene.add(st);
+  const door = glowSprite(0xffd08a, 3, .45); door.position.set(-18, 3, 61.5); scene.add(door); const lamp = new THREE.PointLight(0xffc07a, 3, 40, 1.6); lamp.position.set(-18, 8, 56); scene.add(lamp);
   // town lights along the coast
   particles(scene, 700, 2.4, .9, 0xffc98a, [900, 6, 120], 1, 260, .25);
   // cable from the station, across the beach, into the water
@@ -273,8 +273,8 @@ export function xsecWorld() {
     W.fibers.forEach((m, i) => m.material.emissiveIntensity = i === 0 ? .05 + 2 * smooth(seg(lt, k.peel[1] - .3, k.macro)) : .05);
     W.tip.material.opacity = smooth(seg(lt, k.peel[1] - .4, k.macro)) * (lt < k.macro + .2 ? 1 : 0);
     const hairIn = smooth(seg(lt, k.hair - .25, k.hair + .45)); W.hair.position.y = lerp(-3, 0, hairIn) * (1 - 0); W.hair.visible = lt > k.hair - .3;
-    const tr = seg(lt, k.travel[0], k.travel[1]); W.FU.uP.value = lerp(.02, 1.05, tr); W.FU.uAmp.value = lt > k.travel[0] ? lerp(1.1, .18, smooth(tr)) : 0; W.FU.uBase.value = .02 + .06 * hairIn;
-    W.pglow.position.copy(O).add(new THREE.Vector3(lerp(-15, 16.5, tr), 0, 0)); W.pglow.material.opacity = lt > k.travel[0] ? lerp(.7, .1, smooth(tr)) : 0;
+    const tr = seg(lt, k.travel[0], k.travel[1]); W.FU.uP.value = lerp(.02, 1.05, tr); W.FU.uAmp.value = lt > k.travel[0] ? lerp(.6, .12, smooth(tr)) : 0; W.FU.uBase.value = .02 + .06 * hairIn;
+    W.pglow.position.copy(O).add(new THREE.Vector3(lerp(-15, 16.5, tr), 0, 0)); W.pglow.material.opacity = lt > k.travel[0] ? lerp(.35, .06, smooth(tr)) : 0;
     if (lt < k.macro) { // orbit the cut face as the layers peel back
       const o = seg(lt, 0, k.macro), a = lerp(.95, .35, smooth(o)), r = lerp(13, 6.5, smooth(o));
       cam.position.set(2 + Math.cos(a) * r, lerp(4.5, 1.6, smooth(o)), Math.sin(a) * r); cam.lookAt(lerp(-3, .2, smooth(o)), 0, 0);
