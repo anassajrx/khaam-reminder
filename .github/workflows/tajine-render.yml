@@ -9,7 +9,7 @@ on:
     paths: ['studio/projects/tajine/**', 'studio/engine/**', '.github/workflows/tajine-render.yml']
   workflow_dispatch:
 concurrency: { group: tajine-render, cancel-in-progress: true }
-permissions: { contents: read }
+permissions: { contents: write }
 
 jobs:
   plan:
@@ -48,10 +48,12 @@ jobs:
             for i in $(seq 0 $((n-1))); do flt="$flt[v$i]"; done
             ffmpeg -v error -y $ins -filter_complex "${flt}hstack=inputs=$n" "sheet-${g#grp-}.jpg"; done
           rm -f list.txt grp-*
-      - uses: actions/upload-artifact@v4
-        with: { name: tajine-stills, path: 'studio/projects/tajine/stills/', retention-days: 3 }
-      - uses: actions/upload-artifact@v4
-        with: { name: tajine-photo, path: 'studio/projects/tajine/tajine.png', retention-days: 3 }
+      - name: Commit the contact sheets and the baked photo back to the branch
+        run: |
+          D=studio/projects/tajine; rm -rf $D/review && mkdir -p $D/review && cp $D/stills/sheet-*.jpg $D/review/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/review $D/tajine.png
+          git commit -m "Tajine reel: review stills from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin tajine-full && git push origin HEAD:tajine-full
 
   segment:
     needs: plan
@@ -93,5 +95,9 @@ jobs:
           : > segs/list.txt; for i in $(seq 0 $((N-1))); do echo "file 'seg-$i.mp4'" >> segs/list.txt; done
           ffmpeg -v error -y -f concat -safe 0 -i segs/list.txt -an -c:v copy segs/video.mp4
           bash studio/projects/tajine/ci-mix.sh "$PWD/segs/video.mp4" "$PWD/segs/events-0.json" "$PWD/tajine-full.mp4"
-      - uses: actions/upload-artifact@v4
-        with: { name: tajine-final, path: tajine-full.mp4, retention-days: 7 }
+      - name: Commit the final MP4 to the branch
+        run: |
+          cp tajine-full.mp4 studio/projects/tajine/tajine-full.mp4
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f studio/projects/tajine/tajine-full.mp4
+          git commit -m "Tajine reel: full render from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin tajine-full && git push origin HEAD:tajine-full

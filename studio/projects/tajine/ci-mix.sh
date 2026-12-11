@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Same mix as mix.sh, but from an already joined silent video (used by the GitHub render):
+# Same mix as mix.sh (video capped at 7 Mb/s so the MP4 stays under GitHub's 100 MB file limit), but from an already joined silent video (used by the GitHub render):
 #   bash ci-mix.sh <video.mp4> <events.json> <out.mp4>
 set -e
 cd "$(dirname "$0")"
@@ -16,6 +16,6 @@ I=$(ffmpeg -i .sync/premix.wav -af ebur128 -f null - 2>&1 | grep -E "^\s+I:" | t
 G=$(python3 -c "print(round(-14-($I),2))")
 ffmpeg -v error -y -i "$VID" -i .sync/premix.wav \
   -filter_complex "[1:a]volume=${G}dB,alimiter=limit=0.84:level=false[a]" \
-  -map 0:v -map '[a]' -t $D -c:v libx264 -preset slow -crf 20 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
+  -map 0:v -map '[a]' -t $D -c:v libx264 -preset slow -crf 20 -maxrate 7M -bufsize 14M -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
 ffmpeg -i "$OUT" -af ebur128 -f null - 2>&1 | grep -E "^\s+I:" | tail -1
 ls -la "$OUT"
