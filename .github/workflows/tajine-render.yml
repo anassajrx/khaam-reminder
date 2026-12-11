@@ -1,6 +1,7 @@
 # Renders the Tajine reel on GitHub's machines (they have Chromium).
 # What runs is set by studio/projects/tajine/ci.json:
 #   {"mode":"stills","stills":"t1,t2,..."}            → stills + contact sheets (artifact "tajine-stills")
+#   {"mode":"mix","source_run":ID,"out":"x.mp4"} → new sound mix over the committed tajine-full.mp4 picture (no re-render)
 #   {"mode":"full","segments":[[0,26],[26,52],...]}  → segments in parallel, joined and mixed (artifact "tajine-final")
 name: tajine-render
 on:
@@ -9,7 +10,7 @@ on:
     paths: ['studio/projects/tajine/**', 'studio/engine/**', '.github/workflows/tajine-render.yml']
   workflow_dispatch:
 concurrency: { group: tajine-render, cancel-in-progress: true }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 
 jobs:
   plan:
@@ -18,6 +19,8 @@ jobs:
       mode: ${{ steps.p.outputs.mode }}
       stills: ${{ steps.p.outputs.stills }}
       segments: ${{ steps.p.outputs.segments }}
+      source_run: ${{ steps.p.outputs.source_run }}
+      out: ${{ steps.p.outputs.out }}
     steps:
       - uses: actions/checkout@v4
       - id: p
@@ -25,6 +28,8 @@ jobs:
           F=studio/projects/tajine/ci.json
           echo "mode=$(jq -r .mode $F)" >> "$GITHUB_OUTPUT"
           echo "stills=$(jq -r '.stills // ""' $F)" >> "$GITHUB_OUTPUT"
+          echo "source_run=$(jq -r '.source_run // ""' $F)" >> "$GITHUB_OUTPUT"
+          echo "out=$(jq -r '.out // "tajine-full.mp4"' $F)" >> "$GITHUB_OUTPUT"
           echo "segments=$(jq -c '[.segments // [] | to_entries[] | {i: .key, from: .value[0], to: .value[1]}]' $F)" >> "$GITHUB_OUTPUT"
 
   stills:
@@ -101,3 +106,24 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f studio/projects/tajine/tajine-full.mp4
           git commit -m "Tajine reel: full render from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin tajine-full && git push origin HEAD:tajine-full
+
+  remix:
+    needs: plan
+    if: needs.plan.outputs.mode == 'mix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { name: seg-0, path: segs, run-id: '${{ needs.plan.outputs.source_run }}', github-token: '${{ github.token }}' }
+      - name: Remix the sound over the existing picture
+        run: COPYV=1 bash studio/projects/tajine/ci-mix.sh "$PWD/studio/projects/tajine/tajine-full.mp4" "$PWD/segs/events-0.json" "$PWD/out.mp4"
+      - name: Commit the remixed MP4 to the branch
+        run: |
+          cp out.mp4 "studio/projects/tajine/${{ needs.plan.outputs.out }}"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "studio/projects/tajine/${{ needs.plan.outputs.out }}"
+          git commit -m "Tajine reel: remix from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin tajine-full && git push origin HEAD:tajine-full
