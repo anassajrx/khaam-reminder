@@ -1,0 +1,117 @@
+# Renders the Claude Duet reel on GitHub's machines (they have Chromium and can fetch Whisper).
+# What runs is set by studio/projects/duet/ci.json (a push that changes it starts this):
+#   {"mode":"transcribe"}                          → Whisper word stamps (transcript.txt, words-raw.json) committed back
+#   {"mode":"stills","stills":"t1,t2,..."}         → full-size stills + a contact sheet committed back to studio/projects/duet/review/
+#   {"mode":"full","segments":[[0,15],[15,30],...]} → segments in parallel, joined, mixed to -14 LUFS, committed back as duet-full.mp4
+name: duet-render
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/duet/ci.json', '.github/workflows/duet-render.yml']
+  workflow_dispatch:
+concurrency: { group: duet-render, cancel-in-progress: true }
+permissions: { contents: write, actions: read }
+env: { BR: video-studio, D: studio/projects/duet }
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      stills: ${{ steps.p.outputs.stills }}
+      segments: ${{ steps.p.outputs.segments }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          F=$D/ci.json
+          echo "mode=$(jq -r .mode $F)" >> "$GITHUB_OUTPUT"
+          echo "stills=$(jq -r '.stills // ""' $F)" >> "$GITHUB_OUTPUT"
+          echo "segments=$(jq -c '[.segments // [] | to_entries[] | {i: .key, from: .value[0], to: .value[1]}]' $F)" >> "$GITHUB_OUTPUT"
+
+  transcribe:
+    needs: plan
+    if: needs.plan.outputs.mode == 'transcribe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Whisper word stamps
+        working-directory: studio
+        run: node engine/make.mjs duet transcribe
+      - name: Commit the transcript back
+        run: |
+          mkdir -p $D/asr && cp $D/.sync/words-raw.json $D/asr/ && cp $D/transcript.txt $D/asr/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/asr
+          git commit -m "Duet reel: Whisper transcript from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin $BR && git push origin HEAD:$BR
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - name: Render stills
+        working-directory: studio
+        run: node engine/render.js duet --stills "${{ needs.plan.outputs.stills }}" 2>&1 | grep -v '^still' || true
+      - name: Contact sheet and commit back
+        run: |
+          rm -rf $D/review && mkdir -p $D/review
+          cd $D/stills && ls t*.png | sort -t t -k2 -g > ../list.txt && cd -
+          n=1; for f in $(cat $D/list.txt); do ffmpeg -v error -y -i $D/stills/$f -q:v 3 $D/review/$(printf '%02d' $n)-${f%.png}.jpg; n=$((n+1)); done
+          ffmpeg -v error -y -pattern_type glob -i "$D/review/*.jpg" -vf "scale=270:480,tile=5x3:padding=6:color=0x05070F" -frames:v 1 -q:v 3 $D/review/sheet.jpg
+          rm -f $D/list.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/review
+          git commit -m "Duet reel: storyboard stills from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin $BR && git push origin HEAD:$BR
+
+  segment:
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        seg: ${{ fromJSON(needs.plan.outputs.segments) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - name: Render segment ${{ matrix.seg.i }}
+        working-directory: studio
+        run: node engine/render.js duet --tag s${{ matrix.seg.i }} --from ${{ matrix.seg.from }} --to ${{ matrix.seg.to }} --out seg-${{ matrix.seg.i }}.mp4 2>&1 | grep -E 'frame [0-9]+/|err|wrote' || true
+      - name: Keep the segment and the sound events
+        run: |
+          mkdir -p out && cp $D/seg-${{ matrix.seg.i }}.mp4 out/
+          cp $D/frames-s${{ matrix.seg.i }}/events.json out/events-${{ matrix.seg.i }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: 'seg-${{ matrix.seg.i }}', path: out/, retention-days: 3 }
+
+  join:
+    needs: [plan, segment]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'seg-*', path: segs, merge-multiple: true }
+      - name: Join, mix, cover
+        run: |
+          N=$(echo '${{ needs.plan.outputs.segments }}' | jq length)
+          : > segs/list.txt; for i in $(seq 0 $((N-1))); do echo "file 'seg-$i.mp4'" >> segs/list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i segs/list.txt -an -c:v copy segs/video.mp4
+          bash $D/mix.sh "$PWD/segs/video.mp4" "$PWD/duet-full.mp4"
+          cd studio && node engine/render.js duet --stills 0.9 && cp projects/duet/stills/t0.90.png projects/duet/cover.png
+      - name: Commit the final MP4 and cover
+        run: |
+          cp duet-full.mp4 $D/duet-full.mp4
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/duet-full.mp4 $D/cover.png
+          git commit -m "Duet reel: full render from run ${{ github.run_id }} [skip ci]" && git pull --rebase -q origin $BR && git push origin HEAD:$BR

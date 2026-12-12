@@ -1,0 +1,15 @@
+name: studio-setup
+description: Node, the studio's packages, Playwright Chromium and ffmpeg
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 22 }
+    - shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+    - shell: bash
+      working-directory: studio
+      run: |
+        npm ci --no-audit --no-fund
+        npm i --no-save --no-audit --no-fund playwright@1.63.0
+        npx playwright install --with-deps chromium
