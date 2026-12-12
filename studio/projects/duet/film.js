@@ -106,7 +106,7 @@ export async function init(canvas, ui) {
   // hook title: line 1 word by word, keyword brighter
   const l1 = words.filter(w => w.line === 1);
   function hookTitle(t, op) {
-    let n = 0; return `<div class="title" style="top:330px;font-size:96px;opacity:${op.toFixed(3)}">` + TEXT.hookTitle.replace(/\[([^\]]+)\]/g, (m, x) => x.split(' ').map(w => '\u0001' + w).join(' ')).split(' ').map((w, i, arr) => {
+    let n = 0; return `<div class="title" style="top:400px;font-size:86px;opacity:${op.toFixed(3)}">` + TEXT.hookTitle.replace(/\[([^\]]+)\]/g, (m, x) => x.split(' ').map(w => '\u0001' + w).join(' ')).split(' ').map((w, i, arr) => {
       const key = w.startsWith('\u0001'); w = w.replace('\u0001', ''); const a = (l1[n++] || l1.at(-1)).t, p = t - a, s = .9 + .1 * spring(p / .45), o = smooth(seg(p, -.02, .14)), bl = 10 * (1 - smooth(seg(p, 0, .22)));
       return `<span class="w${key ? ' k' : ''}" style="opacity:${o.toFixed(3)};transform:translateY(${(14 * (1 - spring(p / .45))).toFixed(1)}px) scale(${s.toFixed(3)});filter:blur(${bl.toFixed(1)}px)">${esc(w)}</span>` + (i === 1 || i === 3 ? '<br>' : ''); }).join(' ') + '</div>';
   }

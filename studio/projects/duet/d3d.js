@@ -69,7 +69,7 @@ export function deskWorld() {
   const fill = new THREE.PointLight(0xffb020, 3, 9, 2); fill.position.set(0, 2.2, 4.5); scene.add(fill);
   const cam = new THREE.PerspectiveCamera(40, 1080 / 1920, .05, 400);
   // desk: dark lacquer with a faint sheen
-  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: .5, metalness: .35, envMapIntensity: .45 }));
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x060a14, roughness: .38, metalness: .5, envMapIntensity: .1 }));
   desk.rotation.x = -Math.PI / 2; scene.add(desk);
   // contact shadow + gold light pool under the glyph
   const shadowTex = canvasTex(256, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -173,7 +173,7 @@ export function chairWorld() {
   const key = new THREE.SpotLight(0xdfe8ff, 55, 20, .5, .7, 1.5); key.position.set(2.5, 6, 3.5); key.target.position.set(0, .8, 0); scene.add(key, key.target);
   const rim = new THREE.PointLight(0x4da3ff, 30, 12, 1.8); rim.position.set(-2.4, 2.2, -2.4); scene.add(rim);
   const cam = new THREE.PerspectiveCamera(38, 1080 / 1920, .05, 400);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x0a0f1d, roughness: .4, metalness: .5 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x070b16, roughness: .4, metalness: .5, envMapIntensity: .12 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const grid = new THREE.GridHelper(40, 80, 0x1d3b7a, 0x12244d); grid.material.transparent = true; grid.material.opacity = .35; grid.position.y = .002; scene.add(grid);
   const spot = glowSprite(0x4da3ff, 5, .18); spot.position.set(0, .03, 0); spot.scale.set(5, 2.4, 1); scene.add(spot);
   // the chair (built from primitives)
@@ -263,7 +263,7 @@ export function phoneWorld(screenCanvas) {
     lens.rotation.x = Math.PI / 2; lens.position.set(x, y, -.05); bump.add(lens); const rng = new THREE.Mesh(new THREE.TorusGeometry(.155, .02, 8, 32), new THREE.MeshStandardMaterial({ color: 0x8a96ad, roughness: .2, metalness: 1 })); rng.position.set(x, y, -.09); bump.add(rng); }
   const glow = glowSprite(0x4da3ff, 7, .2); glow.position.z = -.6; phone.add(glow);
   // floor for the face-down beat
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: .35, metalness: .5 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x070b16, roughness: .35, metalness: .5, envMapIntensity: .12 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
   // USAGE meter: glass tube that fills with gold
   const meter = new THREE.Group(); meter.position.set(2.15, -.2, 0); scene.add(meter);
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, 3.6, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x9fc8ff, transparent: true, opacity: .16, roughness: .05, metalness: .2, side: THREE.DoubleSide, depthWrite: false }));
@@ -302,9 +302,9 @@ export function phoneWorld(screenCanvas) {
       const u = smooth(seg(lt, 0, end)); p = V(lerp(-.4, .3, u), lerp(.6, .3, u), lerp(9.8, 9.0, u)); l = V(lerp(0, .25, u), lerp(.2, 0, u), 0);
     } else if (mode === 'facedown') {
       phone.rotation.set(Math.PI / 2, 0, .35); phone.position.set(0, -2.6 + .125, 0); glow.material.opacity = 0;
-      const u = smooth(seg(lt, 0, end)); p = V(lerp(1.1, .6, u), lerp(3.4, 2.7, u), lerp(4.6, 3.9, u)); l = V(0, -2.5, -.2);
+      const u = smooth(seg(lt, 0, end)); p = V(lerp(1.9, 1.3, u), lerp(6.6, 5.8, u), lerp(5.8, 5.0, u)); l = V(0, -2.5, -.3);
     } else if (mode === 'approve') {
-      phone.rotation.y = lerp(.2, -.05, smooth(seg(lt, 0, end))); phone.rotation.x = -.06;
+      phone.rotation.y = lerp(.2, -.05, smooth(seg(lt, 0, end))); phone.rotation.x = -.06; phone.position.y = .7;
       const u = smooth(seg(lt, 0, end)); p = V(lerp(.2, 0, u), lerp(.1, .5, u), lerp(9.4, 8.0, u)); l = V(0, lerp(0, -.5, u), 0);
       const pr = k.press ?? 1.5; const d = lt > pr && lt < pr + .18 ? 1 : 0; phone.position.z = -.04 * d;
     } else if (mode === 'cta') {
@@ -357,7 +357,7 @@ export function voidWorld() {
   const W = { scene, cam, sky };
   W.update = (lt, t, k = {}, mode = '') => {
     far.update(t); near.update(t * 1.3);
-    sky.uniforms.uWarm.value = mode === 'sunrise' ? .45 * smooth(seg(lt, 0, 1.0)) * (1 - .5 * smooth(seg(lt, 1.6, 3))) : 0;
+    sky.uniforms.uWarm.value = mode === 'sunrise' ? .3 * smooth(seg(lt, 0, 1.0)) * (1 - .5 * smooth(seg(lt, 1.6, 3))) : 0;
     sky.uniforms.uGlow.value.set(mode === 'red' ? 0x5a0a14 : 0x1a3070);
     const u = smooth(seg(lt, 0, k.end ?? 4)); camLook(cam, V(lerp(-.6, .6, u), lerp(.4, -.4, u), lerp(6, 5.2, u)), V(0, 0, -10));
   };

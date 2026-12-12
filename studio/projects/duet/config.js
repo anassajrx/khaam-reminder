@@ -26,7 +26,7 @@ export const HUD = {
   label: { x: 70, y: 1462 },                          // current beat, bottom-left
 };
 export const CAPTION = { top: 1290, size: 64, maxWords: 4 };
-export const COINS = { r: .072, h: .026, cols: 25, fall: 5 };   // coin radius / thickness (world units), glyph columns, drop height
+export const COINS = { r: .058, h: .022, cols: 31, fall: 5 };   // coin radius / thickness (world units), glyph columns, drop height
 
 export const TEXT = {
   coinGlyph: '$500',
