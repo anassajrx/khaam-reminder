@@ -25,7 +25,7 @@ function limb(p, a1, l1, a2, l2) { const e = [p[0] + Math.sin(a1 * D2R) * l1, p[
 //   mouth: 0..3 (closed, small, open, wide) or 'grin'|'smirk'|'o', look: [dx, dy], sweat, beanieUp, hold: fn(g, handR, handL) }
 const OUTFIT = {
   hamza:  { shirt: C.hamzaShirt, sleeve: 'short', hat: true },
-  anass:  { shirt: C.anassHoodie, sleeve: 'long', hood: true, logo: true },
+  anass:  { shirt: C.anassSuit, sleeve: 'long', suit: true },
   seller: { shirt: C.sellerShirt, sleeve: 'long', vest: C.sellerVest, stache: true },
 };
 export function stick(g, who, P) {
@@ -49,14 +49,14 @@ export function stick(g, who, P) {
   const AL = P.armLen ?? [92, 88]; const arms = (P.arms ?? [[-20, -10], [20, 10]]).map(([a, b], i) => limb([sh[0] + (i ? 8 : -8), sh[1] + 14], a, AL[0], b, AL[1]));
   // the back arm first (behind the body) = the one away from the viewer: we draw arm 0 behind
   const drawArm = (A, i) => {
-    if (O.sleeve === 'long') line(g, [A[0], A[1], [lerp(A[1][0], A[2][0], .82), lerp(A[1][1], A[2][1], .82)]], 30, C.ink), line(g, [A[0], A[1], [lerp(A[1][0], A[2][0], .82), lerp(A[1][1], A[2][1], .82)]], 22, who === 'seller' ? C.sellerShirt : C.anassHoodie2);
+    if (O.sleeve === 'long') line(g, [A[0], A[1], [lerp(A[1][0], A[2][0], .82), lerp(A[1][1], A[2][1], .82)]], 30, C.ink), line(g, [A[0], A[1], [lerp(A[1][0], A[2][0], .82), lerp(A[1][1], A[2][1], .82)]], 22, who === 'seller' ? C.sellerShirt : C.anassSuit);
     else { line(g, A, lw); line(g, [A[0], [lerp(A[0][0], A[1][0], .55), lerp(A[0][1], A[1][1], .55)]], 34, C.ink); line(g, [A[0], [lerp(A[0][0], A[1][0], .55), lerp(A[0][1], A[1][1], .55)]], 26, O.shirt); }
     if (O.sleeve === 'long') line(g, [[lerp(A[1][0], A[2][0], .8), lerp(A[1][1], A[2][1], .8)], A[2]], lw);
     dot(g, A[2][0], A[2][1], 15, C.ink);
   };
   drawArm(arms[0], 0);
   // torso
-  const tw = 40, tb = 46, hb = hip[1] + (O.hood ? 24 : 12);
+  const tw = 40, tb = 46, hb = hip[1] + (O.suit ? 26 : 12);
   g.beginPath(); g.moveTo(sh[0] - tw + 14, sh[1] - 2); g.lineTo(sh[0] + tw - 14, sh[1] - 2); g.quadraticCurveTo(sh[0] + tw + 2, sh[1] - 2, sh[0] + tw + 2, sh[1] + 22);
   g.lineTo(hip[0] + tb, hb - 10); g.quadraticCurveTo(hip[0] + tb, hb, hip[0] + tb - 10, hb); g.lineTo(hip[0] - tb + 10, hb); g.quadraticCurveTo(hip[0] - tb, hb, hip[0] - tb, hb - 10);
   g.lineTo(sh[0] - tw - 2, sh[1] + 22); g.quadraticCurveTo(sh[0] - tw - 2, sh[1] - 2, sh[0] - tw + 14, sh[1] - 2); g.closePath();
@@ -67,11 +67,13 @@ export function stick(g, who, P) {
     g.beginPath(); g.moveTo(sh[0] + tw, sh[1] + 4); g.lineTo(sh[0] + 12, sh[1] + 4); g.lineTo(hip[0] + 8, hip[1] + 6); g.lineTo(hip[0] + tb, hip[1] + 12); g.closePath(); g.fill(); g.stroke();
     for (const k of [.35, .6, .85]) dot(g, lerp(sh[0] + 14, hip[0] + 10, k), lerp(sh[1], hip[1], k), 4, '#E8C27A');
   }
-  if (O.hood) { // hood folds + pocket + handle
-    g.beginPath(); g.ellipse(sh[0], sh[1] + 2, 40, 16, 0, Math.PI, 0); g.fillStyle = C.anassHoodie2; g.fill(); g.lineWidth = 5; g.stroke();
-    rr(g, hip[0] - 34, hip[1] - 40, 68, 30, 10); g.lineWidth = 4; g.strokeStyle = '#1A1D27'; g.stroke();
-    line(g, [[sh[0] - 8, sh[1] + 12], [sh[0] - 10, sh[1] + 46]], 3, '#C9CED9'); line(g, [[sh[0] + 8, sh[1] + 12], [sh[0] + 10, sh[1] + 46]], 3, '#C9CED9');
-    g.save(); g.translate(lerp(sh[0], hip[0], .42), lerp(sh[1], hip[1], .42)); g.fillStyle = '#E7EAF2'; g.font = `700 15px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TEXT.handle, 0, 0); g.restore();
+  if (O.suit) { // white shirt V, tie, lapels, buttons, pocket square
+    const vb = lerp(sh[1], hip[1], .55);
+    g.beginPath(); g.moveTo(sh[0] - 24, sh[1] - 1); g.lineTo(sh[0] + 24, sh[1] - 1); g.lineTo(sh[0], vb); g.closePath(); g.fillStyle = '#F7F7F2'; g.fill(); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke();
+    g.beginPath(); g.moveTo(sh[0] - 7, sh[1] + 8); g.lineTo(sh[0] + 7, sh[1] + 8); g.lineTo(sh[0] + 9, vb - 22); g.lineTo(sh[0], vb - 8); g.lineTo(sh[0] - 9, vb - 22); g.closePath(); g.fillStyle = C.anassTie; g.fill(); g.lineWidth = 3; g.stroke();
+    for (const d of [-1, 1]) { g.beginPath(); g.moveTo(sh[0] + d * 24, sh[1] - 1); g.lineTo(sh[0] + d * 36, sh[1] + 34); g.lineTo(sh[0] + d * 20, sh[1] + 40); g.lineTo(sh[0] + d * 2, vb); g.fillStyle = C.anassLapel; g.fill(); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke(); }
+    for (const k of [.68, .84]) dot(g, sh[0] + 4, lerp(sh[1], hip[1], k), 4.5, '#C9CED9');
+    g.beginPath(); g.moveTo(sh[0] + 18, lerp(sh[1], hip[1], .3)); g.lineTo(sh[0] + 34, lerp(sh[1], hip[1], .3)); g.lineTo(sh[0] + 30, lerp(sh[1], hip[1], .22)); g.closePath(); g.fillStyle = '#FFFFFF'; g.fill();
   }
   if (who === 'hamza') { // small tee collar
     g.beginPath(); g.arc(sh[0], sh[1] + 2, 16, 0, Math.PI); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); }

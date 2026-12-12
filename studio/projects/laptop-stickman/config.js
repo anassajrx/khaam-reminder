@@ -14,7 +14,7 @@ export const COLORS = {
   ground: '#D8A877', groundDark: '#C08D60',
   taxi: '#D7332E',
   hamzaShirt: '#FFC93C', hamzaHat: '#E23B3B',
-  anassHoodie: '#2C3140', anassHoodie2: '#3A4154',
+  anassSuit: '#2B3448', anassLapel: '#222A3B', anassTie: '#C8343A',
   sellerVest: '#8B5A34', sellerShirt: '#F4F1EA',
   yellow: '#FFD23F', blue: '#4DA3FF', green: '#46C37B', pink: '#FF6B8A', red: '#FF4B4B',
   cap: '#FFFFFF', capShadow: '#1A1620',
@@ -62,7 +62,6 @@ export const TEXT = {
   uLabel: 'U = موفّر للطاقة', hLabel: 'H = الأداء والقوة',
   search: 'i7-7500U vs i5-12450H',
   bullets: ['الفئة', 'الجيل', 'الحرف'],
-  handle: 'anass.savvy',
   priceCards: ['1800 DH', '2500 DH', '4200 DH', '950 DH', '3000 DH', '1200 DH'],
 };
 

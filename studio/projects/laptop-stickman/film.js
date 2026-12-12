@@ -38,14 +38,14 @@ export async function init(canvas, opt = {}) {
   const W = s => T(s);
   // ---------- sound events (whoosh on cuts, pops, dings, sting, confetti) ----------
   const events = [];
-  SC.forEach((s, i) => { if (i) events.push({ t: s.t0, type: 'sfx', v: 'whoosh' }); });
-  const ev = (b, v) => { try { events.push({ t: T(b), type: 'sfx', v }); } catch { } };
+  SC.forEach((s, i) => { if (i) events.push({ t: s.t0, type: 'whoosh' }); });
+  const ev = (b, v) => { try { events.push({ t: T(b), type: v }); } catch { } };
   ev('L1', 'sparkle'); ev(['L1/3500', .05], 'pop'); ev('L3/ومالها', 'pop'); ev('L4/لا', 'pop');
   ev('L7/Core', 'ding'); ev(['L7/Core', .45], 'ding'); ev(['L7/Core', .9], 'ding');
   ev('L8/نجمة', 'ding'); ev('L8/جوج', 'ding'); ev('L8/تلاتة', 'ding');
   ev('L10/2026', 'flip'); ev('L11', 'sting'); ev('L12/U', 'pop'); ev('L12/H', 'pop'); ev(['L13/Core', .4], 'ding'); ev(['L13/Core', .8], 'ding');
   ev('L14', 'pop'); ev('L16', 'confetti'); ev('L17/الفئة', 'pop'); ev('L17/الجيل', 'pop'); ev('L17/الحرف', 'pop'); ev('L18', 'laugh-sting');
-  events.push({ t: 0, type: 'cue', v: 'start' }, { t: T('L18'), type: 'cue', v: 'outro' });
+  events.push({ t: 0, type: 'cue', v: 'start' }, { t: T('L18'), type: 'cue', v: 'outro' }, { t: END, type: 'cue', v: 'end' });
   events.sort((a, b) => a.t - b.t);
 
   const g = canvas.getContext('2d');
@@ -88,14 +88,14 @@ export async function init(canvas, opt = {}) {
   S.question = (t, lt) => {
     market(540, 1000, 1);
     D.stick(g, 'hamza', P('hamza', t, 0, { x: 400, y: 1360, s: 1.2, face: 1, tilt: 8, eyes: 'n', browUp: [10, 0], arms: [[20, 10], [-120, -60]],
-      hold: (gg, hR, hL) => D.laptop(gg, hL[0], hL[1] + 20, .8, 0.15, { screen: false }) }));
+      hold: (gg, hR, hL) => D.laptop(gg, hR[0] + 40, hR[1] + 10, .7, 1) }));
     D.stick(g, 'anass', P('anass', t, 1.3, { x: 790, y: 1380, s: 1.2, face: -1, eyes: 'n', arms: [[-20, -10], [20, 10]] }));
     const q = spring(clamp(lt / .7)); D.qmark(g, 470, 560 - 10 * Math.sin(t * 4), 1.1 * q, clamp(lt * 4));
   };
   S.closeAnass = (t, lt) => {
     market(700, 1150, 1.9); g.fillStyle = 'rgba(255,230,190,.25)'; g.fillRect(0, 0, 1080, 1920);
     const wag = Math.sin(t * 11) * 16;
-    D.stick(g, 'anass', P('anass', t, 1.3, { x: 540, y: 2050, s: 2.3, face: -1, eyes: 'n', brows: [14, 14], arms: [[10, 0], [-150 + wag, -178 + wag]],
+    D.stick(g, 'anass', P('anass', t, 1.3, { x: 540, y: 2050, s: 2.3, face: -1, eyes: 'n', brows: [14, 14], arms: [[-10, 0], [140 + wag * .4, 178 + wag]],
       hold: (gg, h) => { gg.beginPath(); gg.moveTo(h[0], h[1]); gg.lineTo(h[0] + 6, h[1] - 44); gg.lineWidth = 12; gg.strokeStyle = C.ink; gg.lineCap = 'round'; gg.stroke(); } }));
   };
   S.closeSeller = (t, lt) => {
@@ -125,7 +125,8 @@ export async function init(canvas, opt = {}) {
     g.save(); g.translate(540, 860); g.scale(pop, pop); g.rotate(-.02);
     D.rr(g, -470, -190, 940, 380, 34); const sg = g.createLinearGradient(0, -190, 0, 190); sg.addColorStop(0, '#2E6FD8'); sg.addColorStop(1, '#173E8A'); g.fillStyle = sg; g.fill();
     g.lineWidth = 10; g.strokeStyle = C.ink; g.stroke(); D.rr(g, -440, -160, 880, 320, 22); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.35)'; g.stroke();
-    g.font = `800 118px ${FONTS.label}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    let fs = 118; g.font = `800 ${fs}px ${FONTS.label}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    { const tw0 = parts.reduce((a, [p]) => a + g.measureText(p).width, 0); if (tw0 > 840) { fs = Math.floor(118 * 840 / tw0); g.font = `800 ${fs}px ${FONTS.label}`; } }
     const total = parts.reduce((a, [p]) => a + g.measureText(p).width, 0); let x = -total / 2;
     // when each underline appears: chip 1 across line 7, chip 2 on "12" and "H"
     const marks = s.chip === 1 ? { i7: T(['L7/Core', .45]), '7': T(['L7/Core', .9]), U: T(['L7/Core', 1.35]) } : { '12': T(['L13/12']), H: T(['L13/والحرف']) };
@@ -133,7 +134,7 @@ export async function init(canvas, opt = {}) {
     parts.forEach(([p, col, lab]) => { const w = g.measureText(p).width; g.fillStyle = '#fff'; g.fillText(p, x, -10);
       const tm = marks[p]; if (col && tm != null) { const k = out(clamp((t - tm) / .35)); const dim = hl && !hl[p] ? .25 : 1;
         if (k > 0) { g.save(); g.globalAlpha = dim; D.rr(g, x - 4, 56, (w + 8) * k, 16, 8); g.fillStyle = C[col]; g.fill();
-          g.font = `800 46px ${FONTS.ar}`; g.textAlign = 'center'; g.fillStyle = C[col]; g.globalAlpha = dim * clamp((t - tm) / .3); g.fillText(lab, x + w / 2, p === '7' || p === '12' ? 186 : 124); g.restore(); g.font = `800 118px ${FONTS.label}`; g.textAlign = 'left'; } }
+          g.font = `800 46px ${FONTS.ar}`; g.textAlign = 'center'; g.fillStyle = C[col]; g.globalAlpha = dim * clamp((t - tm) / .3); g.fillText(lab, x + w / 2, p === '7' || p === '12' ? 186 : 124); g.restore(); g.font = `800 ${fs}px ${FONTS.label}`; g.textAlign = 'left'; } }
       x += w; });
     g.restore();
   };
@@ -154,8 +155,8 @@ export async function init(canvas, opt = {}) {
   S.restaurantSlow = (t, lt, s) => {
     S.restaurant(t, lt); g.fillStyle = 'rgba(60,40,60,.35)'; g.fillRect(0, 0, 1080, 1920);
     [0, 1, 2].forEach(i => D.star(g, 380 + i * 160, 440, 58, .15));
-    const k = clamp(lt / (s.t1 - s.t0)), x = lerp(200, 620, k);
-    D.stick(g, 'seller', { x, y: 1420, s: .5, face: 1, eyes: 'half', legs: walkLegs(t, 3), mouth: 0, bob: Math.sin(t * 3) * 3, arms: [[20, 0], [-100, -170]],
+    const k = clamp(lt / (s.t1 - s.t0)), x = lerp(540, 900, k);
+    D.stick(g, 'seller', { x, y: 1480, s: .55, face: 1, eyes: 'half', legs: walkLegs(t, 3), mouth: 0, bob: Math.sin(t * 3) * 3, arms: [[20, 0], [-100, -170]],
       hold: (gg, h) => { gg.beginPath(); gg.ellipse(h[0], h[1] - 8, 50, 12, 0, 0, Math.PI * 2); gg.fillStyle = '#fff'; gg.fill(); gg.lineWidth = 5; gg.strokeStyle = C.ink; gg.stroke(); } });
     D.label(g, 540, 1180 - 30, '…', '#fff', C.ink, 60, .9);
   };
@@ -221,7 +222,7 @@ export async function init(canvas, opt = {}) {
   };
   S.bullets = (t, lt) => {
     market(540, 1100, 1.5); g.fillStyle = 'rgba(30,25,40,.35)'; g.fillRect(0, 0, 1080, 1920);
-    D.stick(g, 'anass', P('anass', t, 1.3, { x: 300, y: 1800, s: 1.8, face: 1, eyes: 'n', arms: [[-10, 0], [-120, -170]], look: [-14, 0] }));
+    D.stick(g, 'anass', P('anass', t, 1.3, { x: 300, y: 1800, s: 1.8, face: 1, eyes: 'n', arms: [[-15, 0], [115, 135]], look: [4, -4], mouth: mouthOf('anass', t) || 'smirk' }));
     ['L17/الفئة', 'L17/الجيل', 'L17/الحرف'].forEach((b, i) => { const k = back(clamp((t - T(b)) / .4)); if (k <= 0) return;
       g.save(); g.translate(760, 560 + i * 200); g.scale(k, k); D.rr(g, -230, -70, 460, 140, 70); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 8; g.strokeStyle = C.ink; g.stroke();
       g.beginPath(); g.arc(150, 0, 40, 0, 7); g.fillStyle = [C.yellow, C.blue, C.green][i]; g.fill(); g.stroke(); g.fillStyle = C.ink; g.font = `800 48px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), 150, 3);
