@@ -99,4 +99,4 @@ export const KEYWORDS = ['500', 'دولار', 'Claude', 'Duet', 'Anthropic', 'ch
 
 // sound: music cues (procedural underscore in audio.mjs) — [beat, cue]
 export const MUSIC = [['L2', 'beat'], ['L5', 'hats'], [['L10', 0], 'riser'], ['L11', 'drop'], ['L12', 'return'], ['L13', 'outro']];
-export const MIX = { music: .2, sfx: .22 };   // under a compressed, loud voice; music also sidechain-ducked ~ −12 dB while the voice speaks
+export const MIX = { music: .7, sfx: .45 };   // measured: voice −19.4, music −31.5 (≈12 dB under), SFX ≈ −28 LUFS before the final −14 LUFS gain
