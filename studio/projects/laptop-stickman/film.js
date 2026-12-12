@@ -1,5 +1,5 @@
 // Laptop stickman reel — renderAt(t) depends only on t. Texts, colours, timings and scenes live in config.js; word times in timing.json.
-import { LINES, SCENES, TEXT, CAPTION, KEYWORDS, COLORS as C, FONTS, LOOP } from './config.js';
+import { LINES, SCENES, TEXT, CAPTION, KEYWORDS, COLORS as C, FONTS, LOOP, VOICE } from './config.js';
 import * as D from './draw.js';
 const { clamp, lerp, seg, ease, out, back, spring, rnd } = D;
 const strip = w => w.replace(/[ً-ْـ،.…؟?:!,"«»]/g, '');
@@ -17,7 +17,7 @@ export async function init(canvas, opt = {}) {
   const load = opt.load || (async f => { const r = await fetch('./' + f); if (!r.ok) throw 0; return r.json(); });
   let timing; try { timing = await load('timing.json'); } catch { timing = fakeTiming(); }
   let env = null; try { env = await load('env.json'); } catch { }
-  const words = timing.words.map(w => ({ ...w, t: w.s, te: w.e }));
+  const SP = VOICE.speed, words = timing.words.map(w => ({ ...w, t: w.s / SP, te: w.e / SP }));
   const END = words.at(-1).te + LOOP.tail;
   const lineWords = n => words.filter(w => w.line === n);
   const find = ref => { const [L, q] = ref.split('/'), n = +L.slice(1), ws = lineWords(n); if (!ws.length) throw new Error('no line ' + ref);
@@ -28,17 +28,22 @@ export async function init(canvas, opt = {}) {
   const SC = SCENES.map((s, i) => ({ ...s, t0: i === 0 ? 0 : T(s.at) - .06 }));
   SC.forEach((s, i) => s.t1 = i < SC.length - 1 ? SC[i + 1].t0 : END);
   const byId = Object.fromEntries(SC.map(s => [s.id, s]));
+  // a new framing at least every ~2 s: long scenes get punch-in cuts snapped to word starts
+  const SHOTS = [[1, 0, 0], [1.14, -60, -40], [1.07, 70, 30]];
+  SC.forEach(s => { s.cuts = [s.t0]; const d = s.t1 - s.t0, k = Math.ceil(d / 2.1);
+    for (let i = 1; i < k; i++) { const want = s.t0 + d * i / k; const w = words.filter(x => x.t > s.t0 + .8 && x.t < s.t1 - .8).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0];
+      if (w && w.t - s.cuts.at(-1) > 1.2) s.cuts.push(w.t - .03); } });
   // who is speaking at t, and how open the mouth is (voice loudness from env.json when present)
   const speaker = t => { const w = words.find(w => t >= w.t - .03 && t <= w.te + .05); return w ? LINES[w.line - 1].sp : null; };
   const lineAt = t => { let n = 0; for (const w of words) if (w.t <= t + .05) n = w.line; return n; };
   const mouthOf = (who, t) => { if (speaker(t) !== who) return 0;
-    if (env) { const v = env.rms[Math.floor(t * env.fps)] ?? 0; return v < env.q[0] ? 0 : v < env.q[1] ? 1 : v < env.q[2] ? 2 : 3; }
+    if (env) { const v = Math.max(env.rms[Math.floor(t * SP * env.fps)] ?? 0, env.rms[Math.floor(t * SP * env.fps) + 1] ?? 0); return v < env.q[0] ? 0 : v < env.q[1] ? 1 : v < env.q[2] ? 2 : 3; }
     return [1, 2, 3, 2, 1, 2][Math.floor(t * 13) % 6]; };
   const blink = (t, o) => { const p = (t + o) % 3.4; return p < .12 ? 1 : 0; };
   const W = s => T(s);
   // ---------- sound events (whoosh on cuts, pops, dings, sting, confetti) ----------
   const events = [];
-  SC.forEach((s, i) => { if (i) events.push({ t: s.t0, type: 'whoosh' }); });
+  SC.forEach((s, i) => { if (i) events.push({ t: s.t0, type: 'whoosh' }); (s.cuts || []).slice(1).forEach(c => events.push({ t: c, type: 'tick' })); });
   const ev = (b, v) => { try { events.push({ t: T(b), type: v }); } catch { } };
   ev('L1', 'sparkle'); ev(['L1/3500', .05], 'pop'); ev('L3/ومالها', 'pop'); ev('L4/لا', 'pop');
   ev('L7/Core', 'ding'); ev(['L7/Core', .45], 'ding'); ev(['L7/Core', .9], 'ding');
@@ -191,6 +196,9 @@ export async function init(canvas, opt = {}) {
   };
   S.letters = (t, lt) => {
     g.fillStyle = '#2C3140'; g.fillRect(0, 0, 1080, 1920);
+    g.save(); g.font = `800 96px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const nm = 'Core i7-7500', wn = g.measureText(nm).width, wu = g.measureText('U').width;
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'left'; g.fillText(nm, 540 - (wn + wu) / 2, 420); g.fillStyle = C.green; g.fillText('U', 540 - (wn + wu) / 2 + wn, 420 + Math.sin(t * 5) * 6);
+    D.rr(g, 540 + (wn - wu) / 2 - 6, 480, wu + 12, 14, 7); g.fill(); g.restore();
     const ku = back(clamp((t - T('L12/U')) / .5)), kh = back(clamp((t - T('L12/H')) / .5));
     const card = (x, ch, col, k, icon, lab) => { if (k <= 0) return; g.save(); g.translate(x, 860); g.scale(k, k);
       D.rr(g, -200, -260, 400, 520, 40); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 10; g.strokeStyle = C.ink; g.stroke();
@@ -242,7 +250,8 @@ export async function init(canvas, opt = {}) {
     t = clamp(t, 0, END);
     const s = SC.find(x => t >= x.t0 && t < x.t1) || SC.at(-1), lt = t - s.t0, dur = s.t1 - s.t0;
     g.save(); g.fillStyle = C.paper; g.fillRect(0, 0, 1080, 1920);
-    const [z0, z1, cx, cy] = s.cam, z = lerp(z0, z1, ease(clamp(lt / dur)));
+    const ci = s.cuts.filter(c => c <= t).length - 1, GR = ['sticker', 'letters', 'calendar', 'phone', 'restaurant', 'restaurantSlow'].includes(s.kind), sh = GR ? [[1, 0, 0], [1.06, 0, 20], [1.03, 0, -10]][ci % 3] : SHOTS[ci % 3];
+    const [z0, z1, cx0, cy0] = s.cam, z = lerp(z0, z1, ease(clamp(lt / dur))) * sh[0], cx = cx0 + sh[1], cy = cy0 + sh[2];
     g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy);
     (S[s.id] || S[s.kind])(t, lt, s);
     g.restore();

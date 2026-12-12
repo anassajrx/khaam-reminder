@@ -29,7 +29,14 @@ def sim(a, b):
   if re.search(r'\d', a) and re.search(r'\d', b): best = max(best, .7)
   return best
 mine = [(li + 1, w) for li, (_, t) in enumerate(LINES) for w in t.split()]
-ws = [w for p in P if p['words'] for w in p['words'] if norm(w['w'])]
+# keep only sane stamps (Whisper loops on some pieces: all words at one time, outside the piece)
+ws = []
+for p in P:
+  pw = [w for w in (p['words'] or []) if norm(w['w']) and p['from'] - .05 <= w['s'] <= p['to'] + .05]
+  if len(pw) > 3 and len(set(w['s'] for w in pw)) < len(pw) / 2: pw = []
+  ws += pw
+# pieces Whisper could not read: their line starts where the piece starts (pause map)
+FIXSTART = {5: 16.85}
 n, m = len(mine), len(ws)
 INF = 1e9; D = [[INF] * (m + 1) for _ in range(n + 1)]; B = [[None] * (m + 1) for _ in range(n + 1)]; D[0][0] = 0
 for i in range(n + 1):
@@ -53,6 +60,11 @@ st = [ws[match[k]]['s'] if match[k] is not None else None for k in range(n)]
 for k in range(1, n):
   if st[k] is not None and st[k - 1] is not None and st[k] <= st[k - 1]: st[k] = None
 dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', os.path.join(here, 'voice.mp3')], capture_output=True, text=True).stdout)
+for li, t0 in FIXSTART.items():
+  k = next(k for k in range(n) if mine[k][0] == li); st[k] = t0
+  for k2 in range(k + 1, n):
+    if mine[k2][0] != li: break
+    if st[k2] is not None and st[k2] < t0: st[k2] = None
 anchors = [(-1, max(0, (ws[0]['s'] if ws else 0) - .3))] + [(k, st[k]) for k in range(n) if st[k] is not None] + [(n, min(dur, ws[-1]['e'] + .2 if ws else dur))]
 L = [max(2, len(norm(w))) for _, w in mine]
 for (k0, t0), (k1, t1) in zip(anchors, anchors[1:]):

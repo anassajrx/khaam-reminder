@@ -2,7 +2,7 @@
 // Everything is drawn in code (Canvas 2D). No photos, no AI video, no real brand logos.
 // Beats name a spoken word: 'L7/Core' = first word of line 7 containing "Core" ('L7' alone = the line's first word),
 // optionally with an offset in seconds: ['L7/Core', -.1]. Word times come from timing.json (the recording, aligned word by word).
-export const VOICE = { file: 'voice.mp3', speed: 1.0 };
+export const VOICE = { file: 'voice.mp3', speed: 1.25 };   // ElevenLabs dialogue, 95.4 s → 76.3 s; pitch kept (atempo)
 export const W = 1080, H = 1920;
 export const SAFE = { top: 220, bottom: 380 };          // no text above 220 px or below 1540 px
 
