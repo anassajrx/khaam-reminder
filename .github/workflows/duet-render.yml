@@ -105,8 +105,8 @@ jobs:
           N=$(echo '${{ needs.plan.outputs.segments }}' | jq length)
           : > segs/list.txt; for i in $(seq 0 $((N-1))); do echo "file 'seg-$i.mp4'" >> segs/list.txt; done
           ffmpeg -v error -y -f concat -safe 0 -i segs/list.txt -an -c:v copy segs/video.mp4
-          bash $D/mix.sh "$PWD/segs/video.mp4" "$PWD/duet-full.mp4"
-          cd studio && node engine/render.js duet --stills 0.9 && cp projects/duet/stills/t0.90.png projects/duet/cover.png
+          bash $D/mix.sh "$PWD/segs/video.mp4" "$PWD/segs/events-0.json" "$PWD/duet-full.mp4"
+          C=$(jq -r '.cover // 2.2' $D/ci.json); cd studio && node engine/render.js duet --stills $C && cp projects/duet/stills/t$(printf '%.2f' $C).png projects/duet/cover.png
       - name: Commit the final MP4 and cover
         run: |
           cp duet-full.mp4 $D/duet-full.mp4

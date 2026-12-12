@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+<style>
+@font-face{font-family:"Cairo";font-weight:900;src:url(/node_modules/@fontsource/cairo/files/cairo-arabic-900-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:"Cairo";font-weight:900;src:url(/node_modules/@fontsource/cairo/files/cairo-latin-900-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Cairo";font-weight:700;src:url(/node_modules/@fontsource/cairo/files/cairo-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:"Cairo";font-weight:700;src:url(/node_modules/@fontsource/cairo/files/cairo-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:500;src:url(/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:600;src:url(/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+html,body{margin:0;background:#05070F}
+html,body{margin:0;background:#05070F}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#05070F}
+#c{position:absolute;inset:0;width:1080px;height:1920px}
+#ui{position:absolute;inset:0;pointer-events:none}
+.title{position:absolute;left:40px;right:40px;text-align:center;direction:rtl;font-family:Cairo;font-weight:900;color:#FFB020;line-height:1.2;
+  text-shadow:0 0 28px rgba(255,176,32,.55),0 0 80px rgba(255,140,0,.25),0 6px 24px rgba(0,0,0,.6)}
+.title .w{display:inline-block;margin:0 .12em;will-change:transform}
+.title .k{color:#FFE2A0;font-size:1.28em;text-shadow:0 0 34px rgba(255,190,60,.95),0 0 100px rgba(255,150,20,.5),0 6px 24px rgba(0,0,0,.6)}
+.ctr{position:absolute;direction:ltr;text-align:right;font-family:"Barlow Condensed";font-weight:700;color:#FFE2A0;letter-spacing:2px;transform-origin:100% 0;
+  text-shadow:0 0 22px rgba(255,176,32,.95),0 0 60px rgba(255,140,0,.5)}
+.ctr small{font-size:.62em;font-weight:600;color:#FFB020;margin-right:6px;vertical-align:.18em}
+.ctr i{display:block;font:600 22px Inter;color:rgba(255,210,140,.75);letter-spacing:5px;font-style:normal;text-shadow:none;margin-top:-6px}
+.ctr.red{color:#FFC2C8;text-shadow:0 0 22px rgba(255,59,78,.95),0 0 60px rgba(255,59,78,.5)} .ctr.red small{color:#FF3B4E} .ctr.red i{color:rgba(255,160,170,.9)}
+.ctr.gold{color:#FFF3D6;text-shadow:0 0 30px rgba(255,200,80,1),0 0 90px rgba(255,160,20,.7)}
+.loc{position:absolute;direction:ltr;display:flex;align-items:center;gap:14px;font:600 30px Inter;letter-spacing:5px;text-transform:uppercase;color:rgba(230,240,255,.92)}
+.loc b{width:14px;height:14px;border-radius:50%;background:#4DA3FF;box-shadow:0 0 0 6px rgba(77,163,255,.22),0 0 22px #4DA3FF}
+.loc span{display:block;height:2px;width:70px;background:linear-gradient(90deg,#4DA3FF,transparent)}
+.cap{position:absolute;left:60px;right:60px;text-align:center;direction:rtl;font-family:Cairo;font-weight:900;color:#F3F6FF;line-height:1.3;
+  text-shadow:0 4px 18px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.95),0 0 2px #000;padding:18px 0 24px;background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(5,7,15,.62),rgba(5,7,15,0) 100%)}
+.cap .w{display:inline-block;margin:0 .1em}
+.cap .k{color:#FFB020;text-shadow:0 0 24px rgba(255,176,32,.6),0 4px 18px rgba(0,0,0,.85)}
+.no{position:absolute;left:0;right:0;text-align:center;direction:rtl;font-family:Cairo;font-weight:900;font-size:340px;line-height:1;color:#FF3B4E;
+  text-shadow:0 0 50px rgba(255,59,78,.9),0 0 140px rgba(255,59,78,.5),0 10px 30px rgba(0,0,0,.7)}
+.chip{position:absolute;left:150px;right:150px;text-align:center;direction:ltr;font-family:"Barlow Condensed";font-weight:700;font-size:64px;letter-spacing:4px;color:#05070F;background:#FFB020;border-radius:60px;padding:10px 30px;
+  box-shadow:0 0 40px rgba(255,176,32,.6),0 10px 30px rgba(0,0,0,.5)} .chip b{display:inline-block;margin:0 14px}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas><div id="ui"></div></div>
+<script type="module">
+await document.fonts.load('900 80px Cairo', 'طA'); await document.fonts.load('700 80px Cairo', 'طA'); await document.fonts.load('700 80px "Barlow Condensed"', '0'); await document.fonts.load('600 80px "Barlow Condensed"', '0');
+await document.fonts.load('600 30px Inter', 'A'); await document.fonts.load('500 30px Inter', 'A');
+const { init } = await import('./film.js');
+const film = await init(document.getElementById('c'), document.getElementById('ui'));
+window.DURATION = film.duration; window.EVENTS = film.events; window.SCENES = film.scenes;
+window.renderAt = (t) => { film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>
