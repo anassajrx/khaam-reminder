@@ -92,4 +92,4 @@ export const LOOP = { tail: .6 };     // seconds held after the last word; the l
 // Storyboard sample (first look): scene ids and the time inside each to show.
 export const STORYBOARD = [['hook', .9], ['seller', 1.4], ['sticker', 2.6], ['calendar', 3.2], ['bullets', 4.2]];
 
-export const MIX = { music: .32, sfx: .5 };   // music ducked about −12 dB under the voice; final mix −14 LUFS
+export const MIX = { music: .6, sfx: .5 };    // calm music about −12 dB under the voice, no noise beds; final mix −14 LUFS
