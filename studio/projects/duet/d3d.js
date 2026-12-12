@@ -69,7 +69,7 @@ export function deskWorld() {
   const fill = new THREE.PointLight(0xffb020, 3, 9, 2); fill.position.set(0, 2.2, 4.5); scene.add(fill);
   const cam = new THREE.PerspectiveCamera(40, 1080 / 1920, .05, 400);
   // desk: dark lacquer with a faint sheen
-  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x060a14, roughness: .38, metalness: .5, envMapIntensity: .1 }));
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x04060d, roughness: .82, metalness: .05, envMapIntensity: .1 }));
   desk.rotation.x = -Math.PI / 2; scene.add(desk);
   // contact shadow + gold light pool under the glyph
   const shadowTex = canvasTex(256, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -263,7 +263,7 @@ export function phoneWorld(screenCanvas) {
     lens.rotation.x = Math.PI / 2; lens.position.set(x, y, -.05); bump.add(lens); const rng = new THREE.Mesh(new THREE.TorusGeometry(.155, .02, 8, 32), new THREE.MeshStandardMaterial({ color: 0x8a96ad, roughness: .2, metalness: 1 })); rng.position.set(x, y, -.09); bump.add(rng); }
   const glow = glowSprite(0x4da3ff, 7, .2); glow.position.z = -.6; phone.add(glow);
   // floor for the face-down beat
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x070b16, roughness: .35, metalness: .5, envMapIntensity: .12 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: .8, metalness: .05, envMapIntensity: .1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
   // USAGE meter: glass tube that fills with gold
   const meter = new THREE.Group(); meter.position.set(2.15, -.2, 0); scene.add(meter);
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, 3.6, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x9fc8ff, transparent: true, opacity: .16, roughness: .05, metalness: .2, side: THREE.DoubleSide, depthWrite: false }));
