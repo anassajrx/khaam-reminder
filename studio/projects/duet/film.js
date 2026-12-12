@@ -12,7 +12,7 @@ import * as D from './d2d.js';
 // ---------- post: grain, vignette, chromatic aberration, whip blur, flash, punch-in zoom ----------
 const Cine = {
   uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1080, 1920) }, uTime: { value: 0 }, uVig: { value: .7 }, uGrain: { value: .05 },
-    uCA: { value: 1.7 }, uBlur: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, .85, .55) }, uZoom: { value: 1 }, uDim: { value: 0 } },
+    uCA: { value: 1.0 }, uBlur: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, .85, .55) }, uZoom: { value: 1 }, uDim: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes, uBlur; uniform float uTime, uVig, uGrain, uCA, uFlash, uZoom, uDim; uniform vec3 uFlashCol; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }

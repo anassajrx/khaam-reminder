@@ -62,6 +62,7 @@ export function setupEnv(renderer) {
   panel(1.4, 11, 0x6fb0ff, 5, [8.5, 1, -3]);  // cool strip, right/back
   panel(1.2, 11, 0xffffff, 3.5, [-8.5, 1, 2]); // white strip, left
   panel(11, 1.6, 0xffa830, 2.2, [0, -3, 8.5]); // warm bounce, front-low
+  panel(7, 4, 0xfff0d8, 4.5, [1.5, 2.5, 9]);     // big front softbox (lights the coin edges facing the camera)
   ENV = pm.fromScene(s, .015).texture; return ENV; }
 // glossy black lacquer: a mirror under a dark, lit, semi-transparent top layer
 function glossFloor(scene, y, dim = .8) {
