@@ -121,13 +121,13 @@ function skeleton(g, lt) { g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0
 function compare(g, lt) {
   txt(g, X.cmpTitle, 40, 200, { size: 34, w: 700 });
   const P = X.prices, best = P.indexOf(Math.min(...P));
-  P.forEach((p, i) => { const a = easeOut(seg(lt, i * .15, i * .15 + .35)); if (a <= 0) return; const x = 40 + i * 340, y = 260 + (1 - a) * 40, isB = i === best && lt > .9;
+  P.forEach((p, i) => { const a = easeOut(seg(lt, i * .15, i * .15 + .35)); if (a <= 0) return; const x = 40 + i * 340, y = 260 + (1 - a) * 40, isB = i === best && lt > .55;
     g.save(); g.globalAlpha = a; glowRect(g, x, y, 310, 470, 26, isB ? '#FFB020' : 'rgba(77,163,255,.5)', isB ? 40 : 12, isB ? 'rgba(40,30,8,.9)' : 'rgba(14,22,48,.92)', isB ? 4 : 2);
     txt(g, X.cmpNames[i], x + 30, y + 60, { size: 26, w: 600, color: '#CFE6FF' });
     g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, x + 30, y + 100, 250, 120, 16); g.fill();
-    const v = Math.round(lerp(p * 1.6, p, easeOut(seg(lt, .1 + i * .15, .8 + i * .15))));
+    const v = Math.round(lerp(p * 1.4, p, easeOut(seg(lt, .05 + i * .1, .45 + i * .1))));
     txt(g, '$' + v, x + 30, y + 300, { size: 92, w: 700, f: F.num, color: isB ? '#FFB020' : C.white, glow: isB ? 'rgba(255,176,32,.8)' : null });
-    if (isB) { const b = pop(lt, .9); at(g, x + 230, y + 410, b, 0, () => { rr(g, -70, -26, 140, 52, 26); g.fillStyle = '#FFB020'; g.fill(); txt(g, X.best, 0, 2, { size: 24, w: 700, align: 'center', color: '#05070F', ls: 3 }); }); }
+    if (isB) { const b = pop(lt, .55); at(g, x + 230, y + 410, b, 0, () => { rr(g, -70, -26, 140, 52, 26); g.fillStyle = '#FFB020'; g.fill(); txt(g, X.best, 0, 2, { size: 24, w: 700, align: 'center', color: '#05070F', ls: 3 }); }); }
     g.restore(); });
 }
 function formFill(g, lt, k) {
@@ -176,7 +176,7 @@ export function sChatbot(g, lt, t, k) {
 // 5. the "secretary" card slides in beside the buzzing phone
 export function sSecretary(g, lt, t, k) {
   const a = easeOut(seg(lt, k.card, k.card + .45)); if (a <= 0) return;
-  const x = lerp(1180, 600, a), y = 420;
+  const x = lerp(1180, 600, a), y = 1000;
   g.save(); g.translate(x, y); g.rotate(-.04 * (1 - a)); glowRect(g, 0, 0, 420, 190, 30, '#FFB020', 36, 'rgba(26,20,6,.92)', 3);
   txt(g, X.agentTag, 34, 52, { size: 22, w: 600, color: 'rgba(255,226,160,.85)', ls: 5 }); txt(g, X.secretary, 34, 122, { size: 64, w: 700, f: F.num, color: '#FFB020', glow: 'rgba(255,176,32,.7)', ls: 2 });
   g.restore();
@@ -248,18 +248,18 @@ export function sThumb(g, lt, t, k, bx, by) {
   if (a <= 0 || up >= 1) return; const x = bx + 60, y = lerp(1900, by + 10, a) + up * 500 + down * 8;
   g.save(); g.translate(x, y); g.rotate(-.35); g.globalAlpha = 1 - up;
   const gr = g.createLinearGradient(-80, 0, 80, 0); gr.addColorStop(0, '#2A3A66'); gr.addColorStop(.5, '#4DA3FF'); gr.addColorStop(1, '#2A3A66');
-  g.shadowColor = 'rgba(77,163,255,.8)'; g.shadowBlur = 40; g.fillStyle = gr; rr(g, -78, 0, 156, 560, 78); g.fill();
-  g.shadowBlur = 0; g.fillStyle = 'rgba(207,230,255,.35)'; rr(g, -48, 22, 96, 110, 40); g.fill(); g.restore();
+  g.shadowColor = 'rgba(77,163,255,.8)'; g.shadowBlur = 40; g.fillStyle = gr; rr(g, -64, 0, 128, 440, 64); g.fill();
+  g.shadowBlur = 0; g.fillStyle = 'rgba(207,230,255,.35)'; rr(g, -40, 18, 80, 92, 34); g.fill(); g.restore();
 }
 // 11. whisper: the label card over the dimmed coins
 export function sCredit(g, lt, t, k) {
   const a = easeOut(seg(lt, k.card, k.card + .45)); if (a <= 0) return;
-  const y = lerp(1180, 1010, a); g.save(); g.globalAlpha = a; glowRect(g, 110, y, 860, 210, 36, '#FFB020', 40, 'rgba(22,16,4,.9)', 3);
+  const y = lerp(1180, 940, a); g.save(); g.globalAlpha = a; glowRect(g, 110, y, 860, 230, 36, '#FFB020', 40, 'rgba(22,16,4,.9)', 3);
   const parts = X.creditCard; txt(g, parts[0], 160, y + 70, { size: 54, w: 700, f: F.num, color: '#FFB020', ls: 3, glow: 'rgba(255,176,32,.6)' });
   txt(g, '·', 400, y + 70, { size: 54, w: 700, f: F.num, color: 'rgba(255,226,160,.6)' }); txt(g, parts[1], 440, y + 70, { size: 54, w: 700, f: F.num, color: '#FFE2A0', ls: 3 });
-  let x = 160; X.plans.forEach((p, i) => { const pa = pop(lt, k.plans[i] ?? k.card + .3 + i * .2); if (pa <= 0) { font(g, 700, 40, F.num); x += g.measureText(p).width + 60; return; }
-    font(g, 700, 40, F.num); const w = g.measureText(p).width + 40; at(g, x + w / 2, y + 150, pa, 0, () => { rr(g, -w / 2, -30, w, 60, 30); g.fillStyle = 'rgba(255,176,32,.18)'; g.fill(); g.strokeStyle = '#FFB020'; g.lineWidth = 2; g.stroke();
-      txt(g, p, 0, 3, { size: 40, w: 700, f: F.num, align: 'center', color: '#FFE2A0', ls: 2 }); }); x += w + 20; });
+  let x = 160; X.plans.forEach((p, i) => { const pa = pop(lt, k.plans[i] ?? k.card + .3 + i * .2); if (pa <= 0) { font(g, 700, 48, F.num); x += g.measureText(p).width + 70; return; }
+    font(g, 700, 48, F.num); const w = g.measureText(p).width + 48; at(g, x + w / 2, y + 160, pa, 0, () => { rr(g, -w / 2, -34, w, 68, 34); g.fillStyle = 'rgba(255,176,32,.18)'; g.fill(); g.strokeStyle = '#FFB020'; g.lineWidth = 2; g.stroke();
+      txt(g, p, 0, 3, { size: 48, w: 700, f: F.num, align: 'center', color: '#FFE2A0', ls: 2 }); }); x += w + 22; });
   g.restore();
 }
 // 12. the week strip (MON → SUN): the credit is gone at SUN, a fresh one on MON; then the calendar flips to 8 JAN
@@ -289,7 +289,7 @@ export function sWeek(g, lt, t, k) {
 // 13. CTA: a share arrow over the phone
 export function sShare(g, lt, t, k) {
   const a = seg(lt, k.share, k.share + .5); if (a <= 0) return; const b = .5 + .5 * Math.sin((lt - k.share) * 7), off = 10 * b;
-  g.save(); g.translate(790 + off, 520 - off); g.rotate(-.3); g.globalAlpha = smooth(a * 2) * (1 - smooth(seg(lt, k.shareOut, k.shareOut + .3)));
+  g.save(); g.translate(700 + off, 820 - off); g.rotate(-.3); g.globalAlpha = smooth(a * 2) * (1 - smooth(seg(lt, k.shareOut, k.shareOut + .3)));
   g.strokeStyle = '#FFB020'; g.lineWidth = 30; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = '#FFB020'; g.shadowBlur = 40;
   const p = easeOut(a); g.beginPath(); g.moveTo(-170, 120); g.quadraticCurveTo(-150, -40, 80, -40); g.stroke();
   if (p > .6) { g.beginPath(); g.moveTo(10, -120); g.lineTo(100, -40); g.lineTo(10, 40); g.stroke(); }

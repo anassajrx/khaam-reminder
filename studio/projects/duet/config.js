@@ -64,7 +64,7 @@ export const SCENES = [
   { name: 'buzz',     world: 'phone',   mode: 'buzz',     from: 'L5', screen: 'buzz', draw: 'sSecretary', k: { buzz: .15, card: 'L5/secretary' } },
   { name: 'morning',  world: 'void',    mode: 'sunrise',  from: 'L6', draw: 'sMorning', k: { collapse: 'L6/وكيقول' } },
   { name: 'clash',    world: 'void',    from: 'L7', draw: 'sClash', k: { stamp: 'L7/باقي', bell: 'L7/كيفكّرك', meet: 'L7/عندك', warn: 'L7/قبل' } },
-  { name: 'browser',  world: 'browser', from: 'L8', k: { tabs: ['L8/browser', 'L8/كيدخل', 'L8/للـsites', ['L8/للـsites', .45]], cmp: 'L8/كيقارن', form: 'L8/كيعمّر' } },
+  { name: 'browser',  world: 'browser', from: 'L8', k: { tabs: ['L8/browser', 'L8/ديالو', 'L8/كيدخل', ['L8/كيدخل', .25]], cmp: 'L8/للـsites', form: 'L8/كيعمّر' } },
   { name: 'facedown', world: 'phone',   mode: 'facedown', from: 'L8/وانت', screen: 'off' },
   { name: 'send',     world: 'void',    mode: 'red',      from: 'L9', hard: true, draw: 'sSend', k: { freeze: 'L9/بلا', no: 'L9/لا!' } },
   { name: 'approve',  world: 'phone',   mode: 'approve',  from: 'L10', screen: 'approve', draw: 'sThumb', k: { sheet: 'L10/كيتسناك', press: 'L10/approve' } },

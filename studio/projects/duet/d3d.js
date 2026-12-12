@@ -64,12 +64,12 @@ export function deskWorld() {
   const scene = new THREE.Scene(); scene.environment = ENV; scene.fog = new THREE.Fog(0x05070f, 14, 60);
   const sky = backdrop(scene, COLORS.bg1, COLORS.bg0, 0x1a2c66);
   const hemi = new THREE.HemisphereLight(0x5a7cc8, 0x05070f, .5); scene.add(hemi);
-  const key = new THREE.SpotLight(0xffd08a, 60, 30, .55, .6, 1.6); key.position.set(-1.5, 6.5, 5.5); key.target.position.set(0, .8, 0); scene.add(key, key.target);
+  const key = new THREE.SpotLight(0xffd08a, 42, 30, .55, .6, 1.6); key.position.set(-1.5, 6.5, 5.5); key.target.position.set(0, .8, 0); scene.add(key, key.target);
   const rim = new THREE.PointLight(0x4da3ff, 18, 14, 1.8); rim.position.set(2.6, 2.6, -2.2); scene.add(rim);
-  const fill = new THREE.PointLight(0xffb020, 6, 8, 2); fill.position.set(0, .4, 2.4); scene.add(fill);
+  const fill = new THREE.PointLight(0xffb020, 3, 9, 2); fill.position.set(0, 2.2, 4.5); scene.add(fill);
   const cam = new THREE.PerspectiveCamera(40, 1080 / 1920, .05, 400);
   // desk: dark lacquer with a faint sheen
-  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: .32, metalness: .55, envMapIntensity: .6 }));
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: .5, metalness: .35, envMapIntensity: .45 }));
   desk.rotation.x = -Math.PI / 2; scene.add(desk);
   // contact shadow + gold light pool under the glyph
   const shadowTex = canvasTex(256, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -135,8 +135,8 @@ export function deskWorld() {
     sp.needsUpdate = true; sparks.material.opacity = diss > 0 && diss < 1 ? Math.sin(Math.PI * clamp(diss * 1.2)) * .95 : 0;
     // lights: impact flare at t≈0, dim for the whisper
     const flare = mode === 'hook' || mode === 'loop' ? Math.exp(-Math.abs(tt + .02) * 7) : 0;
-    key.intensity = lerp(60, 26, dim) + 40 * flare; rim.intensity = lerp(18, 4, dim); hemi.intensity = lerp(.5, .12, dim); fill.intensity = 6 + 10 * flare;
-    pool.material.opacity = (.22 + .3 * flare) * (1 - diss * .8); sh.material.opacity = 1 - diss;
+    key.intensity = lerp(42, 20, dim) + 30 * flare; rim.intensity = lerp(18, 4, dim); hemi.intensity = lerp(.5, .12, dim); fill.intensity = 3 + 6 * flare;
+    pool.material.opacity = (.1 + .2 * flare) * (1 - diss * .8); sh.material.opacity = 1 - diss;
     // camera
     let p, l;
     if (mode === 'hook' || mode === 'loop') {
@@ -252,12 +252,15 @@ export function phoneWorld(screenCanvas) {
   const rimG = new THREE.PointLight(0xffb020, 0, 10, 1.6); rimG.position.set(-3.2, -1, 1.5); scene.add(rimG);
   const cam = new THREE.PerspectiveCamera(36, 1080 / 1920, .05, 400);
   const phone = new THREE.Group(); scene.add(phone);
-  const bodyM = new THREE.MeshStandardMaterial({ color: 0x151b28, roughness: .3, metalness: .85, envMapIntensity: 1.1 });
+  const bodyM = new THREE.MeshStandardMaterial({ color: 0x10141e, roughness: .42, metalness: .8, envMapIntensity: .8 });
   const body = new THREE.Mesh(new RoundedBoxGeometry(2.3, 4.78, .24, 6, .3), bodyM); phone.add(body);
   const bezel = new THREE.Mesh(new RoundedBoxGeometry(2.2, 4.68, .02, 6, .26), new THREE.MeshBasicMaterial({ color: 0x020305 })); bezel.position.z = .121; phone.add(bezel);
   const stex = new THREE.CanvasTexture(screenCanvas); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 8;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.58), new THREE.MeshBasicMaterial({ map: stex, transparent: true, toneMapped: false })); screen.position.z = .133; phone.add(screen);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.58), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .06, roughness: .05, metalness: 0 })); glass.position.z = .136; phone.add(glass);
+  const bump = new THREE.Group(); bump.position.set(-.5, 1.72, -.15); phone.add(bump);
+  bump.add(new THREE.Mesh(new RoundedBoxGeometry(.95, .95, .07, 4, .2), new THREE.MeshStandardMaterial({ color: 0x1d2433, roughness: .25, metalness: .8 })));
+  for (const [x, y] of [[-.2, .2], [.2, -.2], [-.2, -.2]]) { const lens = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .08, 32), new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: .1, metalness: .3 }));
+    lens.rotation.x = Math.PI / 2; lens.position.set(x, y, -.05); bump.add(lens); const rng = new THREE.Mesh(new THREE.TorusGeometry(.155, .02, 8, 32), new THREE.MeshStandardMaterial({ color: 0x8a96ad, roughness: .2, metalness: 1 })); rng.position.set(x, y, -.09); bump.add(rng); }
   const glow = glowSprite(0x4da3ff, 7, .2); glow.position.z = -.6; phone.add(glow);
   // floor for the face-down beat
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: .35, metalness: .5 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
@@ -271,9 +274,9 @@ export function phoneWorld(screenCanvas) {
   const fill = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 1, 40), fillM); meter.add(fill);
   const mlabel = labelSprite(TEXT.usage, 1.25, { color: '#CFE6FF', pill: 'rgba(8,14,32,.85)', stroke: '#4DA3FF' }); mlabel.position.set(0, -2.25, 0); meter.add(mlabel);
   // flying coins
-  const NC = 36, coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(.16, .16, .04, 32), goldMat(), NC); scene.add(coins);
+  const NC = 30, coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(.24, .24, .06, 32), goldMat(), NC); scene.add(coins);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = V(1, 1, 1);
-  const curve = new THREE.CubicBezierCurve3(V(-2.6, 3.4, 1.2), V(-.6, 4.4, 1.6), V(2.1, 3.6, .6), V(2.15, 1.5, 0));
+  const curve = new THREE.CubicBezierCurve3(V(-1.6, 3.2, 1.6), V(-.4, 4.0, 1.8), V(2.1, 3.4, .6), V(2.15, 1.5, 0));
   const bk = bokeh(scene, 130, [24, 16, 14], [0, 1, -10], [COLORS.blue, COLORS.cyan, 0x2b4a9c, COLORS.gold], .55, .55, 31);
   const W = { scene, cam, phone, tex: stex, meter, screen, sky, rimG };
   W.update = (lt, t, k = {}, mode = 'chat') => {
@@ -283,15 +286,15 @@ export function phoneWorld(screenCanvas) {
     const drift = Math.sin(t * .6) * .04;
     if (mode === 'usage') {
       // phone shifts left, the meter rises in on the right; coins arc into the tube
-      const a = smooth(seg(lt, 0, .6)); phone.position.x = lerp(0, -.95, a); phone.rotation.y = lerp(0, .22, a);
-      meter.visible = true; meter.position.y = -.2 - 4 * (1 - easeOut(seg(lt, .1, .7))); meter.position.x = 1.55;
+      const a = smooth(seg(lt, 0, .6)); phone.position.x = lerp(0, -.85, a); phone.rotation.y = lerp(0, .2, a);
+      meter.visible = true; meter.position.y = -.2 - 4 * (1 - easeOut(seg(lt, .1, .7))); meter.position.x = 1.4;
       const flow = seg(lt, k.flow ?? 1, (k.flow ?? 1) + 2.4), lvl = .08 + .55 * smooth(flow);
       fill.scale.y = 3.4 * lvl; fill.position.y = -1.7 + 1.7 * lvl;
       coins.visible = true;
       for (let i = 0; i < NC; i++) { const u = clamp(flow * 1.35 - i / NC * .55) ; const pt = curve.getPoint(Math.min(u, 1)); const vis = u > 0 && u < 1 ? 1 : 0;
         E.set(lt * 6 + i, lt * 4 + i * .7, 0); Q.setFromEuler(E); S.setScalar(vis * (.7 + .3 * Math.sin(i))); pt.x += Math.sin(i * 2.3) * .3 * (1 - u); pt.x += meter.position.x - 2.15; M.compose(pt, Q, S); coins.setMatrixAt(i, M); }
       coins.instanceMatrix.needsUpdate = true; rimG.intensity = 25 * smooth(flow);
-      const u = smooth(seg(lt, 0, end)); p = V(lerp(.6, .2, u), lerp(.3, .1, u), lerp(11.6, 10.6, u)); l = V(.3, -.1, 0);
+      const u = smooth(seg(lt, 0, end)); p = V(lerp(.45, .25, u), lerp(.5, .3, u), lerp(13.4, 12.6, u)); l = V(.25, .1, 0);
     } else if (mode === 'buzz') {
       const bz = k.buzz ?? .3, on = lt > bz && lt < bz + .5 || lt > bz + .7 && lt < bz + 1.2 ? 1 : 0;
       phone.position.x = on * .035 * Math.sin(lt * 140); phone.rotation.z = on * .02 * Math.sin(lt * 120 + 1); phone.rotation.y = -.18 + .1 * smooth(seg(lt, 0, end));
@@ -299,7 +302,7 @@ export function phoneWorld(screenCanvas) {
       const u = smooth(seg(lt, 0, end)); p = V(lerp(-.4, .3, u), lerp(.6, .3, u), lerp(9.8, 9.0, u)); l = V(lerp(0, .25, u), lerp(.2, 0, u), 0);
     } else if (mode === 'facedown') {
       phone.rotation.set(Math.PI / 2, 0, .35); phone.position.set(0, -2.6 + .125, 0); glow.material.opacity = 0;
-      const u = smooth(seg(lt, 0, end)); p = V(lerp(1.4, .7, u), lerp(1.6, .9, u), lerp(5.6, 4.8, u)); l = V(0, -2.5, 0);
+      const u = smooth(seg(lt, 0, end)); p = V(lerp(1.1, .6, u), lerp(3.4, 2.7, u), lerp(4.6, 3.9, u)); l = V(0, -2.5, -.2);
     } else if (mode === 'approve') {
       phone.rotation.y = lerp(.2, -.05, smooth(seg(lt, 0, end))); phone.rotation.x = -.06;
       const u = smooth(seg(lt, 0, end)); p = V(lerp(.2, 0, u), lerp(.1, .5, u), lerp(9.4, 8.0, u)); l = V(0, lerp(0, -.5, u), 0);
@@ -338,7 +341,7 @@ export function browserWorld(mainCanvas, backCanvases) {
     const end = k.end ?? 5, u = smooth(seg(lt, 0, end)), intro = easeOut(seg(lt, 0, .5));
     main.rotation.y = lerp(-.38, -.12, u) + .4 * (1 - intro); main.rotation.x = lerp(.08, .02, u); main.position.set(0, .1, 0);
     backs.forEach((b, i) => { b.position.z = -2.4 - i * .6 - 3 * (1 - intro); b.rotation.y = (i ? -.28 : .3) + .06 * Math.sin(t * .5 + i); });
-    camLook(cam, V(lerp(1.1, -.7, u), lerp(.5, -.1, u), lerp(9.6, 8.4, u)), V(lerp(.2, -.1, u), 0, 0));
+    camLook(cam, V(lerp(1.0, -.6, u), lerp(.5, -.1, u), lerp(12.6, 11.4, u)), V(lerp(.15, -.1, u), 0, 0));
   };
   return W;
 }
@@ -354,7 +357,7 @@ export function voidWorld() {
   const W = { scene, cam, sky };
   W.update = (lt, t, k = {}, mode = '') => {
     far.update(t); near.update(t * 1.3);
-    sky.uniforms.uWarm.value = mode === 'sunrise' ? smooth(seg(lt, 0, 1.2)) * (1 - .4 * smooth(seg(lt, 2.5, 4))) : mode === 'red' ? 0 : 0;
+    sky.uniforms.uWarm.value = mode === 'sunrise' ? .45 * smooth(seg(lt, 0, 1.0)) * (1 - .5 * smooth(seg(lt, 1.6, 3))) : 0;
     sky.uniforms.uGlow.value.set(mode === 'red' ? 0x5a0a14 : 0x1a3070);
     const u = smooth(seg(lt, 0, k.end ?? 4)); camLook(cam, V(lerp(-.6, .6, u), lerp(.4, -.4, u), lerp(6, 5.2, u)), V(0, 0, -10));
   };

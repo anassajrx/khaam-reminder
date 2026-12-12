@@ -132,7 +132,7 @@ export async function init(canvas, ui) {
     if (s.name === 'hook') h += hookTitle(t, 1 - smooth(seg(t, s.b - .25, s.b)));
     if (s.name === 'send' && lt > s.k.no - .05) { const p = lt - s.k.no; h += `<div class="no" style="top:470px;opacity:${smooth(seg(p, -.05, .06)).toFixed(3)};transform:scale(${(.8 + .2 * spring(p / .4) + .15 * Math.exp(-p * 5)).toFixed(3)})">${esc(TEXT.no)}</div>`; }
     if (s.name === 'comment' && lt > s.k.days) { const p = lt - s.k.days, a = smooth(seg(p, 0, .25)) * (1 - smooth(seg(lt, s.k.end - .35, s.k.end)));
-      h += `<div class="chip" style="top:300px;opacity:${a.toFixed(3)};transform:scale(${(.85 + .15 * spring(p / .5)).toFixed(3)})">${esc(TEXT.weekToDay[0])} <b>→</b> ${esc(TEXT.weekToDay[1])}</div>`; }
+      h += `<div class="chip" style="top:410px;opacity:${a.toFixed(3)};transform:scale(${(.85 + .15 * spring(p / .5)).toFixed(3)})">${esc(TEXT.weekToDay[0])} <b>→</b> ${esc(TEXT.weekToDay[1])}</div>`; }
     h += captions(t);
     ui.innerHTML = h;
   }
@@ -158,8 +158,8 @@ export async function init(canvas, ui) {
     whips.forEach((c, i) => { const d = t - c; if (d > -.16 && d < .45) { const v = d < 0 ? 220 * Math.exp(d * 22) : 220 * Math.exp(-d * 11); if (v > bl) { bl = v; dir = i % 2; fl = .08 * (d < 0 ? Math.exp(d * 30) : Math.exp(-d * 12)); zk = v / 220; }
       D.streak(g, seg(d, -.16, .3), i % 2); } });
     hards.forEach(c => { const d = t - c; if (d >= 0 && d < .2) fl = Math.max(fl, .16 * Math.exp(-d * 18)); });
-    if (s.name === 'hook') { bl = Math.max(bl, 240 * Math.exp(-t * 9)); fl = Math.max(fl, .2 * Math.exp(-t * 12)); dir = 1; }
-    if (s.name === 'loop') { const d = t - END; bl = 240 * Math.exp(d * 9); fl = .2 * Math.exp(d * 12); dir = 1; }   // lands exactly on frame 1
+    if (s.name === 'hook') { bl = Math.max(bl, 60 * Math.exp(-t * 9)); fl = Math.max(fl, .14 * Math.exp(-t * 12)); dir = 1; }
+    if (s.name === 'loop') { const d = t - END; bl = 60 * Math.exp(d * 9); fl = .14 * Math.exp(d * 12); dir = 1; }   // lands exactly on frame 1
     ovt.needsUpdate = true;
     U.uBlur.value.set(dir ? 0 : bl, dir ? bl : 0); U.uFlash.value = fl; U.uFlashCol.value.set(s.name === 'send' ? 0xff6070 : 0xffd9a0);
     U.uZoom.value = punch(t) * (1 + .06 * zk); U.uDim.value = s.name === 'whisper' ? smooth(seg(lt, 0, .6)) : 0;
