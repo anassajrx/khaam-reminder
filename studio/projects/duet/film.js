@@ -11,7 +11,7 @@ import * as D from './d2d.js';
 
 // ---------- post: grain, vignette, chromatic aberration, whip blur, flash, punch-in zoom ----------
 const Cine = {
-  uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1080, 1920) }, uTime: { value: 0 }, uVig: { value: .62 }, uGrain: { value: .05 },
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1080, 1920) }, uTime: { value: 0 }, uVig: { value: .7 }, uGrain: { value: .05 },
     uCA: { value: 1.7 }, uBlur: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, .85, .55) }, uZoom: { value: 1 }, uDim: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes, uBlur; uniform float uTime, uVig, uGrain, uCA, uFlash, uZoom, uDim; uniform vec3 uFlashCol; varying vec2 vUv;
@@ -20,7 +20,7 @@ const Cine = {
       return vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b); }
     void main(){ vec2 uv = .5 + (vUv - .5) / uZoom; vec3 c = vec3(0.);
       if (length(uBlur) > .5) { for (int i = 0; i < 18; i++) { float k = float(i) / 17. - .5; c += tap(uv + uBlur / uRes * k); } c /= 18.; } else c = tap(uv);
-      c += vec3(.004, .01, .03) * (1. - c);
+      c += vec3(.004, .01, .03) * (1. - c); float L = dot(c, vec3(.2126, .7152, .0722)); c *= mix(vec3(.96, 1., 1.07), vec3(1.05, 1., .93), smoothstep(.15, .8, L)); c = mix(vec3(L), c, 1.06);
       vec2 q = (vUv - .5) * vec2(1., .7); c *= 1. - (uVig + uDim * .35) * smoothstep(.2, .75, length(q) * 1.35);
       c *= 1. - uDim * .25;
       c += (h(vUv * uRes + fract(uTime * 7.31) * 100.) - .5) * uGrain;

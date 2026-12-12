@@ -5,13 +5,24 @@ import { clamp, seg, lerp, smooth, easeOut, spring } from './d3d.js';
 
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 const font = (g, w, s, f = F.label) => { g.font = `${w} ${s}px ${f}`; };
-const txt = (g, s, x, y, o = {}) => { g.save(); font(g, o.w || 600, o.size || 30, o.f); g.fillStyle = o.color || C.white; g.textAlign = o.align || 'left'; g.textBaseline = o.base || 'middle';
+const goldFill = (g, y, size) => { const gr = g.createLinearGradient(0, y - size * .55, 0, y + size * .45); gr.addColorStop(0, '#FFF2CC'); gr.addColorStop(.45, '#FFC14D'); gr.addColorStop(1, '#D98A00'); return gr; };
+const txt = (g, s, x, y, o = {}) => { g.save(); font(g, o.w || 600, o.size || 30, o.f); g.fillStyle = o.color === '#FFB020' && (o.size || 30) >= 40 ? goldFill(g, y, o.size || 30) : (o.color || C.white); g.textAlign = o.align || 'left'; g.textBaseline = o.base || 'middle';
   if (o.rtl) g.direction = 'rtl'; if (o.ls) g.letterSpacing = o.ls + 'px'; if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = o.blur || 24; } g.globalAlpha *= o.a ?? 1; g.fillText(s, x, y); g.restore(); };
 const pop = (lt, at, d = .45) => (lt < at ? 0 : .9 + .1 * spring((lt - at) / d));
 const fade = (lt, a, d = .25) => smooth(seg(lt, a, a + d));
 const typeIn = (s, p) => s.slice(0, Math.round(s.length * clamp(p)));
+// premium card: dark frosted glass (top sheen, hairline border lit from the top-left, soft accent glow, deep shadow); light fills stay solid
 function glowRect(g, x, y, w, h, r, col, blur = 30, fill = 'rgba(10,16,36,.86)', lw = 3) {
-  g.save(); g.shadowColor = col; g.shadowBlur = blur; rr(g, x, y, w, h, r); g.fillStyle = fill; g.fill(); g.shadowBlur = 0; g.lineWidth = lw; g.strokeStyle = col; g.stroke(); g.restore(); }
+  const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(fill || ''), dark = !fill || (m && +m[1] < 110 && +m[2] < 110 && +m[3] < 120);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 60; g.shadowOffsetY = 28; rr(g, x, y, w, h, r); g.fillStyle = dark ? 'rgba(6,9,20,.92)' : fill; g.fill();
+  g.shadowColor = col; g.shadowBlur = blur * .9; g.shadowOffsetY = 0; g.globalAlpha *= .55; g.fill(); g.globalAlpha /= .55; g.shadowBlur = 0;
+  if (dark) { const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, 'rgba(255,255,255,.085)'); gr.addColorStop(.35, 'rgba(255,255,255,.02)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fill();
+    if (m) { g.fillStyle = fill; g.globalAlpha *= .45; g.fill(); g.globalAlpha /= .45; } }
+  const bg = g.createLinearGradient(x, y, x + w, y + h); bg.addColorStop(0, col); bg.addColorStop(.55, dark ? 'rgba(255,255,255,.08)' : col); bg.addColorStop(1, dark ? 'rgba(255,255,255,.18)' : col);
+  g.lineWidth = Math.min(lw, 2.2); g.strokeStyle = bg; g.stroke();
+  if (dark) { g.beginPath(); g.moveTo(x + r, y + 1.5); g.lineTo(x + w - r, y + 1.5); const hl = g.createLinearGradient(x, 0, x + w, 0); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.5, 'rgba(255,255,255,.35)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = hl; g.lineWidth = 1.5; g.stroke(); }
+  g.restore(); }
 const at = (g, x, y, s, r, fn) => { g.save(); g.translate(x, y); g.scale(s, s); if (r) g.rotate(r); fn(); g.restore(); };
 function avatar(g, x, y, r) { g.save(); const gr = g.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, '#4DA3FF'); gr.addColorStop(1, '#5CF2FF');
   g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); txt(g, 'D', x, y + 2, { size: r * 1.1, w: 700, f: F.num, color: '#05070F', align: 'center' }); g.restore(); }
@@ -162,9 +173,9 @@ export function sChatbot(g, lt, t, k) {
   g.save(); g.translate(dx, 0); g.globalAlpha = 1 - sw * .6;
   const a = pop(lt, .05), b = pop(lt, .35);
   txt(g, X.chatbotTag, 540, 520, { size: 34, w: 600, align: 'center', color: 'rgba(207,230,255,.6)', ls: 10, a: fade(lt, 0) });
-  at(g, 640, 700, a, 0, () => { rr(g, -230, -70, 460, 140, 50); g.fillStyle = '#3A4256'; g.fill(); txt(g, 'Q', 0, 4, { size: 96, w: 700, f: F.num, align: 'center', color: '#C9CED9' }); });
+  at(g, 640, 700, a, 0, () => { glowRect(g, -230, -70, 460, 140, 50, 'rgba(190,200,220,.55)', 20, 'rgba(58,66,86,.9)', 2); txt(g, 'Q', 0, 4, { size: 96, w: 700, f: F.num, align: 'center', color: '#C9CED9' }); });
   at(g, 540, 870, a, 0, () => txt(g, '↓', 0, 0, { size: 80, w: 700, f: F.num, align: 'center', color: '#7A8295' }));
-  at(g, 440, 1040, b, 0, () => { rr(g, -230, -70, 460, 140, 50); g.fillStyle = '#2C3345'; g.fill(); txt(g, 'A', 0, 4, { size: 96, w: 700, f: F.num, align: 'center', color: '#C9CED9' }); });
+  at(g, 440, 1040, b, 0, () => { glowRect(g, -230, -70, 460, 140, 50, 'rgba(190,200,220,.4)', 20, 'rgba(44,51,69,.9)', 2); txt(g, 'A', 0, 4, { size: 96, w: 700, f: F.num, align: 'center', color: '#C9CED9' }); });
   // red cross-out
   const c = easeOut(seg(lt, k.cross, k.cross + .3));
   if (c > 0) { g.save(); g.strokeStyle = C.red; g.lineCap = 'round'; g.lineWidth = 22; g.shadowColor = C.red; g.shadowBlur = 30;

@@ -18,14 +18,14 @@ export const COLORS = {
 export const FONTS = {
   num: '"Barlow Condensed", "Oswald", sans-serif',
   label: '"Inter", system-ui, sans-serif',
-  ar: '"Cairo", sans-serif',
+  ar: '"Alexandria", "Cairo", sans-serif',   // premium Arabic (captions, titles, cards)
 };
 export const SAFE = { top: 220, bottom: 380 };        // no text above 220 px or in the last 380 px (y > 1540)
 export const HUD = {
   counter: { x: 1010, y: 236, size: 104 },            // "$500" top-right (right-aligned at x)
   label: { x: 70, y: 1462 },                          // current beat, bottom-left
 };
-export const CAPTION = { top: 1290, size: 64, maxWords: 4 };
+export const CAPTION = { top: 1290, size: 60, maxWords: 3 };
 export const COINS = { r: .058, h: .022, cols: 31, fall: 5 };   // coin radius / thickness (world units), glyph columns, drop height
 
 export const TEXT = {
@@ -67,7 +67,7 @@ export const SCENES = [
   { name: 'browser',  world: 'browser', from: 'L8', k: { tabs: ['L8/browser', 'L8/ديالو', 'L8/كيدخل', ['L8/كيدخل', .25]], cmp: 'L8/للـsites', form: 'L8/كيعمّر' } },
   { name: 'facedown', world: 'phone',   mode: 'facedown', from: 'L8/وانت', screen: 'off' },
   { name: 'send',     world: 'void',    mode: 'red',      from: 'L9', hard: true, draw: 'sSend', k: { freeze: 'L9/بلا', no: 'L9/لا!' } },
-  { name: 'approve',  world: 'phone',   mode: 'approve',  from: 'L10', screen: 'approve', draw: 'sThumb', k: { sheet: 'L10/كيتسناك', press: 'L10/approve' } },
+  { name: 'approve',  world: 'phone',   mode: 'approve',  from: 'L10', screen: 'approve', k: { sheet: 'L10/كيتسناك', press: 'L10/approve' } },
   { name: 'whisper',  world: 'desk',    mode: 'whisper',  from: 'L11', draw: 'sCredit', k: { card: 'L11/credit', plans: ['L11/Ultra', 'L11/Max', 'L11/Pro', 'L11/Team'] } },
   { name: 'week',     world: 'desk',    mode: 'dissolve', from: 'L12', draw: 'sWeek', k: { diss: ['L12/كتمشي', -.6], cal: 'L12/8' } },
   { name: 'share',    world: 'phone',   mode: 'cta',      from: 'L13', screen: 'chat', draw: 'sShare', k: { share: .1, shareOut: ['L13/حيت', -.3] } },

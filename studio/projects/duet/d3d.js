@@ -1,7 +1,7 @@
 // 3D worlds for the Claude Duet reel. Each world = { scene, cam, update(lt, t, k, mode) }; everything is a pure function of time.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { COLORS, FONTS, TEXT, COINS } from './config.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -48,32 +48,63 @@ function backdrop(scene, top = COLORS.bg1, bottom = COLORS.bg0, glow = 0) {
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTop: { value: new THREE.Color(top) }, uBot: { value: new THREE.Color(bottom) }, uGlow: { value: new THREE.Color(glow) }, uWarm: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform vec3 uTop, uBot, uGlow; uniform float uWarm; varying vec3 vP;
-      void main(){ float h = vP.y * .5 + .5; vec3 c = mix(uBot, uTop, smoothstep(.25, .85, h)); c += uGlow * exp(-pow((h - .5) * 5., 2.)) * .35;
+      void main(){ float h = vP.y * .5 + .5; vec3 c = mix(uBot, uTop, smoothstep(.25, .85, h)); c += uGlow * exp(-pow((h - .5) * 5., 2.)) * .22;
         c += vec3(1., .55, .15) * uWarm * exp(-pow((h - .45) * 3.2, 2.)) * .45; gl_FragColor = vec4(c, 1.); }` });
   const s = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), m); scene.add(s); return m;
 }
 const camLook = (cam, p, l) => { cam.position.copy(p); cam.lookAt(l); };
 let ENV = null;
-export function setupEnv(renderer) { const pm = new THREE.PMREMGenerator(renderer); ENV = pm.fromScene(new RoomEnvironment(), .04).texture; return ENV; }
-const goldMat = () => new THREE.MeshStandardMaterial({ color: 0xffb020, metalness: 1, roughness: .26, envMapIntensity: 1.35, emissive: 0x3a1a00, emissiveIntensity: .35 });
+export function setupEnv(renderer) {
+  const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x06080f, side: THREE.BackSide })));
+  const panel = (w, h, col, k, pos) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); s.add(m); };
+  panel(9, 3, 0xffe2b8, 7, [-2, 8, 3]);       // warm softbox overhead
+  panel(1.4, 11, 0x6fb0ff, 5, [8.5, 1, -3]);  // cool strip, right/back
+  panel(1.2, 11, 0xffffff, 3.5, [-8.5, 1, 2]); // white strip, left
+  panel(11, 1.6, 0xffa830, 2.2, [0, -3, 8.5]); // warm bounce, front-low
+  ENV = pm.fromScene(s, .015).texture; return ENV; }
+// glossy black lacquer: a mirror under a dark, lit, semi-transparent top layer
+function glossFloor(scene, y, dim = .8) {
+  const r = new Reflector(new THREE.PlaneGeometry(70, 70), { textureWidth: 540, textureHeight: 960, color: 0x9aa0ab, clipBias: .003 }); r.rotation.x = -Math.PI / 2; r.position.y = y; scene.add(r);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ color: 0x03050b, roughness: .55, metalness: .1, transparent: true, opacity: dim, envMapIntensity: .04 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = y + .004; scene.add(top);
+  return { r, top, set visible(v) { r.visible = v; top.visible = v; } };
+}
+// volumetric light shaft from pos toward target (additive cone, soft edges)
+function shaft(scene, pos, target, r0, r1, len, col, op) {
+  const geo = new THREE.CylinderGeometry(r0, r1, len, 48, 1, true); geo.translate(0, -len / 2, 0);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    uniforms: { uCol: { value: new THREE.Color(col) }, uOp: { value: op }, uLen: { value: len } },
+    vertexShader: 'uniform float uLen; varying float vH; varying vec3 vN, vV; void main(){ vH = -position.y / uLen; vec4 w = modelMatrix * vec4(position,1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uOp; varying float vH; varying vec3 vN, vV; void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.); float a = e * pow(1. - vH, 1.3) * smoothstep(0., .12, vH) * uOp; gl_FragColor = vec4(uCol * a, 1.); }' });
+  const mesh = new THREE.Mesh(geo, m); mesh.position.copy(pos); mesh.quaternion.setFromUnitVectors(V(0, -1, 0), target.clone().sub(pos).normalize()); scene.add(mesh); return m;
+}
+const goldMat = () => new THREE.MeshStandardMaterial({ color: 0xffb53a, metalness: 1, roughness: .2, envMapIntensity: 1.6, emissive: 0x2a1200, emissiveIntensity: .25 });
+// coin: reeded edge + raised rim on the faces (bump maps), materials [edge, top, bottom]
+function coinMats() {
+  const edge = canvasTex(256, 8, (g, w, h) => { for (let x = 0; x < w; x += 4) { g.fillStyle = (x / 4) % 2 ? '#fff' : '#222'; g.fillRect(x, 0, 4, h); } }); edge.colorSpace = THREE.NoColorSpace; edge.wrapS = THREE.RepeatWrapping; edge.repeat.set(10, 1);
+  const face = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#777'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 16; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+    g.strokeStyle = '#333'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.stroke(); g.fillStyle = '#bbb'; g.font = '700 130px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 128, 138); }); face.colorSpace = THREE.NoColorSpace;
+  const a = goldMat(); a.bumpMap = edge; a.bumpScale = 1.2; const b = goldMat(); b.bumpMap = face; b.bumpScale = 1.5; return [a, b, b];
+}
 
 // =====================================================================================
 // DESK: "$500" made of stacked gold coins on a dark desk. Modes: hook (slam by t), idle, whisper (dim push-in), dissolve
 // =====================================================================================
 export function deskWorld() {
   const scene = new THREE.Scene(); scene.environment = ENV; scene.fog = new THREE.Fog(0x05070f, 14, 60);
-  const sky = backdrop(scene, COLORS.bg1, COLORS.bg0, 0x1a2c66);
+  const sky = backdrop(scene, 0x080d1f, 0x020309, 0x1a2c66);
   const hemi = new THREE.HemisphereLight(0x5a7cc8, 0x05070f, .5); scene.add(hemi);
   const key = new THREE.SpotLight(0xffd08a, 42, 30, .55, .6, 1.6); key.position.set(-1.5, 6.5, 5.5); key.target.position.set(0, .8, 0); scene.add(key, key.target);
   const rim = new THREE.PointLight(0x4da3ff, 18, 14, 1.8); rim.position.set(2.6, 2.6, -2.2); scene.add(rim);
   const fill = new THREE.PointLight(0xffb020, 3, 9, 2); fill.position.set(0, 2.2, 4.5); scene.add(fill);
   const cam = new THREE.PerspectiveCamera(40, 1080 / 1920, .05, 400);
   // desk: dark lacquer with a faint sheen
-  const desk = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x04060d, roughness: .82, metalness: .05, envMapIntensity: .1 }));
-  desk.rotation.x = -Math.PI / 2; scene.add(desk);
+  glossFloor(scene, 0, .78);
+  const beam = shaft(scene, V(-1.4, 7.5, 2.2), V(0, .4, 0), .15, 2.6, 9, 0xffc878, .16);
   // contact shadow + gold light pool under the glyph
   const shadowTex = canvasTex(256, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .002; scene.add(sh);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .008; scene.add(sh);
   const pool = glowSprite(0xffa020, 6.5, .22); pool.position.set(0, .05, .3); pool.scale.set(7, 2.2, 1); scene.add(pool);
   // the glyph: rasterize "$500" and stack a coin in every filled cell (columns of coins)
   const R = COINS.r, Hc = COINS.h, COLS = COINS.cols;
@@ -94,8 +125,8 @@ export function deskWorld() {
   // loose coins on the desk around the base
   const loose = []; srand(77); for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, d = 1.2 + rnd() * 2.8; loose.push({ x: Math.cos(a) * d * 1.1, z: .4 + Math.sin(a) * d * .55, n: 1 + Math.floor(rnd() * 3), r: rnd() * 6.28 }); }
   const nLoose = loose.reduce((s, l) => s + l.n, 0);
-  const coinGeo = new THREE.CylinderGeometry(R, R, Hc, 36); coinGeo.translate(0, 0, 0);
-  const coins = new THREE.InstancedMesh(coinGeo, goldMat(), cells.length + nLoose); scene.add(coins);
+  const coinGeo = new THREE.CylinderGeometry(R, R, Hc, 40); coinGeo.translate(0, 0, 0);
+  const coins = new THREE.InstancedMesh(coinGeo, coinMats(), cells.length + nLoose); scene.add(coins);
   const glyph = new THREE.Group(); scene.add(glyph);
   const colDelay = []; srand(5); for (let i = 0; i < COLS; i++) colDelay.push(rnd());
   // gold sparks for the dissolve
@@ -103,7 +134,7 @@ export function deskWorld() {
   for (let i = 0; i < NS; i++) { const c = cells[Math.floor(rnd() * cells.length)]; sBase.push([c.x, c.y, (rnd() - .5) * .2, rnd(), rnd(), rnd()]); }
   sg.setAttribute('position', new THREE.Float32BufferAttribute(sa, 3));
   const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ map: DOT2, color: 0xffc860, size: .09, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); scene.add(sparks);
-  const bk = bokeh(scene, 120, [26, 12, 14], [0, 4.5, -12], [COLORS.blue, COLORS.gold, COLORS.cyan, 0x2b4a9c], .55, .55, 3);
+  const bk = bokeh(scene, 46, [26, 12, 14], [0, 4.5, -14], [0x3a6fd0, 0x22408a, 0xb07818, 0x3a6fd0], 1.1, .34, 3);
   const dust = bokeh(scene, 90, [7, 4, 5], [0, 1.6, 1], [0xffd9a0, 0xffffff], .035, .5, 11);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(0, 0, 0), S = V(1, 1, 1);
   const W = { scene, cam, cells, key, rim, hemi, fill, pool, sky };
@@ -136,7 +167,7 @@ export function deskWorld() {
     // lights: impact flare at t≈0, dim for the whisper
     const flare = mode === 'hook' || mode === 'loop' ? Math.exp(-Math.abs(tt + .02) * 7) : 0;
     key.intensity = lerp(42, 20, dim) + 30 * flare; rim.intensity = lerp(18, 4, dim); hemi.intensity = lerp(.5, .12, dim); fill.intensity = 3 + 6 * flare;
-    pool.material.opacity = (.1 + .2 * flare) * (1 - diss * .8); sh.material.opacity = 1 - diss;
+    pool.material.opacity = (.1 + .2 * flare) * (1 - diss * .8); sh.material.opacity = 1 - diss; beam.uniforms.uOp.value = (.16 + .2 * flare) * (1 - .5 * dim);
     // camera
     let p, l;
     if (mode === 'hook' || mode === 'loop') {
@@ -168,13 +199,13 @@ function holoMat(col = COLORS.blue, op = 1) {
 }
 export function chairWorld() {
   const scene = new THREE.Scene(); scene.environment = ENV; scene.fog = new THREE.FogExp2(0x05070f, .06);
-  backdrop(scene, COLORS.bg1, COLORS.bg0, 0x16306a);
+  backdrop(scene, 0x080d1f, 0x020309, 0x16306a);
   scene.add(new THREE.HemisphereLight(0x4a6aa8, 0x05070f, .55));
   const key = new THREE.SpotLight(0xdfe8ff, 55, 20, .5, .7, 1.5); key.position.set(2.5, 6, 3.5); key.target.position.set(0, .8, 0); scene.add(key, key.target);
   const rim = new THREE.PointLight(0x4da3ff, 30, 12, 1.8); rim.position.set(-2.4, 2.2, -2.4); scene.add(rim);
   const cam = new THREE.PerspectiveCamera(38, 1080 / 1920, .05, 400);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x070b16, roughness: .4, metalness: .5, envMapIntensity: .12 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const grid = new THREE.GridHelper(40, 80, 0x1d3b7a, 0x12244d); grid.material.transparent = true; grid.material.opacity = .35; grid.position.y = .002; scene.add(grid);
+  glossFloor(scene, 0, .8); shaft(scene, V(.6, 7.5, .8), V(0, .3, 0), .12, 2.2, 8.5, 0xbcd6ff, .14);
+  const grid = new THREE.GridHelper(40, 80, 0x1d3b7a, 0x12244d); grid.material.transparent = true; grid.material.opacity = .14; grid.position.y = .006; scene.add(grid);
   const spot = glowSprite(0x4da3ff, 5, .18); spot.position.set(0, .03, 0); spot.scale.set(5, 2.4, 1); scene.add(spot);
   // the chair (built from primitives)
   const mat = new THREE.MeshStandardMaterial({ color: 0x1b2232, roughness: .55, metalness: .35 }), chrome = new THREE.MeshStandardMaterial({ color: 0x9aa6bd, roughness: .2, metalness: 1 });
@@ -214,7 +245,7 @@ export function chairWorld() {
   const qq = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 256, (g) => { g.font = `700 230px ${FONTS.num}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#FFB020'; g.shadowBlur = 30; g.fillStyle = '#FFE2A0'; g.fillText('?', 128, 140); }),
     transparent: true, depthWrite: false, toneMapped: false })); qq.scale.set(.62, .62, 1); scene.add(qq);
   const halo = glowSprite(0x4da3ff, 2.2, 0); scene.add(halo);
-  const bk = bokeh(scene, 110, [22, 10, 12], [0, 4, -10], [COLORS.blue, COLORS.cyan, 0x2b4a9c, COLORS.gold], .5, .5, 21);
+  const bk = bokeh(scene, 40, [22, 10, 12], [0, 4, -12], [0x3a6fd0, 0x22408a, 0x2f7fa0, 0xb07818], 1.0, .34, 21);
   const W = { scene, cam, chair, body };
   W.update = (lt, t, k = {}) => {
     bk.update(t);
@@ -245,7 +276,7 @@ export function chairWorld() {
 // =====================================================================================
 export function phoneWorld(screenCanvas) {
   const scene = new THREE.Scene(); scene.environment = ENV; scene.fog = new THREE.Fog(0x05070f, 18, 70);
-  const sky = backdrop(scene, COLORS.bg1, COLORS.bg0, 0x1a3070);
+  const sky = backdrop(scene, 0x080d1f, 0x020309, 0x1a3070);
   scene.add(new THREE.HemisphereLight(0x5a7cc8, 0x05070f, .55));
   const key = new THREE.SpotLight(0xe6eeff, 70, 30, .6, .7, 1.5); key.position.set(-3, 5, 7); key.target.position.set(0, 0, 0); scene.add(key, key.target);
   const rimB = new THREE.PointLight(0x4da3ff, 40, 16, 1.6); rimB.position.set(3.5, 2.5, -2.5); scene.add(rimB);
@@ -263,7 +294,12 @@ export function phoneWorld(screenCanvas) {
     lens.rotation.x = Math.PI / 2; lens.position.set(x, y, -.05); bump.add(lens); const rng = new THREE.Mesh(new THREE.TorusGeometry(.155, .02, 8, 32), new THREE.MeshStandardMaterial({ color: 0x8a96ad, roughness: .2, metalness: 1 })); rng.position.set(x, y, -.09); bump.add(rng); }
   const glow = glowSprite(0x4da3ff, 7, .2); glow.position.z = -.6; phone.add(glow);
   // floor for the face-down beat
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: .8, metalness: .05, envMapIntensity: .1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.6; scene.add(floor);
+  const floor = glossFloor(scene, -2.6, .82);
+  const FM = holoMat(COLORS.cyan), finger = new THREE.Group(); phone.add(finger);
+  { const f1 = new THREE.Mesh(new THREE.CapsuleGeometry(.23, 1.5, 10, 24), FM); f1.position.y = -.98; finger.add(f1);
+    const nail = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .14, 8, 16), FM); nail.position.set(0, -.22, .16); nail.scale.set(1, 1, .35); finger.add(nail);
+    const k1 = new THREE.Mesh(new THREE.TorusGeometry(.2, .015, 6, 30), FM); k1.rotation.x = Math.PI / 2; k1.position.y = -.85; finger.add(k1); }
+  finger.rotation.set(-.55, 0, .5); finger.visible = false;
   // USAGE meter: glass tube that fills with gold
   const meter = new THREE.Group(); meter.position.set(2.15, -.2, 0); scene.add(meter);
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, 3.6, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0x9fc8ff, transparent: true, opacity: .16, roughness: .05, metalness: .2, side: THREE.DoubleSide, depthWrite: false }));
@@ -277,12 +313,12 @@ export function phoneWorld(screenCanvas) {
   const NC = 30, coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(.24, .24, .06, 32), goldMat(), NC); scene.add(coins);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = V(1, 1, 1);
   const curve = new THREE.CubicBezierCurve3(V(-1.6, 3.2, 1.6), V(-.4, 4.0, 1.8), V(2.1, 3.4, .6), V(2.15, 1.5, 0));
-  const bk = bokeh(scene, 130, [24, 16, 14], [0, 1, -10], [COLORS.blue, COLORS.cyan, 0x2b4a9c, COLORS.gold], .55, .55, 31);
+  const bk = bokeh(scene, 46, [24, 16, 14], [0, 1, -12], [0x3a6fd0, 0x22408a, 0x2f7fa0, 0xb07818], 1.1, .34, 31);
   const W = { scene, cam, phone, tex: stex, meter, screen, sky, rimG };
   W.update = (lt, t, k = {}, mode = 'chat') => {
     bk.update(t); stex.needsUpdate = true;
     const end = k.end ?? 4; let p = V(0, .2, 9.6), l = V(0, 0, 0);
-    phone.position.set(0, 0, 0); phone.rotation.set(0, 0, 0); meter.visible = false; coins.visible = false; glow.material.opacity = .2; rimG.intensity = 0; floor.visible = mode === 'facedown';
+    phone.position.set(0, 0, 0); phone.rotation.set(0, 0, 0); meter.visible = false; coins.visible = false; glow.material.opacity = .2; rimG.intensity = 0; floor.visible = mode === 'facedown'; finger.visible = false;
     const drift = Math.sin(t * .6) * .04;
     if (mode === 'usage') {
       // phone shifts left, the meter rises in on the right; coins arc into the tube
@@ -307,6 +343,10 @@ export function phoneWorld(screenCanvas) {
       phone.rotation.y = lerp(.2, -.05, smooth(seg(lt, 0, end))); phone.rotation.x = -.06; phone.position.y = .7;
       const u = smooth(seg(lt, 0, end)); p = V(lerp(.2, 0, u), lerp(.1, .5, u), lerp(9.4, 8.0, u)); l = V(0, lerp(0, -.5, u), 0);
       const pr = k.press ?? 1.5; const d = lt > pr && lt < pr + .18 ? 1 : 0; phone.position.z = -.04 * d;
+      // the holographic thumb comes in from bottom right, presses the gold button, lifts away
+      const inn = easeOut(seg(lt, pr - .6, pr - .06)), outp = easeIn(seg(lt, pr + .18, pr + .6)), bx = 0, by = (.5 - 1010 / 1178) * 4.58;
+      finger.visible = lt > pr - .6 && lt < pr + .6; FM.uniforms.uOp.value = .9 * (1 - outp); FM.uniforms.uT.value = t;
+      finger.position.set(bx + .05 + 1.6 * (1 - inn) + .6 * outp, by - 2.6 * (1 - inn) - .9 * outp, .14 + (lt > pr - .06 && lt < pr + .18 ? .02 : .3) + 1.4 * (1 - inn) + 1.2 * outp);
     } else if (mode === 'cta') {
       phone.rotation.y = .25 * Math.sin(lt * .8) - .1; phone.rotation.x = -.05;
       const u = smooth(seg(lt, 0, end)); p = V(lerp(-.5, .2, u), lerp(.4, .2, u), lerp(10.2, 9.4, u)); l = V(0, .05, 0);
@@ -323,7 +363,7 @@ export function phoneWorld(screenCanvas) {
 // =====================================================================================
 export function browserWorld(mainCanvas, backCanvases) {
   const scene = new THREE.Scene(); scene.environment = ENV; scene.fog = new THREE.Fog(0x05070f, 14, 60);
-  backdrop(scene, COLORS.bg1, COLORS.bg0, 0x1a3070);
+  backdrop(scene, 0x080d1f, 0x020309, 0x1a3070);
   scene.add(new THREE.HemisphereLight(0x5a7cc8, 0x05070f, .6));
   const key = new THREE.SpotLight(0xe6eeff, 50, 30, .7, .7, 1.5); key.position.set(-3, 5, 7); scene.add(key);
   const rim = new THREE.PointLight(0x4da3ff, 30, 16, 1.6); rim.position.set(3, 3, -2); scene.add(rim);
@@ -332,9 +372,10 @@ export function browserWorld(mainCanvas, backCanvases) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.z = .031; g.add(body, face);
     const gl = glowSprite(0x4da3ff, Math.max(w, h) * 1.6, .16); gl.position.z = -.4; g.add(gl); g.userData.tex = tex; scene.add(g); return g; };
+  glossFloor(scene, -3.7, .78); shaft(scene, V(0, 6.5, 1), V(0, -3.7, 0), .2, 3, 10, 0x9fc8ff, .1);
   const main = win(mainCanvas, 3.6, 2.7);
   const backs = backCanvases.map((c, i) => { const g = win(c, 2.6, 1.95); g.position.set(i ? 1.4 : -1.5, i ? -2.6 : 2.55, -2.4 - i * .6); g.rotation.y = i ? -.28 : .3; g.rotation.x = i ? .06 : -.05; return g; });
-  const bk = bokeh(scene, 140, [24, 18, 14], [0, 0, -9], [COLORS.blue, COLORS.cyan, 0x2b4a9c, COLORS.gold], .55, .55, 41);
+  const bk = bokeh(scene, 46, [24, 18, 14], [0, 0, -12], [0x3a6fd0, 0x22408a, 0x2f7fa0, 0xb07818], 1.1, .34, 41);
   const W = { scene, cam };
   W.update = (lt, t, k = {}) => {
     bk.update(t); main.userData.tex.needsUpdate = true; backs.forEach(b => (b.userData.tex.needsUpdate = true));
@@ -350,16 +391,21 @@ export function browserWorld(mainCanvas, backCanvases) {
 // VOID: navy depth with bokeh and light streaks; the 2D overlay carries the cards
 // =====================================================================================
 export function voidWorld() {
-  const scene = new THREE.Scene(); const sky = backdrop(scene, COLORS.bg1, COLORS.bg0, 0x1a3070);
+  const scene = new THREE.Scene(); const sky = backdrop(scene, 0x080d1f, 0x020309, 0x1a3070);
   const cam = new THREE.PerspectiveCamera(40, 1080 / 1920, .05, 400);
-  const far = bokeh(scene, 160, [30, 40, 20], [0, 0, -18], [COLORS.blue, 0x2b4a9c, COLORS.cyan, COLORS.gold], .9, .5, 51);
-  const near = bokeh(scene, 40, [10, 16, 4], [0, 0, -2], [COLORS.blue, COLORS.gold, 0xffffff], .28, .35, 52);
+  scene.add(new THREE.HemisphereLight(0x3a5aa0, 0x020309, .35));
+  const spot = new THREE.SpotLight(0xbcd6ff, 160, 40, .5, .8, 1.4); spot.position.set(0, 9, -9); spot.target.position.set(0, -3.4, -10); scene.add(spot, spot.target);
+  glossFloor(scene, -3.4, .8);
+  const beam = shaft(scene, V(0, 9, -9.5), V(0, -3.4, -10), .25, 3.6, 12.5, 0xbcd6ff, .12);
+  const far = bokeh(scene, 60, [30, 40, 20], [0, 0, -20], [0x3a6fd0, 0x22408a, 0x2f7fa0, 0xb07818], 1.5, .34, 51);
+  const near = bokeh(scene, 30, [10, 16, 4], [0, 0, -2], [0x9fc8ff, 0xffd9a0, 0xffffff], .05, .45, 52);
   const W = { scene, cam, sky };
   W.update = (lt, t, k = {}, mode = '') => {
     far.update(t); near.update(t * 1.3);
     sky.uniforms.uWarm.value = mode === 'sunrise' ? .3 * smooth(seg(lt, 0, 1.0)) * (1 - .5 * smooth(seg(lt, 1.6, 3))) : 0;
     sky.uniforms.uGlow.value.set(mode === 'red' ? 0x5a0a14 : 0x1a3070);
-    const u = smooth(seg(lt, 0, k.end ?? 4)); camLook(cam, V(lerp(-.6, .6, u), lerp(.4, -.4, u), lerp(6, 5.2, u)), V(0, 0, -10));
+    const col = mode === 'red' ? 0xff4a5a : mode === 'sunrise' ? 0xffc27a : 0xbcd6ff; spot.color.set(col); beam.uniforms.uCol.value.set(col);
+    const u = smooth(seg(lt, 0, k.end ?? 4)); camLook(cam, V(lerp(-.5, .5, u), lerp(.6, .2, u), lerp(6, 5.2, u)), V(0, -1.1, -10));
   };
   return W;
 }
