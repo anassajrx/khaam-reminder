@@ -79,13 +79,13 @@ function shaft(scene, pos, target, r0, r1, len, col, op) {
     fragmentShader: 'uniform vec3 uCol; uniform float uOp; varying float vH; varying vec3 vN, vV; void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.); float a = e * pow(1. - vH, 1.3) * smoothstep(0., .12, vH) * uOp; gl_FragColor = vec4(uCol * a, 1.); }' });
   const mesh = new THREE.Mesh(geo, m); mesh.position.copy(pos); mesh.quaternion.setFromUnitVectors(V(0, -1, 0), target.clone().sub(pos).normalize()); scene.add(mesh); return m;
 }
-const goldMat = () => new THREE.MeshStandardMaterial({ color: 0xffb53a, metalness: 1, roughness: .2, envMapIntensity: 1.6, emissive: 0x2a1200, emissiveIntensity: .25 });
+const goldMat = () => new THREE.MeshStandardMaterial({ color: 0xffb53a, metalness: 1, roughness: .24, envMapIntensity: 1.9, emissive: 0x2a1200, emissiveIntensity: .25 });
 // coin: reeded edge + raised rim on the faces (bump maps), materials [edge, top, bottom]
 function coinMats() {
   const edge = canvasTex(256, 8, (g, w, h) => { for (let x = 0; x < w; x += 4) { g.fillStyle = (x / 4) % 2 ? '#fff' : '#222'; g.fillRect(x, 0, 4, h); } }); edge.colorSpace = THREE.NoColorSpace; edge.wrapS = THREE.RepeatWrapping; edge.repeat.set(10, 1);
   const face = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#777'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 16; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
     g.strokeStyle = '#333'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.stroke(); g.fillStyle = '#bbb'; g.font = '700 130px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 128, 138); }); face.colorSpace = THREE.NoColorSpace;
-  const a = goldMat(); a.bumpMap = edge; a.bumpScale = 1.2; const b = goldMat(); b.bumpMap = face; b.bumpScale = 1.5; return [a, b, b];
+  const a = goldMat(); a.roughness = .3; const b = goldMat(); b.bumpMap = face; b.bumpScale = .8; return [a, b, b];
 }
 
 // =====================================================================================
@@ -296,7 +296,7 @@ export function phoneWorld(screenCanvas) {
   // floor for the face-down beat
   const floor = glossFloor(scene, -2.6, .82);
   const FM = holoMat(COLORS.cyan), finger = new THREE.Group(); phone.add(finger);
-  { const f1 = new THREE.Mesh(new THREE.CapsuleGeometry(.23, 1.5, 10, 24), FM); f1.position.y = -.98; finger.add(f1);
+  { const f1 = new THREE.Mesh(new THREE.CapsuleGeometry(.19, 1.5, 10, 24), FM); f1.position.y = -.98; finger.add(f1);
     const nail = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .14, 8, 16), FM); nail.position.set(0, -.22, .16); nail.scale.set(1, 1, .35); finger.add(nail);
     const k1 = new THREE.Mesh(new THREE.TorusGeometry(.2, .015, 6, 30), FM); k1.rotation.x = Math.PI / 2; k1.position.y = -.85; finger.add(k1); }
   finger.rotation.set(-.55, 0, .5); finger.visible = false;
