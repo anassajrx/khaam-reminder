@@ -56,13 +56,13 @@ export async function init(canvas, opt = {}) {
   const market = (cx, cy, z) => { g.save(); g.translate(540, 960); g.scale(z, z); g.translate(-cx, -cy); g.drawImage(BG, -160, -100); g.restore(); };
   const idle = (t, o = 0) => Math.sin((t + o) * 2.6) * 5;
   const walkLegs = (t, sp = 9) => { const a = Math.sin(t * sp) * 26; return [[a, Math.max(0, -a) * .4], [-a, Math.max(0, a) * .4]]; };
-  const taxiPass = (t, t0) => { const k = (t - t0) / 6; if (k < 0 || k > 1) return; D.taxi(g, lerp(-200, 1300, k), 960, .5); };
+  const taxiPass = (t, t0) => { const k = (t - t0) / 4.5; if (k < 0 || k > 1) return; D.taxi(g, lerp(-260, 1340, k), 1075, 1.25); };
   const P = (who, t, o, extra) => ({ blink: blink(t, o), mouth: mouthOf(who, t), bob: idle(t, o), ...extra });
 
   // ---------- scenes ----------
   const S = {};
   S.hook = (t, lt, s) => {
-    market(540, 1000, 1); taxiPass(t, -1.5);
+    market(540, 1000, 1); taxiPass(t, -.8);
     const k = out(clamp(lt / .45)), x = lerp(-180, 430, k), land = spring(clamp((lt - .45) / .8));
     const sq = lt < .45 ? -.4 : (1 - land) * .6 * Math.exp(-(lt - .45) * 4);
     const lift = lt < .45 ? Math.sin(k * Math.PI) * 120 : 0;
@@ -77,9 +77,9 @@ export async function init(canvas, opt = {}) {
     for (let i = 0; i < 7; i++) { const a = (t * 2 + rnd(i)) % 1; D.sparkle(g, 430 + Math.cos(i * 1.7) * (230 + 40 * a), 560 + Math.sin(i * 1.7) * 200 - a * 60, 22 * (1 - a) + 6, Math.min(1, k * 2) * (1 - a)); }
   };
   S.runIn = (t, lt) => {
-    market(540, 1000, 1); taxiPass(t, byId.hook.t0 - 1.5);
-    D.stick(g, 'hamza', P('hamza', t, 0, { x: 400, y: 1360, s: 1.2, face: 1, eyes: 'n', arms: [[150, 200], [-150, -200]],
-      hold: (gg, hR, hL) => D.laptop(gg, (hR[0] + hL[0]) / 2, Math.min(hR[1], hL[1]) - 6, .85, 1) }));
+    market(540, 1000, 1); taxiPass(t, -.8);
+    D.stick(g, 'hamza', P('hamza', t, 0, { x: 400, y: 1360, s: 1.2, face: 1, eyes: 'n', arms: [[-40, 75], [40, -75]],
+      hold: (gg, hR, hL) => D.laptop(gg, (hR[0] + hL[0]) / 2, Math.max(hR[1], hL[1]) + 4, .75, 1) }));
     const k = out(clamp(lt / .6)), x = lerp(1280, 790, k), running = lt < .6;
     D.stick(g, 'anass', P('anass', t, 1.3, { x, y: 1380, s: 1.2, face: -1, lean: running ? 14 : 0, legs: running ? walkLegs(t, 22) : [[-10, 0], [10, 0]],
       arms: [[-30, -20], [running ? -165 : -160, -175 + Math.sin(t * 8) * 8]], eyes: 'n', brows: [18, 18] }));
@@ -105,7 +105,7 @@ export async function init(canvas, opt = {}) {
       arms: [[-60, 70], [60, -70]], legs: [[-8, 0], [8 + tap, -tap]] }));
     // counter in front
     g.fillStyle = C.wood; g.fillRect(-20, 1560, 1120, 40); g.fillStyle = '#7A4E33'; g.fillRect(-20, 1600, 1120, 400);
-    D.laptop(g, 250, 1560, 1.1, .9); D.priceCard(g, 860, 1500, .9, '3500 DH', .1);
+    D.laptop(g, 250, 1560, 1.1, .9); D.priceCard(g, 800, 1500, .9, TEXT.price, .08);
   };
   S.showLaptop = (t, lt) => {
     market(560, 1000, 1);
@@ -134,7 +134,7 @@ export async function init(canvas, opt = {}) {
     parts.forEach(([p, col, lab]) => { const w = g.measureText(p).width; g.fillStyle = '#fff'; g.fillText(p, x, -10);
       const tm = marks[p]; if (col && tm != null) { const k = out(clamp((t - tm) / .35)); const dim = hl && !hl[p] ? .25 : 1;
         if (k > 0) { g.save(); g.globalAlpha = dim; D.rr(g, x - 4, 56, (w + 8) * k, 16, 8); g.fillStyle = C[col]; g.fill();
-          g.font = `800 46px ${FONTS.ar}`; g.textAlign = 'center'; g.fillStyle = C[col]; g.globalAlpha = dim * clamp((t - tm) / .3); g.fillText(lab, x + w / 2, p === '7' || p === '12' ? 186 : 124); g.restore(); g.font = `800 ${fs}px ${FONTS.label}`; g.textAlign = 'left'; } }
+          g.font = `800 46px ${FONTS.ar}`; g.textAlign = 'center'; g.fillStyle = C[col]; g.globalAlpha = dim * clamp((t - tm) / .3); g.fillText(lab, x + w / 2, p === '7' || p === '12' ? -118 : 124); g.restore(); g.font = `800 ${fs}px ${FONTS.label}`; g.textAlign = 'left'; } }
       x += w; });
     g.restore();
   };
@@ -149,23 +149,24 @@ export async function init(canvas, opt = {}) {
     D.rr(g, 330, 600, 420, 120, 20); g.fillStyle = '#2C3140'; g.fill(); g.stroke(); g.fillStyle = '#FFD23F'; g.font = `800 76px ${FONTS.ar}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TEXT.restaurant, 540, 664);
     const lit = ['L8/نجمة', 'L8/جوج', 'L8/تلاتة'].map((b, i) => out(clamp((t - T(b)) / .25)));
     lit.forEach((k, i) => D.star(g, 380 + i * 160, 440 - (k > 0 ? 14 * Math.sin(k * Math.PI) : 0), 58 * (1 + .25 * Math.sin(k * Math.PI)), k));
-    D.stick(g, 'hamza', P('hamza', t, 0, { x: 330, y: 1560, s: .62, face: 1, eyes: 'n', arms: [[20, 10], [-150, -180]] }));
-    D.stick(g, 'anass', P('anass', t, 1.3, { x: 760, y: 1560, s: .62, face: -1, eyes: 'n', arms: [[-20, -10], [160, 170]] }));
+    D.stick(g, 'hamza', P('hamza', t, 0, { x: 300, y: 1370, s: .62, face: 1, eyes: 'n', arms: [[20, 10], [-150, -180]] }));
+    D.stick(g, 'anass', P('anass', t, 1.3, { x: 790, y: 1370, s: .62, face: -1, eyes: 'n', arms: [[-20, -10], [160, 170]] }));
   };
   S.restaurantSlow = (t, lt, s) => {
     S.restaurant(t, lt); g.fillStyle = 'rgba(60,40,60,.35)'; g.fillRect(0, 0, 1080, 1920);
-    [0, 1, 2].forEach(i => D.star(g, 380 + i * 160, 440, 58, .15));
-    const k = clamp(lt / (s.t1 - s.t0)), x = lerp(540, 900, k);
-    D.stick(g, 'seller', { x, y: 1480, s: .55, face: 1, eyes: 'half', legs: walkLegs(t, 3), mouth: 0, bob: Math.sin(t * 3) * 3, arms: [[20, 0], [-100, -170]],
+    [0, 1, 2].forEach(i => D.star(g, 380 + i * 160, 440, 58, 0));
+    const k = clamp(lt / (s.t1 - s.t0)), x = lerp(470, 650, k);
+    D.stick(g, 'seller', { x, y: 1372, s: .55, face: 1, eyes: 'half', legs: walkLegs(t, 3), mouth: 0, bob: Math.sin(t * 3) * 3, arms: [[20, 0], [-100, -170]],
       hold: (gg, h) => { gg.beginPath(); gg.ellipse(h[0], h[1] - 8, 50, 12, 0, 0, Math.PI * 2); gg.fillStyle = '#fff'; gg.fill(); gg.lineWidth = 5; gg.strokeStyle = C.ink; gg.stroke(); } });
-    D.label(g, 540, 1180 - 30, '…', '#fff', C.ink, 60, .9);
+    
   };
   S.calendar = (t, lt) => {
     g.fillStyle = '#F1D9B5'; g.fillRect(0, 0, 1080, 1920); g.fillStyle = '#E2C397'; for (let i = 0; i < 9; i++) g.fillRect(0, i * 240 + 120, 1080, 6);
     // the "7" pops out of the name
     const p7 = back(clamp(lt / .5));
-    g.save(); g.translate(540, 420); g.font = `800 90px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(34,32,42,.35)'; g.fillText('Core i7-_500U', 0, 0);
-    g.translate(48, -20 - 90 * p7); g.scale(.6 + 1.4 * p7, .6 + 1.4 * p7); g.lineWidth = 12; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.strokeText('7', 0, 0); g.fillStyle = C.blue; g.fillText('7', 0, 0); g.restore();
+    g.save(); g.translate(540, 420); g.font = `800 90px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(34,32,42,.35)'; g.textAlign = 'left'; const wa = g.measureText('Core i7-').width, w7 = g.measureText('7').width, wb = g.measureText('500U').width, x0 = -(wa + w7 + wb) / 2;
+    g.fillText('Core i7-', x0, 0); g.fillText('500U', x0 + wa + w7, 0); g.textAlign = 'center';
+    g.translate(x0 + wa + w7 / 2, -20 - 90 * p7); g.scale(.6 + 1.4 * p7, .6 + 1.4 * p7); g.lineWidth = 12; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.strokeText('7', 0, 0); g.fillStyle = C.blue; g.fillText('7', 0, 0); g.restore();
     // wall calendar
     const flip = clamp((t - T('L10/2026') + .1) / .45), yr = flip > .5 ? TEXT.calTo : TEXT.calFrom;
     g.save(); g.translate(540, 1000); dot2(g, -150, -300); dot2(g, 150, -300);
@@ -203,20 +204,20 @@ export async function init(canvas, opt = {}) {
     D.rr(g, 150, 230, 780, 1340, 80); g.fillStyle = C.ink; g.fill(); D.rr(g, 180, 270, 720, 1260, 56); g.fillStyle = '#F7F8FB'; g.fill();
     D.rr(g, 470, 290, 140, 30, 15); g.fillStyle = C.ink; g.fill();
     // generic search bar typing both names
-    const full = TEXT.search, n = Math.floor(clamp(lt / 1.6) * full.length);
+    const sd = s.t1 - s.t0, full = TEXT.search, n = Math.floor(clamp(lt / (sd * .4)) * full.length);
     D.rr(g, 230, 420, 620, 100, 50); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#C9CED9'; g.stroke();
     g.beginPath(); g.arc(285, 470, 20, 0, 7); g.lineWidth = 6; g.strokeStyle = '#8C95A6'; g.stroke(); g.beginPath(); g.moveTo(300, 485); g.lineTo(316, 501); g.stroke();
     g.font = `700 40px ${FONTS.label}`; g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(full.slice(0, n) + (Math.floor(t * 3) % 2 ? '|' : ''), 330, 472);
     // relative bars (no numbers)
-    const k = clamp((lt - 1.8) / 1.6);
+    const k = clamp((lt - sd * .45) / (sd * .45));
     const bar = (y, name, col, len) => { g.font = `800 44px ${FONTS.label}`; g.fillStyle = C.ink; g.fillText(name, 240, y - 50); D.rr(g, 240, y, 600, 70, 35); g.fillStyle = '#E6E9F0'; g.fill(); D.rr(g, 240, y, Math.max(70, 600 * len * ease(k)), 70, 35); g.fillStyle = col; g.fill(); };
     bar(760, TEXT.chip1, '#9AA3B2', .45); bar(980, TEXT.chip2, C.green, .95);
-    if (k >= 1) D.label(g, 540, 1240, '🏆', '#fff', C.green, 70, 1, back(clamp((lt - 3.4) / .4)));
+    if (k >= 1) D.label(g, 540, 1240, 'i5', '#fff', C.green, 70, 1, back(clamp((lt - sd * .9) / .3)));
   };
   S.joy = (t, lt, s) => {   // joy (line 16)
     market(540, 1000, 1);
     const j = Math.abs(Math.sin(t * 6)) * 140;
-    D.stick(g, 'hamza', P('hamza', t, 0, { x: 400, y: 1360, s: 1.2, face: 1, eyes: 'happy', lift: j, squash: j < 20 ? .3 : -.15, legs: j > 40 ? [[-30, 50], [30, -50]] : [[-10, 0], [10, 0]], arms: [[160, 180], [-160, -180]], mouth: mouthOf('hamza', t) || 'grin' }));
+    D.stick(g, 'hamza', P('hamza', t, 0, { x: 400, y: 1360, s: 1.2, face: 1, eyes: 'happy', lift: j, squash: j < 20 ? .3 : -.15, legs: j > 40 ? [[-30, 50], [30, -50]] : [[-10, 0], [10, 0]], arms: [[-145, -175], [145, 175]], armLen: [110, 105], mouth: mouthOf('hamza', t) || 'grin' }));
     D.stick(g, 'anass', P('anass', t, 1.3, { x: 790, y: 1380, s: 1.2, face: -1, eyes: 'n', mouth: mouthOf('anass', t) || 'smirk', arms: [[-20, -10], [60, -60]] }));
     for (let i = 0; i < 60; i++) { const a = rnd(i), fall = ((lt * (.5 + rnd(i + 7))) + a) % 1; g.save(); g.translate(a * 1080, fall * 1500 + 150); g.rotate(t * 4 + i); g.fillStyle = [C.yellow, C.pink, C.blue, C.green, C.red][i % 5]; g.fillRect(-12, -6, 24, 12); g.restore(); }
   };
@@ -233,7 +234,7 @@ export async function init(canvas, opt = {}) {
     const lean = out(clamp(lt / .8));
     D.stick(g, 'anass', P('anass', t, 1.3, { x: 330, y: 1900, s: 1.9, face: 1, eyes: 'n', brows: [-6, 8], mouth: 0, arms: [[-15, 0], [15, 0]] }));
     D.stick(g, 'seller', P('seller', t, .7, { x: lerp(880, 760, lean), y: 1900, s: 1.9, face: -1, lean: 16 * lean, eyes: lt < 1 ? 'happy' : 'n', mouth: mouthOf('seller', t) || 'grin', brows: [-8, -8],
-      arms: [[-40, -60], [-110, -150]] }));
+      arms: [[25, 10], [-25, -10]] }));
   };
   S.closeAnass2 = S.closeAnass;
 

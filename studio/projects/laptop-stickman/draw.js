@@ -147,10 +147,13 @@ export function laptop(g, x, y, s, open = 1, opt = {}) {
   if (opt.sticker) { rr(g, 52, -4, 34, 12, 3); g.fillStyle = '#5AA9FF'; g.fill(); }
   g.restore();
 }
-export function priceCard(g, x, y, s, text, rot = 0, col = '#FFF4D6') {
+export function priceCard(g, x, y, s, text, rot = 0, col = '#FFF4D6') {   // card width follows the text, so the price always sits inside it
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
-  rr(g, -90, -44, 180, 88, 10); g.fillStyle = col; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
-  g.fillStyle = '#C0302B'; g.font = `800 46px ${FONTS.label}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 3);
+  g.font = `800 46px ${FONTS.label}`; const w = g.measureText(text).width + 56;
+  g.save(); g.translate(4, 6); rr(g, -w / 2, -44, w, 88, 12); g.fillStyle = 'rgba(60,30,20,.25)'; g.fill(); g.restore();
+  rr(g, -w / 2, -44, w, 88, 12); g.fillStyle = col; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
+  dot(g, 0, -30, 5, C.ink);
+  g.fillStyle = '#C0302B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 5);
   g.restore();
 }
 export function sparkle(g, x, y, r, a = 1) {

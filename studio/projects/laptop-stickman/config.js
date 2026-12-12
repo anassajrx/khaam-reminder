@@ -82,7 +82,7 @@ export const SCENES = [
   { id: 'letters',   at: 'L12',           kind: 'letters', cam: [1.0, 1.06, 540, 900] },
   { id: 'laptop2',   at: 'L13',           kind: 'sticker', chip: 2, cam: [1.0, 1.08, 540, 860] },
   { id: 'doubt',     at: 'L14',           kind: 'closeHamza', doubt: true, cam: [1.02, 1.08, 540, 900] },
-  { id: 'phone',     at: 'L15/فـGoogle',  kind: 'phone', cam: [1.0, 1.06, 540, 900] },
+  { id: 'phone',     at: 'L15/دخل',        kind: 'phone', cam: [1.0, 1.06, 540, 900] },
   { id: 'joy',       at: 'L16',           kind: 'market', cam: [1.0, 1.12, 400, 980] },
   { id: 'bullets',   at: 'L17',           kind: 'bullets', cam: [1.0, 1.05, 540, 900] },
   { id: 'outro',     at: 'L18',           kind: 'closeSellerAnass', cam: [1.0, 1.1, 560, 900] },
