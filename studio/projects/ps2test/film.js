@@ -125,7 +125,7 @@ export async function init(canvas, ui) {
   function renderAt(time) {
     const close = time >= 1;
     if (close) { cam.fov = 34; cam.position.set(.12, 1.22, .75); cam.lookAt(.6, 1.3, -.7); }
-    else { cam.fov = 44; cam.position.set(0, 1.25, 2.55); cam.lookAt(.02, .95, -.6); }
+    else { cam.fov = 46; cam.position.set(0, 1.35, 3.6); cam.lookAt(.02, .9, -.6); }
     cam.updateProjectionMatrix();
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setRenderTarget(low); renderer.render(scene, cam);
     renderer.setRenderTarget(null); post.uniforms.uT.value = time; renderer.render(quadScene, quadCam);
