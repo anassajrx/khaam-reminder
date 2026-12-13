@@ -15,7 +15,7 @@ const dur = parseFloat(out(['ffprobe', '-v', 'error', '-show_entries', 'format=d
 const sil = []; let open = null;
 for (const l of out(['ffmpeg', '-hide_banner', '-nostats', '-i', voice, '-af', 'silencedetect=noise=-35dB:d=0.18', '-f', 'null', '-']).stderr.split('\n')) {
   let m = l.match(/silence_start: ([\d.]+)/); if (m) open = +m[1]; m = l.match(/silence_end: ([\d.]+)/); if (m && open != null) { sil.push((open + +m[1]) / 2); open = null; } }
-const cuts = [0]; for (const s of sil) if (s - cuts.at(-1) > 2.5 && dur - s > 1) cuts.push(s); cuts.push(dur);
+const cuts = [0]; for (const s of sil) if (s - cuts.at(-1) > +(process.env.MINP || 2.5) && dur - s > .8) cuts.push(s); cuts.push(dur);
 const listen = path.join(REPO, 'scripts/listen.mjs'), work = path.join(here, '.sync'); fs.mkdirSync(work, { recursive: true }); fs.mkdirSync(path.join(here, 'asr'), { recursive: true });
 for (const m of (process.env.MODELS || 'onnx-community/whisper-large-v3-turbo,Xenova/whisper-medium,Xenova/whisper-small').split(',')) {
   const res = [];
@@ -27,5 +27,5 @@ for (const m of (process.env.MODELS || 'onnx-community/whisper-large-v3-turbo,Xe
     res.push({ from: +cuts[i].toFixed(2), to: +cuts[i + 1].toFixed(2), words, err: words ? undefined : (r.stderr || '').split('\n').slice(-3).join(' | ') });
     console.log(m, i, words ? words.map(w => w.w).join(' ') : 'FAILED');
   }
-  fs.writeFileSync(path.join(here, 'asr', `pieces-${m.split('/')[1]}.json`), JSON.stringify(res, null, 1));
+  fs.writeFileSync(path.join(here, 'asr', `pieces-${m.split('/')[1]}${process.env.TAG || ''}.json`), JSON.stringify(res, null, 1));
 }
