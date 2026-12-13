@@ -75,57 +75,107 @@ export async function init(canvas, opt = {}) {
   // ======================================================= the virtual Windows-style desktop (1080 × 675)
   const DW = 1080, DH = 675, TB = 627;            // taskbar top = the pet's floor
   const PET_H = 185, PK = PET_H / 325;             // all poses share one scale, so sitting is shorter than standing
-  function wallpaper(gg) {
-    const gr = gg.createLinearGradient(0, 0, DW, DH); gr.addColorStop(0, '#2C2563'); gr.addColorStop(.55, '#6A4BD8'); gr.addColorStop(1, '#F49BB3');
-    gg.fillStyle = gr; gg.fillRect(0, 0, DW, DH);
-    for (let i = 0; i < 5; i++) { const x = 160 + i * 210 + rnd(i) * 60, y = 140 + rnd(i + 3) * 340, r = 140 + rnd(i + 7) * 120;
-      const rg = gg.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = rg; gg.fillRect(x - r, y - r, r * 2, r * 2); }
-    // soft hills
-    gg.fillStyle = 'rgba(30,20,70,.25)'; gg.beginPath(); gg.moveTo(0, 520); gg.quadraticCurveTo(300, 420, 620, 520); gg.quadraticCurveTo(860, 590, 1080, 480); gg.lineTo(1080, 675); gg.lineTo(0, 675); gg.fill();
+  // ---------- a Windows 11 style desktop (light theme, Mica taskbar, rounded windows)
+  const SEG = FONTS.ui, MONO = FONTS.mono;
+  function wallpaper(gg) {   // "bloom"-like: deep blue to light blue with a soft flower of translucent blue ribbons
+    const bg = gg.createLinearGradient(0, 0, DW, DH); bg.addColorStop(0, '#0B2350'); bg.addColorStop(.5, '#2F6FD0'); bg.addColorStop(1, '#BFDBFF');
+    gg.fillStyle = bg; gg.fillRect(0, 0, DW, DH);
+    const cx = DW * .55, cy = DH * .52;
+    for (let i = 0; i < 9; i++) { gg.save(); gg.translate(cx, cy); gg.rotate(-1.1 + i * .27); gg.globalCompositeOperation = 'screen';
+      const gr = gg.createLinearGradient(0, -40, 380, 40); gr.addColorStop(0, 'rgba(80,140,255,.0)'); gr.addColorStop(.5, `rgba(${90 + i * 12},${150 + i * 8},255,.45)`); gr.addColorStop(1, 'rgba(220,235,255,.7)');
+      gg.fillStyle = gr; gg.beginPath(); gg.moveTo(0, 0); gg.bezierCurveTo(120, -110, 300, -90, 380 - i * 8, 0); gg.bezierCurveTo(300, 70, 120, 60, 0, 0); gg.fill(); gg.restore(); }
+    const gl = gg.createRadialGradient(cx, cy, 0, cx, cy, 260); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); gg.fillStyle = gl; gg.fillRect(0, 0, DW, DH);
   }
   const WP = mk(DW, DH); wallpaper(WP.getContext('2d'));
-  function win(gg, x, y, w, h, title, dark) {
-    gg.save(); gg.shadowColor = 'rgba(0,0,0,.35)'; gg.shadowBlur = 30; gg.shadowOffsetY = 10; rr(gg, x, y, w, h, 12); gg.fillStyle = dark ? '#1E1F29' : '#FFFFFF'; gg.fill(); gg.restore();
-    gg.save(); rr(gg, x, y, w, h, 12); gg.clip(); gg.fillStyle = dark ? '#2A2B37' : '#F1F2F6'; gg.fillRect(x, y, w, 36);
-    gg.font = `600 15px ${FONTS.ui}`; gg.fillStyle = dark ? '#C9CAD6' : '#3A3D4A'; gg.textBaseline = 'middle'; gg.textAlign = 'left'; gg.fillText(title, x + 16, y + 18);
-    for (let i = 0; i < 3; i++) { gg.strokeStyle = dark ? '#9A9BA8' : '#6B6E7A'; gg.lineWidth = 1.6; const bx = x + w - 30 - i * 34;
-      if (i === 0) { gg.beginPath(); gg.moveTo(bx - 5, y + 13); gg.lineTo(bx + 5, y + 23); gg.moveTo(bx + 5, y + 13); gg.lineTo(bx - 5, y + 23); gg.stroke(); }
-      else if (i === 1) gg.strokeRect(bx - 5, y + 13, 10, 10); else { gg.beginPath(); gg.moveTo(bx - 5, y + 19); gg.lineTo(bx + 5, y + 19); gg.stroke(); } }
+  function shadow(gg, on) { if (on) { gg.shadowColor = 'rgba(0,0,0,.35)'; gg.shadowBlur = 28; gg.shadowOffsetY = 10; } else { gg.shadowColor = 'transparent'; gg.shadowBlur = 0; gg.shadowOffsetY = 0; } }
+  function controls(gg, x, y, w, dark) {   // ─ ☐ ✕ at the right of a 32 px title bar
+    gg.strokeStyle = dark ? '#E6E6E6' : '#1C1C1C'; gg.lineWidth = 1.2;
+    const bx = x + w - 23; gg.beginPath(); gg.moveTo(bx - 5, y + 11); gg.lineTo(bx + 5, y + 21); gg.moveTo(bx + 5, y + 11); gg.lineTo(bx - 5, y + 21); gg.stroke();
+    gg.strokeRect(x + w - 69 - 5, y + 11, 10, 10); gg.beginPath(); gg.moveTo(x + w - 115 - 5, y + 16.5); gg.lineTo(x + w - 115 + 5, y + 16.5); gg.stroke();
+  }
+  function win(gg, x, y, w, h, title, dark, icon) {
+    gg.save(); shadow(gg, 1); rr(gg, x, y, w, h, 8); gg.fillStyle = dark ? '#1F1F1F' : '#F3F3F3'; gg.fill(); shadow(gg, 0);
+    rr(gg, x, y, w, h, 8); gg.lineWidth = 1; gg.strokeStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.14)'; gg.stroke();
+    if (icon) icon(gg, x + 18, y + 16);
+    gg.font = `400 12px ${SEG}`; gg.fillStyle = dark ? '#E6E6E6' : '#1C1C1C'; gg.textBaseline = 'middle'; gg.textAlign = 'left'; gg.fillText(title, x + (icon ? 34 : 14), y + 16);
+    controls(gg, x, y, w, dark); gg.restore();
+  }
+  const icoCode = (gg, x, y) => { gg.save(); gg.translate(x, y); gg.fillStyle = '#2B8FE6'; gg.beginPath(); gg.moveTo(-6, -2); gg.lineTo(4, -8); gg.lineTo(7, -6); gg.lineTo(7, 6); gg.lineTo(4, 8); gg.lineTo(-6, 2); gg.closePath(); gg.fill(); gg.restore(); };
+  const icoSheet = (gg, x, y) => { gg.save(); gg.translate(x, y); rr(gg, -7, -7, 14, 14, 2); gg.fillStyle = '#1D7044'; gg.fill(); gg.strokeStyle = '#fff'; gg.lineWidth = 1.2; gg.beginPath(); gg.moveTo(-3, -3); gg.lineTo(3, 3); gg.moveTo(3, -3); gg.lineTo(-3, 3); gg.stroke(); gg.restore(); };
+  const icoFolder = (gg, x, y, s = 1) => { gg.save(); gg.translate(x, y); gg.scale(s, s); gg.fillStyle = '#E8A93A'; rr(gg, -8, -6, 7, 3, 1); gg.fill(); rr(gg, -8, -5, 16, 11, 2); gg.fill(); gg.fillStyle = '#FFCB5C'; rr(gg, -8, -2, 16, 9, 2); gg.fill(); gg.restore(); };
+  function editor(gg, x, y, w, h, t) {   // dark code editor: activity bar, explorer, tab, code, blue status bar
+    win(gg, x, y, w, h, 'app.js — deskpet — Code', true, icoCode);
+    gg.save(); rr(gg, x, y, w, h, 8); gg.clip();
+    gg.fillStyle = '#2C2C2C'; gg.fillRect(x, y + 32, 40, h - 54);
+    for (let i = 0; i < 4; i++) { gg.strokeStyle = i ? '#858585' : '#FFFFFF'; gg.lineWidth = 1.5; rr(gg, x + 12, y + 46 + i * 40, 16, 16, 3); gg.stroke(); }
+    gg.fillStyle = '#252526'; gg.fillRect(x + 40, y + 32, 150, h - 54);
+    gg.font = `600 10px ${SEG}`; gg.fillStyle = '#BBBBBB'; gg.textAlign = 'left'; gg.fillText('EXPLORER', x + 52, y + 46);
+    ['▾ DESKPET', '   ▸ app', '   ▾ public', '      app.js', '      core.js', '      index.html', '   pet.txt', '   README.md'].forEach((f, i) => { if (i === 3) { gg.fillStyle = '#37373D'; gg.fillRect(x + 40, y + 60 + i * 19 - 9, 150, 18); } gg.fillStyle = '#CCCCCC'; gg.font = `400 11px ${SEG}`; gg.fillText(f, x + 50, y + 62 + i * 19); });
+    gg.fillStyle = '#1E1E1E'; gg.fillRect(x + 190, y + 32, w - 190, h - 54);
+    gg.fillStyle = '#2D2D2D'; gg.fillRect(x + 190, y + 32, w - 190, 28); gg.fillStyle = '#1E1E1E'; gg.fillRect(x + 190, y + 32, 96, 28); gg.fillStyle = '#E8C547'; gg.font = `600 10px ${SEG}`; gg.fillText('JS', x + 200, y + 47); gg.fillStyle = '#FFFFFF'; gg.font = `400 11px ${SEG}`; gg.fillText('app.js', x + 220, y + 47);
+    const L = [[['const ', '#569CD6'], ['pet', '#4FC1FF'], [' = ', '#D4D4D4'], ['new ', '#569CD6'], ['DesktopPet', '#4EC9B0'], ['(', '#D4D4D4'], ["'Leo'", '#CE9178'], [');', '#D4D4D4']],
+      [['pet', '#4FC1FF'], ['.', '#D4D4D4'], ['on', '#DCDCAA'], ['(', '#D4D4D4'], ["'click'", '#CE9178'], [', () => ', '#D4D4D4'], ['pet', '#4FC1FF'], ['.', '#D4D4D4'], ['jump', '#DCDCAA'], ['());', '#D4D4D4']],
+      [],
+      [['function ', '#569CD6'], ['walk', '#DCDCAA'], ['(', '#D4D4D4'], ['dt', '#9CDCFE'], [') {', '#D4D4D4']],
+      [['  pet', '#4FC1FF'], ['.x += ', '#D4D4D4'], ['pet', '#4FC1FF'], ['.speed * ', '#D4D4D4'], ['dt', '#9CDCFE'], [';', '#D4D4D4']],
+      [['  if ', '#C586C0'], ['(pet.x > ', '#D4D4D4'], ['screen', '#4FC1FF'], ['.width) ', '#D4D4D4'], ['pet', '#4FC1FF'], ['.turn();', '#D4D4D4']],
+      [['}', '#D4D4D4']], [],
+      [['// TODO: fix the budget formulas', '#6A9955']],
+      [['export ', '#C586C0'], ['default ', '#C586C0'], ['pet', '#4FC1FF'], [';', '#D4D4D4']]];
+    gg.font = `400 12px ${MONO}`; const typed = Math.floor(t * 22);
+    let n = 0;
+    L.forEach((ln, i) => { const ly = y + 78 + i * 19; gg.fillStyle = '#858585'; gg.textAlign = 'right'; gg.fillText(String(i + 1), x + 222, ly); gg.textAlign = 'left'; let xx = x + 236;
+      for (const [txt, col] of ln) { const vis = txt.slice(0, Math.max(0, typed + 120 - n)); n += txt.length; gg.fillStyle = col; gg.fillText(vis, xx, ly); xx += gg.measureText(txt).width; } });
+    gg.fillStyle = '#007ACC'; gg.fillRect(x, y + h - 22, w, 22); gg.fillStyle = '#fff'; gg.font = `400 10px ${SEG}`; gg.fillText('⎇ main   ⊗ 0  ⚠ 0', x + 10, y + h - 11); gg.textAlign = 'right'; gg.fillText('Ln 10, Col 16   UTF-8   JavaScript', x + w - 10, y + h - 11);
     gg.restore();
   }
-  function editor(gg, x, y, w, h, t) {
-    win(gg, x, y, w, h, TEXT.editorFile + ' — Code', true);
-    gg.save(); rr(gg, x, y + 36, w, h - 36, 0); gg.clip();
-    gg.fillStyle = '#252632'; gg.fillRect(x, y + 36, 46, h);
-    const cols = ['#C792EA', '#82AAFF', '#C3E88D', '#F78C6C', '#89DDFF', '#FFCB6B'];
-    const typed = Math.floor(t * 9);
-    for (let i = 0; i < 14; i++) { const ly = y + 58 + i * 21; gg.fillStyle = '#5C5E70'; gg.font = `13px ${FONTS.mono}`; gg.textAlign = 'right'; gg.fillText(String(i + 1), x + 36, ly);
-      let xx = x + 60 + (i % 4 === 1 || i % 4 === 2 ? 26 : 0); const n = 2 + Math.floor(rnd(i) * 4);
-      for (let k = 0; k < n; k++) { const ww = 26 + rnd(i * 7 + k) * 70; if (i * 6 + k > typed + 40) break; gg.fillStyle = cols[(i + k) % cols.length]; rr(gg, xx, ly - 6, ww, 11, 5); gg.fill(); xx += ww + 9; } }
-    if (Math.floor(t * 2) % 2) { gg.fillStyle = '#FFFFFF'; gg.fillRect(x + 60 + 120, y + 58 + 13 * 21 - 8, 2, 16); }
-    gg.restore();
+  function sheetWin(gg, x, y, w, h) {   // spreadsheet: green title bar, ribbon tabs, formula bar, grid, sheet tab
+    gg.save(); shadow(gg, 1); rr(gg, x, y, w, h, 8); gg.fillStyle = '#FFFFFF'; gg.fill(); shadow(gg, 0); gg.restore();
+    gg.save(); rr(gg, x, y, w, h, 8); gg.clip();
+    gg.fillStyle = '#1D7044'; gg.fillRect(x, y, w, 32); icoSheet(gg, x + 18, y + 16); gg.font = `400 12px ${SEG}`; gg.fillStyle = '#fff'; gg.textBaseline = 'middle'; gg.textAlign = 'left'; gg.fillText(TEXT.sheetFile, x + 34, y + 16); controls(gg, x, y, w, true);
+    gg.fillStyle = '#F3F2F1'; gg.fillRect(x, y + 32, w, 60); gg.font = `400 11px ${SEG}`; ['File', 'Home', 'Insert', 'Draw', 'Formulas', 'Data', 'View'].forEach((tb, i) => { gg.fillStyle = i === 1 ? '#1D7044' : '#444'; gg.fillText(tb, x + 12 + i * 52, y + 44); if (i === 1) gg.fillRect(x + 12, y + 52, 30, 2); });
+    for (let i = 0; i < 9; i++) { rr(gg, x + 12 + i * 34, y + 62, 24, 22, 3); gg.fillStyle = ['#E1DFDD', '#C8E6D3', '#E1DFDD'][i % 3]; gg.fill(); }
+    gg.fillStyle = '#FFFFFF'; gg.fillRect(x, y + 92, w, 24); gg.strokeStyle = '#E1DFDD'; gg.strokeRect(x + .5, y + 92.5, w - 1, 23); gg.fillStyle = '#444'; gg.font = `italic 400 11px ${SEG}`; gg.fillText('fx', x + 66, y + 104); gg.font = `400 11px ${SEG}`; gg.fillText('C2', x + 12, y + 104); gg.fillText('=SUM(B2:B11)', x + 88, y + 104);
+    const gx = x + 28, gy = y + 116, cw = (w - 28) / 5, ch = 19; gg.font = `400 11px ${SEG}`;
+    gg.fillStyle = '#F3F2F1'; gg.fillRect(x, gy, w, ch); gg.fillRect(x, gy, 28, h);
+    for (let c = 0; c < 5; c++) { gg.fillStyle = '#444'; gg.textAlign = 'center'; gg.fillText('ABCDE'[c], gx + c * cw + cw / 2, gy + ch / 2); }
+    const names = ['Item', 'Rent', 'Food', 'Internet', 'Phone', 'Transport', 'Gym', 'Books', 'Coffee', 'Gifts', 'Savings', 'Total'];
+    for (let r = 1; r < 14; r++) { const ry = gy + r * ch; gg.fillStyle = '#444'; gg.textAlign = 'center'; gg.fillText(String(r), x + 14, ry + ch / 2);
+      for (let c = 0; c < 5; c++) { const cx = gx + c * cw; gg.strokeStyle = '#E1DFDD'; gg.lineWidth = 1; gg.strokeRect(cx + .5, ry + .5, cw, ch);
+        const txt = r === 1 ? ['Item', 'Jan', 'Feb', 'Mar', 'Q1'][c] : r <= 12 ? (c === 0 ? names[r - 1] : String(Math.round(150 + rnd(r * 9 + c) * 2400))) : '';
+        gg.fillStyle = r === 1 || r === 12 ? '#1D7044' : '#222'; gg.font = `${r === 1 || r === 12 ? 600 : 400} 11px ${SEG}`; gg.textAlign = c ? 'right' : 'left'; gg.fillText(txt, c ? cx + cw - 6 : cx + 5, ry + ch / 2); } }
+    gg.strokeStyle = '#1D7044'; gg.lineWidth = 2; gg.strokeRect(gx + 2 * cw, gy + ch, cw, ch);
+    gg.fillStyle = '#F3F2F1'; gg.fillRect(x, y + h - 24, w, 24); gg.fillStyle = '#fff'; gg.fillRect(x + 40, y + h - 24, 64, 20); gg.fillStyle = '#1D7044'; gg.fillRect(x + 40, y + h - 6, 64, 2); gg.fillStyle = '#222'; gg.textAlign = 'center'; gg.fillText('Sheet1', x + 72, y + h - 14);
+    gg.restore(); gg.save(); rr(gg, x, y, w, h, 8); gg.lineWidth = 1; gg.strokeStyle = 'rgba(0,0,0,.18)'; gg.stroke(); gg.restore();
   }
-  function sheetWin(gg, x, y, w, h) {
-    win(gg, x, y, w, h, TEXT.sheetFile, false);
-    gg.save(); rr(gg, x, y + 36, w, h - 36, 0); gg.clip();
-    gg.fillStyle = '#1E8E5A'; gg.fillRect(x, y + 36, w, 6);
-    const cw = 92, ch = 26; gg.font = `12px ${FONTS.ui}`; gg.textBaseline = 'middle';
-    for (let r = 0; r < 12; r++) for (let c = 0; c < 6; c++) { const cx = x + c * cw, cy = y + 46 + r * ch;
-      gg.strokeStyle = '#E1E3EA'; gg.lineWidth = 1; gg.strokeRect(cx, cy, cw, ch);
-      if (r === 0) { gg.fillStyle = '#F3F4F8'; gg.fillRect(cx + .5, cy + .5, cw - 1, ch - 1); gg.fillStyle = '#5A5E6B'; gg.textAlign = 'center'; gg.fillText('ABCDEF'[c], cx + cw / 2, cy + ch / 2); }
-      else if (c === 0) { gg.fillStyle = '#3A3D4A'; gg.textAlign = 'left'; gg.fillText(['Rent', 'Food', 'Internet', 'Phone', 'Transport', 'Gym', 'Books', 'Coffee', 'Gifts', 'Savings', 'Total'][r - 1] ?? '', cx + 8, cy + ch / 2); }
-      else { gg.fillStyle = r === 11 ? '#1E8E5A' : '#3A3D4A'; gg.textAlign = 'right'; gg.fillText(String(Math.round(200 + rnd(r * 9 + c) * 2800)), cx + cw - 8, cy + ch / 2); } }
-    gg.restore();
-  }
+  function startLogo(gg, x, y, s) { const q = 7.2 * s, gp = 1.2 * s; const gr = gg.createLinearGradient(x - q, y - q, x + q, y + q); gr.addColorStop(0, '#5FC0FF'); gr.addColorStop(1, '#0F6CD6'); gg.fillStyle = gr;
+    gg.fillRect(x - q - gp / 2, y - q - gp / 2, q, q); gg.fillRect(x + gp / 2, y - q - gp / 2, q, q); gg.fillRect(x - q - gp / 2, y + gp / 2, q, q); gg.fillRect(x + gp / 2, y + gp / 2, q, q); }
   function taskbar(gg, t, clock) {
-    gg.save(); gg.fillStyle = 'rgba(22,20,38,.82)'; gg.fillRect(0, TB, DW, DH - TB); gg.fillStyle = 'rgba(255,255,255,.12)'; gg.fillRect(0, TB, DW, 1);
-    const icons = ['#8d4af7', '#FFFFFF', '#F2B94B', '#4DA3FF', '#3B82F6', '#22A55B'], cx0 = DW / 2 - icons.length * 25;
-    icons.forEach((c, i) => { const x = cx0 + i * 50, y = TB + 24;
-      if (i === 0) { gg.beginPath(); gg.arc(x, y, 14, 0, TAU); gg.fillStyle = c; gg.fill(); gg.fillStyle = '#fff'; for (const a of [0, 1, 2]) { gg.beginPath(); gg.arc(x + Math.cos(a * TAU / 3 - 1.57) * 6, y + Math.sin(a * TAU / 3 - 1.57) * 6, 2.6, 0, TAU); gg.fill(); } }
-      else if (i === 1) { rr(gg, x - 15, y - 11, 30, 22, 11); gg.fillStyle = 'rgba(255,255,255,.18)'; gg.fill(); gg.strokeStyle = '#fff'; gg.lineWidth = 2; gg.beginPath(); gg.arc(x - 3, y - 1, 5, 0, TAU); gg.moveTo(x + 1, y + 3); gg.lineTo(x + 6, y + 7); gg.stroke(); }
-      else { rr(gg, x - 14, y - 14, 28, 28, 7); gg.fillStyle = c; gg.fill(); gg.fillStyle = 'rgba(255,255,255,.55)'; rr(gg, x - 7, y - 4, 14, 9, 2); gg.fill(); }
-      if (i >= 3) { gg.fillStyle = 'rgba(255,255,255,.6)'; rr(gg, x - 5, TB + 43, 10, 3, 1.5); gg.fill(); } });
-    gg.font = `500 14px ${FONTS.ui}`; gg.fillStyle = '#EDEAFB'; gg.textAlign = 'right'; gg.textBaseline = 'middle'; gg.fillText(clock || '9:41', DW - 22, TB + 17); gg.font = `400 12px ${FONTS.ui}`; gg.fillText('13/12/2026', DW - 22, TB + 34);
+    gg.save(); gg.fillStyle = 'rgba(238,241,247,.92)'; gg.fillRect(0, TB, DW, DH - TB); gg.fillStyle = 'rgba(0,0,0,.08)'; gg.fillRect(0, TB, DW, 1);
+    const cy = TB + 24, x0 = DW / 2 - 168;
+    startLogo(gg, x0, cy, 1);
+    rr(gg, x0 + 24, cy - 15, 150, 30, 15); gg.fillStyle = '#FFFFFF'; gg.fill(); gg.strokeStyle = 'rgba(0,0,0,.08)'; gg.lineWidth = 1; gg.stroke();
+    gg.strokeStyle = '#1C1C1C'; gg.lineWidth = 1.6; gg.beginPath(); gg.arc(x0 + 44, cy - 1, 5, 0, TAU); gg.moveTo(x0 + 48, cy + 3); gg.lineTo(x0 + 52, cy + 7); gg.stroke();
+    gg.font = `400 13px ${SEG}`; gg.fillStyle = '#5F5F5F'; gg.textAlign = 'left'; gg.textBaseline = 'middle'; gg.fillText('Search', x0 + 60, cy);
+    const ic = [ // task view, explorer, browser, code, sheet, store-like bag
+      g2 => { g2.strokeStyle = '#1C1C1C'; g2.lineWidth = 1.5; rr(g2, -9, -7, 11, 13, 2); g2.stroke(); rr(g2, 0, -9, 10, 13, 2); g2.fillStyle = '#7AB6F5'; g2.fill(); g2.stroke(); },
+      g2 => icoFolder(g2, 0, 0, 1.3),
+      g2 => { const gr = g2.createLinearGradient(-10, -10, 10, 10); gr.addColorStop(0, '#36C3A5'); gr.addColorStop(1, '#1068D6'); g2.fillStyle = gr; g2.beginPath(); g2.arc(0, 0, 10.5, 0, TAU); g2.fill(); g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(2, 1, 4.5, 0, TAU); g2.fill(); },
+      g2 => { g2.save(); g2.scale(1.45, 1.45); icoCode(g2, 0, 0); g2.restore(); },
+      g2 => { g2.save(); g2.scale(1.45, 1.45); icoSheet(g2, 0, 0); g2.restore(); },
+      g2 => { rr(g2, -9, -6, 18, 16, 3); g2.fillStyle = '#3B82F6'; g2.fill(); g2.strokeStyle = '#1C1C1C'; g2.lineWidth = 1.4; g2.beginPath(); g2.arc(0, -6, 4.5, Math.PI, 0); g2.stroke(); },
+    ];
+    ic.forEach((f, i) => { const x = x0 + 196 + i * 40; gg.save(); gg.translate(x, cy - 1); f(gg); gg.restore();
+      if (i >= 1 && i <= 4) { rr(gg, x - (i === 3 ? 8 : 3), TB + 43, i === 3 ? 16 : 6, 3, 1.5); gg.fillStyle = i === 3 ? '#0F6CD6' : '#8A8A8A'; gg.fill(); } });
+    // system tray
+    gg.strokeStyle = '#1C1C1C'; gg.fillStyle = '#1C1C1C'; gg.lineWidth = 1.5; const tx = DW - 210;
+    gg.beginPath(); gg.moveTo(tx - 4, cy + 2); gg.lineTo(tx, cy - 2); gg.lineTo(tx + 4, cy + 2); gg.stroke();
+    for (let i = 0; i < 3; i++) { gg.beginPath(); gg.arc(tx + 32, cy + 6, 3 + i * 4, -2.4, -.74); gg.stroke(); }   // wifi
+    gg.beginPath(); gg.moveTo(tx + 50, cy - 3); gg.lineTo(tx + 54, cy - 3); gg.lineTo(tx + 59, cy - 7); gg.lineTo(tx + 59, cy + 7); gg.lineTo(tx + 54, cy + 3); gg.lineTo(tx + 50, cy + 3); gg.closePath(); gg.fill(); gg.beginPath(); gg.arc(tx + 60, cy, 6, -.8, .8); gg.stroke();
+    rr(gg, tx + 74, cy - 5, 20, 10, 2); gg.stroke(); gg.fillRect(tx + 76, cy - 3, 13, 6); gg.fillRect(tx + 95, cy - 2, 2, 4);   // battery
+    const [hh, mm] = (clock || '9:41').split(':'); gg.font = `400 12px ${SEG}`; gg.textAlign = 'right'; gg.fillStyle = '#1C1C1C';
+    gg.fillText(`${+hh > 12 ? +hh - 12 : +hh}:${mm} ${+hh >= 12 ? 'PM' : 'AM'}`, DW - 40, cy - 8); gg.fillText('12/13/2026', DW - 40, cy + 9);
+    gg.beginPath(); gg.moveTo(DW - 26, cy - 6); gg.quadraticCurveTo(DW - 26, cy - 9, DW - 22, cy - 9); gg.quadraticCurveTo(DW - 18, cy - 9, DW - 18, cy - 6); gg.lineTo(DW - 17, cy + 4); gg.lineTo(DW - 27, cy + 4); gg.closePath(); gg.stroke();
     gg.restore();
   }
   function cursor(gg, x, y, down = 0) {
@@ -133,8 +183,7 @@ export async function init(canvas, opt = {}) {
     gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(0, 22); gg.lineTo(5.5, 17); gg.lineTo(9.5, 26); gg.lineTo(13, 24.5); gg.lineTo(9, 16); gg.lineTo(16, 16); gg.closePath();
     gg.shadowColor = 'rgba(0,0,0,.4)'; gg.shadowBlur = 4; gg.shadowOffsetY = 2; gg.fillStyle = '#fff'; gg.fill(); gg.shadowBlur = 0; gg.lineWidth = 1.6; gg.strokeStyle = '#111'; gg.lineJoin = 'round'; gg.stroke(); gg.restore();
   }
-  function ripple(gg, x, y, k) { if (k <= 0 || k >= 1) return; gg.save(); gg.globalAlpha = 1 - k; gg.strokeStyle = C.iris2; gg.lineWidth = 4; gg.beginPath(); gg.arc(x, y, 8 + 40 * out(k), 0, TAU); gg.stroke(); gg.restore(); }
-  // the pet: feet at (x, gy), same scale for every pose; flip = facing left
+  function ripple(gg, x, y, k) { if (k <= 0 || k >= 1) return; gg.save(); gg.globalAlpha = 1 - k; gg.strokeStyle = '#0F6CD6'; gg.lineWidth = 3; gg.beginPath(); gg.arc(x, y, 8 + 34 * out(k), 0, TAU); gg.stroke(); gg.restore(); }
   function pet(gg, pose, x, gy, opt = {}) {
     const im = PET[pose]; const k = PK * (opt.s ?? 1); const w = im.width * k, h = im.height * k;
     gg.save(); gg.globalAlpha = opt.a ?? 1; gg.translate(x, gy - (opt.dy ?? 0)); if (opt.rot) gg.rotate(opt.rot); if (opt.flip) gg.scale(-1, 1);
@@ -163,34 +212,80 @@ export async function init(canvas, opt = {}) {
   // the desktop scene, by mode
   function desktop(gg, t, mode, lt) {
     gg.drawImage(WP, 0, 0);
-    const s = mode.scene;
-    if (mode.windows) { editor(gg, 70, 60, 560, 380, t); sheetWin(gg, 560, 130, 460, 360); }
-    if (mode.icons) desktopIcons(gg, t, mode);
+    desktopIcons(gg, t, mode);
+    if (mode.windows) { editor(gg, 40, 34, 600, 400, t); sheetWin(gg, 560, 120, 480, 380); }
     if (mode.folder) folderWin(gg, t, mode);
+    if (mode.menu) ctxMenu(gg, mode.menu, mode.menuSel);
     taskbar(gg, t, mode.clock);
     mode.draw?.(gg, t, lt);
   }
-  function fileIcon(gg, x, y, kind, label, sel, dark) {
-    gg.save(); if (sel) { rr(gg, x - 48, y - 44, 96, 104, 8); gg.fillStyle = 'rgba(141,74,247,.35)'; gg.fill(); gg.strokeStyle = 'rgba(200,180,255,.8)'; gg.lineWidth = 1.5; gg.stroke(); }
-    if (kind === 'zip') { rr(gg, x - 24, y - 34, 48, 56, 5); gg.fillStyle = '#F6C445'; gg.fill(); gg.fillStyle = '#E0A82A'; gg.fillRect(x - 24, y - 34, 48, 14); for (let i = 0; i < 5; i++) { gg.fillStyle = i % 2 ? '#3A3D4A' : '#fff'; gg.fillRect(x - 3, y - 30 + i * 8, 6, 8); } }
-    else if (kind === 'folder') { gg.fillStyle = '#F2B94B'; rr(gg, x - 28, y - 28, 26, 10, 3); gg.fill(); rr(gg, x - 28, y - 22, 56, 42, 5); gg.fill(); gg.fillStyle = '#F8CF6E'; rr(gg, x - 28, y - 14, 56, 34, 5); gg.fill(); }
-    else if (kind === 'exe') { rr(gg, x - 26, y - 30, 52, 52, 12); gg.fillStyle = '#624de3'; gg.fill(); gg.save(); gg.beginPath(); rr(gg, x - 26, y - 30, 52, 52, 12); gg.clip(); gg.drawImage(PET.idle, x - 12, y - 28, 24, 62); gg.restore(); }
-    else if (kind === 'txt') { rr(gg, x - 20, y - 32, 40, 52, 4); gg.fillStyle = '#fff'; gg.fill(); gg.fillStyle = '#9AA0B0'; for (let i = 0; i < 4; i++) gg.fillRect(x - 12, y - 20 + i * 9, 24, 3); }
-    gg.font = `500 ${dark ? 16 : 13}px ${FONTS.ui}`; gg.fillStyle = dark ? '#2A2D3A' : '#fff'; gg.textAlign = 'center'; gg.textBaseline = 'top'; if (!dark) { gg.shadowColor = 'rgba(0,0,0,.6)'; gg.shadowBlur = 4; }
-    const lines = label.length > 14 ? [label.slice(0, label.lastIndexOf(' ', 14)), label.slice(label.lastIndexOf(' ', 14) + 1)] : [label];
-    lines.forEach((l, i) => gg.fillText(l, x, y + 28 + i * 16)); gg.restore();
-  }
-  function desktopIcons(gg, t, mode) { fileIcon(gg, 90, 110, 'zip', TEXT.zip, mode.zipSel); }
-  function folderWin(gg, t, mode) {
-    const k = mode.folder; if (k <= 0) return; const x = 300, y = 90, w = 560, h = 330;
-    gg.save(); gg.globalAlpha = clamp(k * 2); gg.translate(x + w / 2, y + h / 2); gg.scale(.85 + .15 * out(clamp(k)), .85 + .15 * out(clamp(k))); gg.translate(-(x + w / 2), -(y + h / 2));
-    win(gg, x, y, w, h, 'Leo Desktop Pet', false);
-    fileIcon2(gg, x + 90, y + 120, 'folder', 'pet', false); fileIcon2(gg, x + 230, y + 120, 'exe', TEXT.exe, mode.exeSel); fileIcon2(gg, x + 370, y + 120, 'txt', 'How to start.txt', false);
+  // desktop / explorer icons, Windows 11 style
+  function bigIcon(gg, x, y, kind, s = 1) {
+    gg.save(); gg.translate(x, y); gg.scale(s, s);
+    if (kind === 'bin') { gg.fillStyle = 'rgba(255,255,255,.85)'; gg.beginPath(); gg.moveTo(-14, -14); gg.lineTo(14, -14); gg.lineTo(11, 18); gg.lineTo(-11, 18); gg.closePath(); gg.fill(); gg.strokeStyle = '#7A8AA0'; gg.lineWidth = 1.2; gg.stroke(); for (const xx of [-6, 0, 6]) { gg.beginPath(); gg.moveTo(xx, -8); gg.lineTo(xx * .8, 13); gg.stroke(); } rr(gg, -16, -19, 32, 5, 2); gg.fillStyle = '#DDE5F0'; gg.fill(); gg.stroke(); }
+    else if (kind === 'zip') { gg.fillStyle = '#E8A93A'; rr(gg, -18, -14, 14, 6, 2); gg.fill(); rr(gg, -18, -12, 36, 28, 3); gg.fill(); gg.fillStyle = '#FFCB5C'; rr(gg, -18, -6, 36, 22, 3); gg.fill(); gg.fillStyle = '#3B3B3B'; for (let i = 0; i < 5; i++) gg.fillRect(-2 + (i % 2) * 2, -12 + i * 5, 3, 4); rr(gg, -4, 10, 8, 7, 1); gg.fill(); }
+    else if (kind === 'folder') { gg.fillStyle = '#E8A93A'; rr(gg, -18, -14, 14, 6, 2); gg.fill(); rr(gg, -18, -12, 36, 28, 3); gg.fill(); gg.fillStyle = '#FFCB5C'; rr(gg, -18, -6, 36, 22, 3); gg.fill(); }
+    else if (kind === 'exe') { rr(gg, -18, -18, 36, 36, 8); gg.fillStyle = '#E9E6FF'; gg.fill(); gg.save(); rr(gg, -18, -18, 36, 36, 8); gg.clip(); gg.drawImage(PET.idle, -9, -16, 18, 46); gg.restore(); gg.strokeStyle = 'rgba(0,0,0,.15)'; gg.lineWidth = 1; rr(gg, -18, -18, 36, 36, 8); gg.stroke(); }
+    else if (kind === 'txt') { gg.fillStyle = '#fff'; gg.beginPath(); gg.moveTo(-13, -18); gg.lineTo(7, -18); gg.lineTo(13, -12); gg.lineTo(13, 18); gg.lineTo(-13, 18); gg.closePath(); gg.fill(); gg.strokeStyle = '#9AA3B0'; gg.lineWidth = 1.2; gg.stroke(); gg.fillStyle = '#9AA3B0'; for (let i = 0; i < 5; i++) gg.fillRect(-8, -9 + i * 5, 16, 1.6); }
+    else if (kind === 'cfg') { gg.fillStyle = '#fff'; gg.beginPath(); gg.moveTo(-13, -18); gg.lineTo(7, -18); gg.lineTo(13, -12); gg.lineTo(13, 18); gg.lineTo(-13, 18); gg.closePath(); gg.fill(); gg.strokeStyle = '#9AA3B0'; gg.lineWidth = 1.2; gg.stroke(); gg.beginPath(); gg.arc(0, 4, 6, 0, TAU); gg.strokeStyle = '#6B7686'; gg.lineWidth = 3; gg.stroke(); }
     gg.restore();
   }
-  function fileIcon2(gg, x, y, kind, label, sel) { fileIcon(gg, x, y, kind, label, sel, true); }
-  // in the light explorer window the labels are dark
-  const _fi = fileIcon;
+  function deskIcon(gg, x, y, kind, label, sel) {
+    if (sel) { gg.save(); rr(gg, x - 40, y - 30, 80, 76, 4); gg.fillStyle = 'rgba(255,255,255,.22)'; gg.fill(); gg.strokeStyle = 'rgba(255,255,255,.5)'; gg.lineWidth = 1; gg.stroke(); gg.restore(); }
+    bigIcon(gg, x, y - 4, kind, 1.05);
+    gg.save(); gg.font = `400 11.5px ${SEG}`; gg.fillStyle = '#fff'; gg.textAlign = 'center'; gg.textBaseline = 'top'; gg.shadowColor = 'rgba(0,0,0,.8)'; gg.shadowBlur = 3; gg.shadowOffsetY = 1;
+    const lines = label.length > 12 ? [label.slice(0, label.lastIndexOf(' ', 12)), label.slice(label.lastIndexOf(' ', 12) + 1)] : [label];
+    lines.forEach((l, i) => gg.fillText(l, x, y + 20 + i * 14)); gg.restore();
+  }
+  function desktopIcons(gg, t, mode) { deskIcon(gg, 50, 40, 'bin', 'Recycle Bin'); if (mode.icons) deskIcon(gg, 50, 130, 'zip', TEXT.zip, mode.zipSel); }
+  // right-click menu on the zip (Windows 11 style)
+  function ctxMenu(gg, k, sel) {
+    const x = 70, y = 150, w = 250, items = [['Open', ''], ['Extract All…', 'Ctrl+E'], ['Open with', '›'], ['Pin to Start', ''], ['Compress to ZIP file', ''], ['Copy as path', 'Ctrl+Shift+C'], ['Properties', 'Alt+Enter'], ['', ''], ['Show more options', '']];
+    const h = 12 + items.length * 30;
+    gg.save(); gg.globalAlpha = clamp(k * 3); gg.translate(x, y); gg.scale(.96 + .04 * out(clamp(k * 2)), .96 + .04 * out(clamp(k * 2))); gg.translate(-x, -y);
+    shadow(gg, 1); rr(gg, x, y, w, h, 8); gg.fillStyle = '#F9F9F9'; gg.fill(); shadow(gg, 0); gg.strokeStyle = 'rgba(0,0,0,.12)'; gg.lineWidth = 1; gg.stroke();
+    // icon row (cut, copy, rename, share, delete)
+    items.forEach(([lab, key], i) => { const iy = y + 6 + i * 30;
+      if (!lab) { gg.fillStyle = 'rgba(0,0,0,.1)'; gg.fillRect(x + 6, iy + 15, w - 12, 1); return; }
+      if (i === sel) { rr(gg, x + 5, iy + 1, w - 10, 28, 4); gg.fillStyle = 'rgba(0,0,0,.06)'; gg.fill(); gg.fillStyle = '#0F6CD6'; rr(gg, x + 5, iy + 8, 3, 14, 1.5); gg.fill(); }
+      gg.font = `400 12.5px ${SEG}`; gg.fillStyle = '#1C1C1C'; gg.textAlign = 'left'; gg.textBaseline = 'middle'; gg.fillText(lab, x + 40, iy + 15);
+      if (i === 1) { gg.save(); gg.translate(x + 22, iy + 15); gg.scale(.5, .5); bigIcon(gg, 0, 0, 'zip'); gg.restore(); }
+      gg.font = `400 11px ${SEG}`; gg.fillStyle = '#6B6B6B'; gg.textAlign = 'right'; gg.fillText(key, x + w - 14, iy + 15); });
+    gg.restore();
+  }
+  // File Explorer opened on the extracted folder
+  function folderWin(gg, t, mode) {
+    const k = mode.folder; if (k <= 0) return; const x = 260, y = 60, w = 700, h = 420;
+    gg.save(); gg.globalAlpha = clamp(k * 2); const sc = .9 + .1 * out(clamp(k)); gg.translate(x + w / 2, y + h / 2); gg.scale(sc, sc); gg.translate(-(x + w / 2), -(y + h / 2));
+    shadow(gg, 1); rr(gg, x, y, w, h, 8); gg.fillStyle = '#F3F3F3'; gg.fill(); shadow(gg, 0);
+    gg.save(); rr(gg, x, y, w, h, 8); gg.clip();
+    // tab strip
+    gg.fillStyle = '#E8EBF0'; gg.fillRect(x, y, w, 34); rr(gg, x + 8, y + 6, 190, 28, 6); gg.fillStyle = '#F9F9F9'; gg.fill(); icoFolder(gg, x + 24, y + 20); gg.font = `400 12px ${SEG}`; gg.fillStyle = '#1C1C1C'; gg.textAlign = 'left'; gg.textBaseline = 'middle'; gg.fillText('Leo Desktop Pet', x + 38, y + 20);
+    gg.fillText('+', x + 210, y + 20); controls(gg, x, y + 1, w, false);
+    // address row
+    gg.fillStyle = '#F9F9F9'; gg.fillRect(x, y + 34, w, 40); gg.fillStyle = '#5F5F5F'; gg.font = `400 14px ${SEG}`; gg.fillText('←   →   ↑   ⟳', x + 12, y + 54);
+    rr(gg, x + 120, y + 41, w - 330, 26, 4); gg.fillStyle = '#FFFFFF'; gg.fill(); gg.strokeStyle = '#E0E0E0'; gg.stroke(); gg.font = `400 12px ${SEG}`; gg.fillStyle = '#1C1C1C'; gg.fillText('This PC  ›  Downloads  ›  Leo Desktop Pet', x + 132, y + 54);
+    rr(gg, x + w - 200, y + 41, 186, 26, 4); gg.fillStyle = '#FFFFFF'; gg.fill(); gg.stroke(); gg.fillStyle = '#8A8A8A'; gg.fillText('Search Leo Desktop Pet', x + w - 188, y + 54);
+    // command bar
+    gg.fillStyle = '#F9F9F9'; gg.fillRect(x, y + 74, w, 40); gg.fillStyle = 'rgba(0,0,0,.08)'; gg.fillRect(x, y + 114, w, 1);
+    gg.fillStyle = '#1C1C1C'; gg.font = `400 12px ${SEG}`; ['⊕ New ▾', '✂', '⧉', '⎘', '✎', '⇪', '🗑', '⇅ Sort ▾', '☰ View ▾', '⋯'].forEach((b, i) => gg.fillText(b, x + 14 + [0, 72, 100, 128, 156, 184, 212, 250, 330, 410][i], y + 94));
+    // nav pane
+    gg.fillStyle = '#F3F3F3'; gg.fillRect(x, y + 115, 170, h - 115 - 24);
+    [['⌂', 'Home'], ['▣', 'Gallery'], null, ['▭', 'Desktop'], ['⤓', 'Downloads'], ['▤', 'Documents'], ['◩', 'Pictures'], ['♫', 'Music'], null, ['▭', 'This PC'], ['⟁', 'Network']].forEach((r, i) => { const ry = y + 132 + i * 24; if (!r) { gg.fillStyle = 'rgba(0,0,0,.08)'; gg.fillRect(x + 12, ry - 2, 146, 1); return; }
+      if (r[1] === 'Downloads') { rr(gg, x + 6, ry - 11, 158, 22, 4); gg.fillStyle = 'rgba(0,0,0,.06)'; gg.fill(); }
+      gg.fillStyle = r[1] === 'Downloads' ? '#0F6CD6' : '#3B3B3B'; gg.fillText(r[0], x + 18, ry); gg.fillStyle = '#1C1C1C'; gg.fillText(r[1], x + 40, ry); });
+    // content: large icons
+    gg.fillStyle = '#FFFFFF'; gg.fillRect(x + 170, y + 115, w - 170, h - 115 - 24);
+    const files = [['folder', 'pet'], ['exe', TEXT.exe], ['cfg', 'Leo.exe.config'], ['txt', 'How to start.txt']];
+    files.forEach(([kd, lab], i) => { const fx0 = x + 230 + i * 120, fy0 = y + 180;
+      if (kd === 'exe' && mode.exeSel) { rr(gg, fx0 - 48, fy0 - 42, 96, 100, 4); gg.fillStyle = '#CCE4F7'; gg.fill(); gg.strokeStyle = '#99C9EF'; gg.lineWidth = 1; gg.stroke(); }
+      bigIcon(gg, fx0, fy0, kd, 1.35); gg.font = `400 12px ${SEG}`; gg.fillStyle = '#1C1C1C'; gg.textAlign = 'center'; gg.textBaseline = 'top'; gg.fillText(lab, fx0, fy0 + 32); gg.textBaseline = 'middle'; gg.textAlign = 'left'; });
+    // status bar
+    gg.fillStyle = '#F3F3F3'; gg.fillRect(x, y + h - 24, w, 24); gg.fillStyle = '#5F5F5F'; gg.font = `400 11px ${SEG}`; gg.fillText(mode.exeSel ? '4 items    1 item selected  58.0 KB' : '4 items', x + 12, y + h - 12);
+    gg.restore(); rr(gg, x, y, w, h, 8); gg.strokeStyle = 'rgba(0,0,0,.18)'; gg.lineWidth = 1; gg.stroke(); gg.restore();
+  }
+  const EXE_AT = [260 + 230 + 120, 60 + 180];   // where Leo.exe sits on the desktop (for the cursor)
+
 
   // ======================================================= stickman world
   function room(gg, cx = 540, cy = 960, z = 1, warm = 0) {
@@ -254,24 +349,24 @@ export async function init(canvas, opt = {}) {
   const S = {};
   const hookFrame = (t, lt, still) => {   // also the reel's last frame (loop)
     room(g, 540, 960, 1.0);
-    deskTable(g, 90, 1090, 900);
-    const sc = screenAt(g, 150, 560, 780, t, { windows: true, draw: (gg, tt) => { const x = 160 + ((still ? 0 : lt) * 120) % 760; petWalk(gg, still ? 0 : lt, 260, 1); } }, lt);
+    deskTable(g, 40, 1240, 1000);
+    const sc = screenAt(g, 70, 500, 940, t, { windows: true, draw: (gg, tt) => { const x = 160 + ((still ? 0 : lt) * 120) % 760; petWalk(gg, still ? 0 : lt, 260, 1); } }, lt);
     // mug + plant on the desk
-    rr(g, 820, 1020, 60, 70, 10); g.fillStyle = '#FF6B8A'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
+    rr(g, 120, 1170, 60, 70, 10); g.fillStyle = '#FF6B8A'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
     const p = still ? 0 : 1;
-    D.stick(g, 'anass', A(t, { x: 870, y: 1520, s: 1.15, face: -1, eyes: 'happy', mouth: still ? 'grin' : mouth(t), arms: [[-20, -10], [-150, -170]], browUp: [6, 6], lean: -4 }));
+    D.stick(g, 'anass', A(t, { x: 890, y: 1680, s: 1.15, face: -1, eyes: 'happy', mouth: still ? 'grin' : mouth(t), arms: [[-20, -10], [-150, -170]], browUp: [6, 6], lean: -4 }));
   };
   S.hook = (t, lt, s) => {
     room(g, 540, 960, 1.0);
-    deskTable(g, 90, 1090, 900);
+    deskTable(g, 40, 1240, 1000);
     const kr = T('L1/كرا') - s.t0;
-    screenAt(g, 150, 560, 780, t, { windows: true, draw: (gg) => {
+    screenAt(g, 70, 500, 940, t, { windows: true, draw: (gg) => {
       if (lt < kr) petWalk(gg, lt, 300, 1);
       else { const x = 300 + 120 * kr; pet(gg, 'wave', x, TB); const k = spring(clamp((lt - kr) / .8)); if (k > 0) { gg.save(); gg.translate(x + 230, TB - 260); gg.rotate(-.12); gg.scale(k, k); D.priceCard(gg, 0, 0, 1.9, '0 DH', 0, '#FFF4D6'); D.label(gg, 0, -120, 'الكرا', '#fff', C.iris, 40); gg.restore(); } }
     } }, lt);
-    rr(g, 820, 1020, 60, 70, 10); g.fillStyle = '#FF6B8A'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
+    rr(g, 120, 1170, 60, 70, 10); g.fillStyle = '#FF6B8A'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
     const wob = Math.sin(t * 6) * 6;
-    D.stick(g, 'anass', A(t, { x: 870, y: 1520, s: 1.15, face: -1, eyes: lt > kr ? 'happy' : 'n', arms: [[-20, -10], [-150 + wob, -170]], browUp: [6, 6], lean: -4 }));
+    D.stick(g, 'anass', A(t, { x: 890, y: 1680, s: 1.15, face: -1, eyes: lt > kr ? 'happy' : 'n', arms: [[-20, -10], [-150 + wob, -170]], browUp: [6, 6], lean: -4 }));
   };
   S.morning = (t, lt, s) => {
     const k = out(clamp(lt / .5));
@@ -292,7 +387,7 @@ export async function init(canvas, opt = {}) {
     D.sparkle(g, 300, 480, 30 * (1 + .1 * Math.sin(t * 4)), .9);
   };
   // full-screen laptop view of the desktop
-  const LAP = { x: 50, y: 400, w: 980 };
+  const LAP = { x: 18, y: 380, w: 1044 };
   function lapDesk(t, lt, s, mode, zoomTo) {
     g.fillStyle = '#EAD7BE'; g.fillRect(0, 0, 1080, 1920); room(g, 540, 960, 1.0);
     const z = zoomTo ? lerp(1, zoomTo[2], ease(clamp(zoomTo[3] ?? 1))) : 1;
@@ -347,7 +442,7 @@ export async function init(canvas, opt = {}) {
     room(g, 540, 960, 1.0);
     deskTable(g, 60, 1150, 960);
     const hrs = 9 + Math.floor(clamp(lt / (s.t1 - s.t0)) * 8);
-    screenAt(g, 110, 520, 700, t, { windows: true, clock: `${hrs}:${String(Math.floor(lt * 40) % 60).padStart(2, '0')}`, draw: gg => { pet(gg, lt > b.sw ? 'hope' : (lt % 4 < 2 ? 'sit' : 'lie'), 980, TB); if (lt > b.sw) fx(gg, 'hearts', 980, TB - 190, .5 * spring(clamp((lt - b.sw) / .8)), 1); } }, lt);
+    screenAt(g, 40, 470, 860, t, { windows: true, clock: `${hrs}:${String(Math.floor(lt * 40) % 60).padStart(2, '0')}`, draw: gg => { pet(gg, lt > b.sw ? 'hope' : (lt % 4 < 2 ? 'sit' : 'lie'), 980, TB); if (lt > b.sw) fx(gg, 'hearts', 980, TB - 190, .5 * spring(clamp((lt - b.sw) / .8)), 1); } }, lt);
     // keyboard
     rr(g, 300, 1112, 360, 30, 8); g.fillStyle = '#D8DCE6'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
     const typing = lt < b.sw, wob = Math.sin(t * 30) * 8;
@@ -385,7 +480,7 @@ export async function init(canvas, opt = {}) {
   S.site = (t, lt, s, im) => {
     room(g, 540, 960, 1.0);
     const k = back(clamp(lt / .5));
-    g.save(); g.translate(540, 840); g.scale(.6 + .4 * k, .6 + .4 * k); g.translate(-540, -840); siteScreen(g, 70, 420, 940, im); g.restore();
+    g.save(); g.translate(540, 840); g.scale(.6 + .4 * k, .6 + .4 * k); g.translate(-540, -840); siteScreen(g, 20, 400, 1040, im); g.restore();
     D.stick(g, 'anass', A(t, { x: 860, y: 1620, s: 1.0, face: -1, eyes: t > T('L7/سبقتك') + .3 ? 'happy' : 'n', arms: pointArms(-1, 1, Math.sin(t * 5) * 4), browUp: [10, 0] }));
     if (t > T('L7/website')) for (let i = 0; i < 6; i++) { const a = ((t - T('L7/website')) * 1.2 + i / 6) % 1; D.sparkle(g, 540 + Math.cos(i) * 480, 700 + Math.sin(i * 2) * 300, 26 * (1 - a), 1 - a); }
   };
@@ -441,26 +536,30 @@ export async function init(canvas, opt = {}) {
   S.upload = (t, lt, s, im) => {
     g.fillStyle = '#EAD7BE'; g.fillRect(0, 0, 1080, 1920); room(g, 540, 960, 1.0);
     const sg = recSegs(); let a0 = s.t0; for (const [a] of sg) if (t >= a) a0 = a; const z = 1 + .07 * ease(clamp((t - a0) / 1.6));
-    g.save(); g.translate(540, 700); g.scale(z, z); g.translate(-540, -700); siteScreen(g, 40, 380, 1000, im); g.restore();
+    g.save(); g.translate(540, 700); g.scale(z, z); g.translate(-540, -700); siteScreen(g, 14, 370, 1052, im); g.restore();
     presenter(g, t, 880, 1660, .82, { arms: pointArms(-1, 1, Math.sin(t * 5) * 4), eyes: t > T('L9/download') ? 'happy' : 'n' });
   };
   S.install = (t, lt, s) => {
     const b = { zip: T('L10/zip') - s.t0, exe: T('L10/exe') - s.t0, voila: T('L10/voilà') - s.t0, pet: T('L10/pet') - s.t0 };
-    const fk = clamp((lt - b.zip - .35) / .5);
+    const ZX = 50, ZY = 128, MX = 70 + 125, MY = 150 + 6 + 30 + 15;          // zip icon, "Extract All…" row
+    const tMenu = b.zip, tExt = Math.min(b.zip + .75, b.exe - .7), tOpen = tExt + .15;
+    const fk = clamp((lt - tOpen) / .4), mk2 = lt > tMenu && lt < tExt + .12 ? clamp((lt - tMenu) / .2) : 0;
+    const [EX, EY] = EXE_AT;
     const draw = gg => {
-      // cursor path: zip icon → (extract) → exe → away
       let cx, cy, down = 0;
-      if (lt < b.zip + .35) { const k = ease(clamp(lt / Math.max(.3, b.zip))); cx = lerp(600, 95, k); cy = lerp(500, 110, k); down = lt > b.zip && lt < b.zip + .15 ? 1 : 0; ripple(gg, 95, 110, (lt - b.zip) / .5); }
-      else if (lt < b.exe + .4) { const k = ease(clamp((lt - b.zip - .35) / Math.max(.3, b.exe - b.zip - .35))); cx = lerp(95, 300 + 230, k); cy = lerp(110, 90 + 120, k); const dd = lt - b.exe; down = (dd > 0 && dd < .08) || (dd > .14 && dd < .22) ? 1 : 0; ripple(gg, 530, 210, dd / .5); ripple(gg, 530, 210, (dd - .14) / .5); }
-      else { cx = 530 + (lt - b.exe - .4) * 260; cy = 210 + (lt - b.exe - .4) * 120; }
-      // the pet arrives
+      if (lt < tMenu) { const k = ease(clamp(lt / Math.max(.3, tMenu))); cx = lerp(620, ZX + 6, k); cy = lerp(480, ZY, k); }
+      else if (lt < tExt) { const k = ease(clamp((lt - tMenu - .15) / Math.max(.2, tExt - tMenu - .25))); cx = lerp(ZX + 6, MX, k); cy = lerp(ZY, MY, k); down = lt - tMenu < .1 ? 1 : 0; }
+      else if (lt < b.exe + .4) { const k = ease(clamp((lt - tExt - .1) / Math.max(.3, b.exe - tExt - .2))); cx = lerp(MX, EX, k); cy = lerp(MY, EY, k); down = lt - tExt < .1 ? 1 : 0;
+        const dd = lt - b.exe; if (dd > 0) down = (dd < .08) || (dd > .14 && dd < .22) ? 1 : 0; ripple(gg, MX, MY, (lt - tExt) / .5); ripple(gg, EX, EY, dd / .5); ripple(gg, EX, EY, (dd - .14) / .5); }
+      else { cx = EX + (lt - b.exe - .4) * 260; cy = EY + (lt - b.exe - .4) * 120; }
       if (lt > b.voila - .5) { const ll = lt - (b.voila - .5); const fall = Math.min(1, ll / .5), y = lerp(-80, TB, fall * fall);
         if (fall < 1) pet(gg, 'jump', 560, y); else if (ll < 1.0) { pet(gg, 'crouch', 560, TB, { squash: .5 * Math.exp(-(ll - .5) * 9) }); } else if (lt < b.pet) pet(gg, 'wave', 560, TB); else petWalk(gg, lt - b.pet, 560, 1);
         if (ll > .5) for (let i = 0; i < 10; i++) { const a = clamp((ll - .5) / 1.2), r = .35 + .65 * out(a); fx(gg, i % 2 ? 'confetti' : 'star', 560 + Math.cos(i * .63) * 300 * r, TB - 130 + Math.sin(i * .63) * 190 * r + 120 * a * a, .24, 1 - a, i); } }
       cursor(gg, cx, cy, down);
     };
-    lapDesk(t, lt, s, { windows: false, icons: true, zipSel: lt > b.zip, folder: fk > 0 ? fk : 0, exeSel: lt > b.exe, draw }, [lt < b.voila ? 330 : 560, lt < b.voila ? 220 : 500, lt < b.voila ? 1.3 : 1.5, clamp(lt / .9)]);
-    presenter(g, t, 880, 1640, .85, { arms: pointArms(-1, .9, Math.sin(t * 5) * 4), eyes: lt > b.voila ? 'happy' : 'n' });
+    const zoomAt = lt < tExt ? [330, 260, 1.28] : lt < b.voila ? [560, 300, 1.18] : [560, 470, 1.4];
+    lapDesk(t, lt, s, { windows: false, icons: true, zipSel: lt > tMenu, menu: mk2, menuSel: lt > tMenu + .35 ? 1 : -1, folder: fk > 0 ? fk : 0, exeSel: lt > b.exe, draw }, [...zoomAt, clamp(lt / .7)]);
+    presenter(g, t, 900, 1660, .82, { arms: pointArms(-1, .9, Math.sin(t * 5) * 4), eyes: lt > b.voila ? 'happy' : 'n' });
   };
   S.outro = (t, lt, s) => {
     const dur = s.t1 - s.t0, back2 = clamp((lt - (dur - .45)) / .45);   // the last ~0.45 s go back to the first frame (loop)
