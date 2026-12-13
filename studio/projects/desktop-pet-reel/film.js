@@ -61,11 +61,11 @@ export async function init(canvas, opt = {}) {
   const ev = (b, v) => { try { events.push({ t: T(b), type: v }); } catch (e) { } };
   ev(['L1/كرا', .05], 'pop'); ev('L2', 'pop');
   ev('L3/كينقز', 'boing'); ev('L3/بالكورة', 'pop'); ev(['L3/بالكورة', .45], 'pop'); ev(['L3/نعسة', .1], 'snore'); ev(['L3/نعسة', 1.3], 'snore');
-  ev('L4/شديتو', 'click'); ev(['L4/وكيطيح', .45], 'boing');
-  ev('L5/مونسني', 'sparkle'); ev('L6/installitih', 'pop'); ev('L7/application', 'ding'); ev('L7/website', 'sparkle');
+  ev('L4/تشدو', 'click'); ev(['L4/وكيطيح', .45], 'boing');
+  ev('L5/مونسني', 'sparkle'); ev('L6/درتيه', 'pop'); ev('L7/application', 'ding'); ev('L7/website', 'sparkle');
   ev('L8/التصويرة', 'pop'); ev('L8/prompt', 'pop'); ev(['L8/prompt', .55], 'click'); ev('L8/24', 'ding');
   ev('L9/upload', 'click'); ev('L9/preview', 'pop'); ev('L9/download', 'click');
-  ev('L10/zip', 'click'); ev('L10/exe', 'click'); ev(['L10/exe', .12], 'click'); ev('L10/voilà', 'confetti'); ev('L11/pet', 'pop');
+  ev('L10/zip', 'click'); ev('L10/exe', 'click'); ev(['L10/exe', .12], 'click'); ev('L7/ياخد', 'tick'); ev('L10/voilà', 'confetti'); ev('L11/pet', 'pop');
   events.push({ t: 0, type: 'cue', v: 'start' }, { t: END, type: 'cue', v: 'end' });
   events.sort((a, b) => a.t - b.t);
 
@@ -74,7 +74,7 @@ export async function init(canvas, opt = {}) {
 
   // ======================================================= the virtual Windows-style desktop (1080 × 675)
   const DW = 1080, DH = 675, TB = 627;            // taskbar top = the pet's floor
-  const PET_H = 150, PK = PET_H / 325;             // all poses share one scale, so sitting is shorter than standing
+  const PET_H = 185, PK = PET_H / 325;             // all poses share one scale, so sitting is shorter than standing
   function wallpaper(gg) {
     const gr = gg.createLinearGradient(0, 0, DW, DH); gr.addColorStop(0, '#2C2563'); gr.addColorStop(.55, '#6A4BD8'); gr.addColorStop(1, '#F49BB3');
     gg.fillStyle = gr; gg.fillRect(0, 0, DW, DH);
@@ -170,13 +170,13 @@ export async function init(canvas, opt = {}) {
     taskbar(gg, t, mode.clock);
     mode.draw?.(gg, t, lt);
   }
-  function fileIcon(gg, x, y, kind, label, sel) {
+  function fileIcon(gg, x, y, kind, label, sel, dark) {
     gg.save(); if (sel) { rr(gg, x - 48, y - 44, 96, 104, 8); gg.fillStyle = 'rgba(141,74,247,.35)'; gg.fill(); gg.strokeStyle = 'rgba(200,180,255,.8)'; gg.lineWidth = 1.5; gg.stroke(); }
     if (kind === 'zip') { rr(gg, x - 24, y - 34, 48, 56, 5); gg.fillStyle = '#F6C445'; gg.fill(); gg.fillStyle = '#E0A82A'; gg.fillRect(x - 24, y - 34, 48, 14); for (let i = 0; i < 5; i++) { gg.fillStyle = i % 2 ? '#3A3D4A' : '#fff'; gg.fillRect(x - 3, y - 30 + i * 8, 6, 8); } }
     else if (kind === 'folder') { gg.fillStyle = '#F2B94B'; rr(gg, x - 28, y - 28, 26, 10, 3); gg.fill(); rr(gg, x - 28, y - 22, 56, 42, 5); gg.fill(); gg.fillStyle = '#F8CF6E'; rr(gg, x - 28, y - 14, 56, 34, 5); gg.fill(); }
     else if (kind === 'exe') { rr(gg, x - 26, y - 30, 52, 52, 12); gg.fillStyle = '#624de3'; gg.fill(); gg.save(); gg.beginPath(); rr(gg, x - 26, y - 30, 52, 52, 12); gg.clip(); gg.drawImage(PET.idle, x - 12, y - 28, 24, 62); gg.restore(); }
     else if (kind === 'txt') { rr(gg, x - 20, y - 32, 40, 52, 4); gg.fillStyle = '#fff'; gg.fill(); gg.fillStyle = '#9AA0B0'; for (let i = 0; i < 4; i++) gg.fillRect(x - 12, y - 20 + i * 9, 24, 3); }
-    gg.font = `500 13px ${FONTS.ui}`; gg.fillStyle = '#fff'; gg.textAlign = 'center'; gg.textBaseline = 'top'; gg.shadowColor = 'rgba(0,0,0,.6)'; gg.shadowBlur = 4;
+    gg.font = `500 ${dark ? 16 : 13}px ${FONTS.ui}`; gg.fillStyle = dark ? '#2A2D3A' : '#fff'; gg.textAlign = 'center'; gg.textBaseline = 'top'; if (!dark) { gg.shadowColor = 'rgba(0,0,0,.6)'; gg.shadowBlur = 4; }
     const lines = label.length > 14 ? [label.slice(0, label.lastIndexOf(' ', 14)), label.slice(label.lastIndexOf(' ', 14) + 1)] : [label];
     lines.forEach((l, i) => gg.fillText(l, x, y + 28 + i * 16)); gg.restore();
   }
@@ -188,7 +188,7 @@ export async function init(canvas, opt = {}) {
     fileIcon2(gg, x + 90, y + 120, 'folder', 'pet', false); fileIcon2(gg, x + 230, y + 120, 'exe', TEXT.exe, mode.exeSel); fileIcon2(gg, x + 370, y + 120, 'txt', 'How to start.txt', false);
     gg.restore();
   }
-  function fileIcon2(gg, x, y, kind, label, sel) { gg.save(); gg.translate(0, 0); fileIcon(gg, x, y, kind, label, sel); gg.restore(); gg.save(); gg.restore(); }
+  function fileIcon2(gg, x, y, kind, label, sel) { fileIcon(gg, x, y, kind, label, sel, true); }
   // in the light explorer window the labels are dark
   const _fi = fileIcon;
 
@@ -267,7 +267,7 @@ export async function init(canvas, opt = {}) {
     const kr = T('L1/كرا') - s.t0;
     screenAt(g, 150, 560, 780, t, { windows: true, draw: (gg) => {
       if (lt < kr) petWalk(gg, lt, 300, 1);
-      else { const x = 300 + 120 * kr; pet(gg, 'wave', x, TB); const k = spring(clamp((lt - kr) / .8)); if (k > 0) { gg.save(); gg.translate(x + 150, TB - 210); gg.rotate(-.12); gg.scale(k, k); D.priceCard(gg, 0, 0, 1.1, TEXT.rent, 0, '#FFF4D6'); gg.restore(); } }
+      else { const x = 300 + 120 * kr; pet(gg, 'wave', x, TB); const k = spring(clamp((lt - kr) / .8)); if (k > 0) { gg.save(); gg.translate(x + 230, TB - 260); gg.rotate(-.12); gg.scale(k, k); D.priceCard(gg, 0, 0, 1.9, '0 DH', 0, '#FFF4D6'); D.label(gg, 0, -120, 'الكرا', '#fff', C.iris, 40); gg.restore(); } }
     } }, lt);
     rr(g, 820, 1020, 60, 70, 10); g.fillStyle = '#FF6B8A'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
     const wob = Math.sin(t * 6) * 6;
@@ -292,7 +292,7 @@ export async function init(canvas, opt = {}) {
     D.sparkle(g, 300, 480, 30 * (1 + .1 * Math.sin(t * 4)), .9);
   };
   // full-screen laptop view of the desktop
-  const LAP = { x: 60, y: 330, w: 960 };
+  const LAP = { x: 50, y: 400, w: 980 };
   function lapDesk(t, lt, s, mode, zoomTo) {
     g.fillStyle = '#EAD7BE'; g.fillRect(0, 0, 1080, 1920); room(g, 540, 960, 1.0);
     const z = zoomTo ? lerp(1, zoomTo[2], ease(clamp(zoomTo[3] ?? 1))) : 1;
@@ -300,7 +300,7 @@ export async function init(canvas, opt = {}) {
     const sc = screenAt(g, LAP.x, LAP.y, LAP.w, t, mode, lt, 'laptop'); g.restore(); return sc;
   }
   S.desk1 = (t, lt, s) => {
-    lapDesk(t, lt, s, { windows: true, draw: gg => { const x = petWalk(gg, lt, 120, 1); } }, [120 + 120 * lt, TB - 60, 1.18, lt / 2.5]);
+    lapDesk(t, lt, s, { windows: true, draw: gg => { const x = petWalk(gg, lt, 120, 1); } }, [120 + 120 * lt, TB - 90, 1.45, lt / 1.6]);
     presenter(g, t, 880, 1640, .85, { arms: pointArms(-1, 1, Math.sin(t * 5) * 4), eyes: 'happy' });
   };
   S.tricks = (t, lt, s) => {
@@ -319,11 +319,11 @@ export async function init(canvas, opt = {}) {
     };
     // draw once to know px, then with the zoom on the pet
     desktop(dg, t, { windows: true, draw }, lt);
-    lapDesk(t, lt, s, { windows: true, draw }, [px, TB - 80, lt < b.play ? 1.22 : 1.38, clamp(lt / 1.2)]);
+    lapDesk(t, lt, s, { windows: true, draw }, [px, TB - 100, lt < b.play ? 1.4 : 1.6, clamp(lt / 1.0)]);
     presenter(g, t, 880, 1640, .85, { arms: pointArms(-1, .8, Math.sin(t * 5) * 4), eyes: lt > b.sleep ? 'happy' : 'n' });
   };
   S.grab = (t, lt, s) => {
-    const b = { grab: T('L4/شديتo'.replace('o', 'و')) - s.t0, hang: T('L4/متعلق') - s.t0, drop: T('L4/وكيطيح') - s.t0 };
+    const b = { grab: T('L4/تشدو') - s.t0, hang: T('L4/متعلق') - s.t0, drop: T('L4/وكيطيح') - s.t0 };
     const sx = 560;
     const draw = (gg) => {
       let cx, cy, down = 0;
@@ -339,7 +339,7 @@ export async function init(canvas, opt = {}) {
         else { pet(gg, 'hope', x0, TB); for (let i = 0; i < 3; i++) fx(gg, 'star', x0 + Math.cos(t * 4 + i * 2.1) * 60, TB - 175 + Math.sin(t * 4 + i * 2.1) * 14, .22, 1); } }
       cursor(gg, cx, cy, down);
     };
-    lapDesk(t, lt, s, { windows: true, draw }, [sx, 420, 1.28, clamp(lt / .8)]);
+    lapDesk(t, lt, s, { windows: true, draw }, [sx, 420, 1.42, clamp(lt / .8)]);
     presenter(g, t, 880, 1640, .85, { arms: pointArms(-1, .9, Math.sin(t * 5) * 4), eyes: lt > b.drop ? 'wide' : 'n', mouth: lt > b.drop + .3 && lt < b.drop + 1.2 ? 'o' : undefined });
   };
   S.work = (t, lt, s) => {
@@ -358,7 +358,7 @@ export async function init(canvas, opt = {}) {
     room(g, 520, 900, 1.25);
     const k = back(clamp(lt / .5));
     D.stick(g, 'anass', A(t, { x: 540, y: 1700, s: 1.55, face: 1, eyes: 'wide', browUp: [12, 4], arms: [[-20, -10], [60 + 60 * k, 80]], tilt: 6 }));
-    const kq = clamp((t - T('L6/installitih') + .1) / .5);
+    const kq = clamp((t - T('L6/درتيه') + .1) / .5);
     if (kq > 0) { D.label(g, 540, 560, TEXT.ask, '#fff', C.iris, 64, 1, back(kq)); }
     for (let i = 0; i < 3; i++) D.qmark(g, [230, 860, 800][i], [700, 640, 900][i] + Math.sin(t * 3 + i) * 15, .6 + .1 * i, clamp(lt * 2 - i * .3));
   };
@@ -375,7 +375,12 @@ export async function init(canvas, opt = {}) {
     // progress bar "application"
     rr(g, 170, 830, 740, 28, 14); g.fillStyle = '#EEE9FF'; g.fill(); rr(g, 170, 830, 740 * clamp(lt / (s.t1 - s.t0) * 1.2), 28, 14); g.fillStyle = C.iris; g.fill();
     g.restore();
-    D.stick(g, 'anass', A(t, { x: 780, y: 1580, s: 1.1, face: -1, eyes: 'half', arms: [[-20, -10], [-30, -150]], tilt: -10 }));
+    const kl = clamp((t - T('L7/ياخد') + .2) / .4);
+    if (kl > 0) { // a big clock spinning: it takes a long time
+      g.save(); g.translate(270, 1150); g.scale(back(kl) * .9, back(kl) * .9); g.beginPath(); g.arc(0, 0, 130, 0, TAU); g.fillStyle = '#FFF4D6'; g.fill(); g.lineWidth = 9; g.strokeStyle = C.ink; g.stroke();
+      for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * TAU / 12); g.fillStyle = C.ink; g.fillRect(-4, -118, 8, 22); g.restore(); }
+      const a1 = (t - T('L7/ياخد')) * 9, a2 = a1 / 12; g.lineCap = 'round'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a2) * 60, -Math.cos(a2) * 60); g.stroke(); g.lineWidth = 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a1) * 95, -Math.cos(a1) * 95); g.stroke(); g.restore(); }
+    D.stick(g, 'anass', A(t, { x: 780, y: 1580, s: 1.1, face: -1, eyes: kl > 0 ? 'half' : 'n', sweat: kl > 0 ? ((t * .8) % 1) : 0, arms: kl > 0 ? [[-20, -10], [20, 10]] : [[-20, -10], [-30, -150]], tilt: -10 }));
   };
   S.site = (t, lt, s, im) => {
     room(g, 540, 960, 1.0);
@@ -416,7 +421,7 @@ export async function init(canvas, opt = {}) {
     // input box
     const iy = y + h - 120; rr(g, x + 30, iy, w - 60, 90, 45); g.fillStyle = '#F3F1F8'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#CFC9E0'; g.stroke();
     if (!sent) {
-      const kp = back(clamp((t - tP) / .45)); if (kp > 0) { g.save(); g.translate(x + 110, iy - 150); g.scale(kp, kp); photo(g, -60, -70, 120, 150); g.restore(); }
+      const kp = back(clamp((t - tP) / .45)); if (kp > 0) { g.save(); g.translate(x + 170, iy - 190); g.scale(kp, kp); photo(g, -110, -140, 220, 280); g.restore(); }
       g.fillStyle = promptLen ? '#2A2735' : '#9A94B0'; g.font = `500 26px ${FONTS.ui}`; g.textAlign = 'left'; g.textBaseline = 'middle';
       const txt = promptLen ? TEXT.prompt.slice(0, promptLen) : 'Message…'; g.save(); g.beginPath(); g.rect(x + 70, iy, w - 220, 90); g.clip(); g.fillText(txt.length > 42 ? '…' + txt.slice(-42) : txt, x + 70, iy + 45); g.restore();
     }
@@ -430,7 +435,7 @@ export async function init(canvas, opt = {}) {
   function wrap(gg, text, x, y, w, lh, max) { const ws = text.split(' '); let line = '', n = 0; for (const word of ws) { const tt = line ? line + ' ' + word : word; if (gg.measureText(tt).width > w && line) { gg.fillText(line, x, y + n * lh); n++; line = word; if (n >= max) return; } else line = tt; } if (line) gg.fillText(line, x, y + n * lh); }
   // site recording, cut on the words
   const recSegs = () => !marks ? [] : [
-    [T('L9'), marks.upload], [T('L9/upload') - .4, marks.preview - .4], [T('L9/preview') - .2, marks.preview + 1.0], [T('L9/download') - 1.6, marks.click - 1.6]];
+    [T('L9'), marks.upload], [T('L9/upload') - .4, marks.preview - .4], [T('L9/preview') - .2, marks.preview + 1.0], [T('L9/download') - .8, marks.click - .8]];
   const recTimeAt = t => { const sg = recSegs(); let r = null; for (const [a, m] of sg) if (t >= a) r = m + (t - a); return r; };
   const siteTimeAt = t => marks ? marks.home + (t - byId.site.t0) * .9 : 0;
   S.upload = (t, lt, s, im) => {
@@ -454,7 +459,7 @@ export async function init(canvas, opt = {}) {
         if (ll > .5) for (let i = 0; i < 10; i++) { const a = clamp((ll - .5) / 1.2); fx(gg, i % 2 ? 'confetti' : 'star', 560 + Math.cos(i * .63) * 260 * out(a), TB - 120 + Math.sin(i * .63) * 160 * out(a) + 120 * a * a, .3, 1 - a, i); } }
       cursor(gg, cx, cy, down);
     };
-    lapDesk(t, lt, s, { windows: false, icons: true, zipSel: lt > b.zip, folder: fk > 0 ? fk : 0, exeSel: lt > b.exe, draw }, [lt < b.voila ? 330 : 560, lt < b.voila ? 200 : 500, 1.2, clamp(lt / .9)]);
+    lapDesk(t, lt, s, { windows: false, icons: true, zipSel: lt > b.zip, folder: fk > 0 ? fk : 0, exeSel: lt > b.exe, draw }, [lt < b.voila ? 330 : 560, lt < b.voila ? 220 : 500, lt < b.voila ? 1.3 : 1.5, clamp(lt / .9)]);
     presenter(g, t, 880, 1640, .85, { arms: pointArms(-1, .9, Math.sin(t * 5) * 4), eyes: lt > b.voila ? 'happy' : 'n' });
   };
   S.outro = (t, lt, s) => {

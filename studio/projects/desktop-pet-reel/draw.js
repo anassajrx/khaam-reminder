@@ -256,7 +256,7 @@ export function taxi(g, x, y, s) {   // red petit taxi, side view
 export function caption(g, words, y, size, keywords) {
   // words: [{ w, on (0..1 pop) }] in reading order (Arabic RTL with Latin chips inside)
   if (!words.length) return;
-  g.save(); g.font = `800 ${size}px ${FONTS.ar}`; g.textBaseline = 'middle';
+  g.save(); g.font = `800 ${size}px ${FONTS.ar}`; g.textBaseline = 'middle'; g.direction = 'rtl';
   const sp = size * .28, ws = words.map(o => ({ ...o, wd: g.measureText(o.w).width }));
   // break into lines of max ~880 px
   const lines = [[]]; let acc = 0; for (const o of ws) { if (acc + o.wd > 880 && lines.at(-1).length) { lines.push([]); acc = 0; } lines.at(-1).push(o); acc += o.wd + sp; }

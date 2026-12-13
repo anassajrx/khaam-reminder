@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Cairo";font-weight:800;src:url(/node_modules/@fontsource/cairo/files/cairo-arabic-800-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:"Cairo";font-weight:800;src:url(/node_modules/@fontsource/cairo/files/cairo-latin-800-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Readex Pro";font-weight:800;src:url(/node_modules/@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Readex Pro";font-weight:800;src:url(/node_modules/@fontsource/readex-pro/files/readex-pro-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:"Readex Pro";font-weight:700;src:url(/node_modules/@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Inter";font-weight:500;src:url(/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:600;src:url(/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:"Inter";font-weight:700;src:url(/node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+html,body{margin:0;background:#FBF1E2}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden}
+#c{position:absolute;inset:0;width:1080px;height:1920px}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div>
+<script type="module">
+await document.fonts.load('800 80px Cairo', 'طA'); await document.fonts.load('800 80px "Readex Pro"', 'Aط'); await document.fonts.load('700 80px "Readex Pro"', 'A');
+for (const w of [500, 600, 700]) await document.fonts.load(`${w} 30px Inter`, 'A');
+const { init } = await import('./film.js');
+const film = await init(document.getElementById('c'));
+window.DURATION = film.duration; window.EVENTS = film.events; window.SCENES = film.scenes;
+window.renderAt = async (t) => { await film.renderAt(t); return true; };
+window.ready = true;
+</script>
+</body></html>

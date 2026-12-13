@@ -16,24 +16,25 @@ export const COLORS = {
 };
 export const FONTS = { ar: 'Cairo, sans-serif', label: '"Readex Pro", Cairo, sans-serif', ui: 'Inter, "Readex Pro", sans-serif', mono: '"DejaVu Sans Mono", monospace' };
 export const CAPTION = { y: 1455, size: 64 };
-export const KEYWORDS = ['خويا', 'الصغير', 'كرا', 'taskbar', 'كيجري', 'كينقز', 'بالكورة', 'نعسة', 'متعلق', 'وكيطيح', 'مونسني', 'installitih', 'Claude', 'application', 'website', 'ChatGPT', 'prompt', '24', 'pose', 'sheet', 'upload', 'preview', 'download', 'zip', 'exe', 'voilà', 'pet', 'guide', 'link', '«pet»'];
+export const KEYWORDS = ['خويا', 'الصغير', 'كرا', 'taskbar', 'كيجري', 'كينقز', 'بالكورة', 'نعسة', 'متعلق', 'وكيطيح', 'مونسني', 'درتيه', 'الوقت', 'Claude', 'application', 'website', 'ChatGPT', 'prompt', '24', 'pose', 'sheet', 'upload', 'preview', 'download', 'zip', 'exe', 'voilà', 'pet', 'guide', 'link', '«pet»'];
 
+// The lines as heard in the recording (Whisper, aligned word by word). Where the recording differs from the pasted script, the captions follow the recording.
 export const LINES = [
-  { sp: 'anass', text: 'خويا الصغير ساكن فالـPC ديالي، وما كيخلص حتى كرا.' },
+  { sp: 'anass', text: 'خويا الصغير ساكن فالـPC ديالي، وما كيخلصش الكرا.' },
   { sp: 'anass', text: 'كل صباح ملي كنحل الـPC باش نخدم… كنلقاه تما، كيتمشى فوق الـtaskbar.' },
-  { sp: 'anass', text: 'كيجري، كينقز، كيلعب بالكورة… وإلا عيا، كيتكمش وكيدير نعسة.' },
-  { sp: 'anass', text: 'وإلا شديتو بالـsouris؟ كيبقى متعلق… وكيطيح.' },
-  { sp: 'anass', text: 'كيبقى معايا سوايع وأنا خدام، وصراحة… مونسني.' },
-  { sp: 'anass', text: 'دابا غادي تقول ليا: كيفاش installitih؟' },
-  { sp: 'anass', text: 'تقدر تطلب من Claude يصاوب ليك application كاملة… ولكن أنا سبقتك، وصاوبت website كيدير كلشي.' },
-  { sp: 'anass', text: 'غير كتعطي ChatGPT التصويرة ديال اللي بغيتي، مع الـprompt ديالي… وكيرسم ليك 24 pose.' },
-  { sp: 'anass', text: 'كتدي الـsheet للـwebsite، كتدير upload، كتشوف الـpreview… وكتكليكي download.' },
-  { sp: 'anass', text: 'كتفك الـzip، كتحل الـexe… و voilà، عندك pet فالـdesktop ديالك.' },
-  { sp: 'anass', text: 'كتب «pet» فالكومونتير، ونصيفط ليك الـguide والـlink.' },
+  { sp: 'anass', text: 'كيجري، كينقز، كيلعب بالكورة… وإلا عيا، كيتكمش وكيدير واحد النعسة… يا سلام.' },
+  { sp: 'anass', text: 'وإلا جيتي تشدو بالـsouris؟ كيبقى متعلق… وكيطيح.' },
+  { sp: 'anass', text: 'كيبقى معايا سوايع وأنا خدام، والصراحة… مونسني.' },
+  { sp: 'anass', text: 'ودابا غادي تقول ليا: كيفاش درتيه؟' },
+  { sp: 'anass', text: 'تقدر تطلب من Claude يصاوب ليك application كاملة… ولكن غادي ياخد منك بزاف ديال الوقت باش يكتبها ليك كاملة. ولكن أنا سبقتك، وصاوبت website كيدير كلشي.' },
+  { sp: 'anass', text: 'غير كتعطي ChatGPT التصويرة ديال الـcharacter اللي بغيتي، مع الـprompt ديالي… وكيرسم ليك 24 pose.' },
+  { sp: 'anass', text: 'كتدي داك الـsheet للـwebsite اللي صاوبت، كتدير upload، كتشوف الـpreview… وكتكليكي على download.' },
+  { sp: 'anass', text: 'كتحل الـzip file، ومن وراها كتحل الـexe… و voilà، عندك pet فالـdesktop ديالك.' },
+  { sp: 'anass', text: 'كتب ليا «pet» فالكومونتير، ونصيفط ليك الـguide والـlink.' },
 ];
 
 export const TEXT = {
-  rent: 'الكرا: 0 DH', ask: 'installitih؟', petName: 'Leo', zip: 'Leo Desktop Pet.zip', exe: 'Leo.exe',
+  rent: 'الكرا: 0 DH', ask: 'كيفاش درتيه؟', petName: 'Leo', zip: 'Leo Desktop Pet.zip', exe: 'Leo.exe',
   prompt: 'Turn the character in the attached image into a 2D sprite sheet for a desktop pet app…',
   comment: 'pet', appIdea: 'Build me a desktop pet app',
   editorFile: 'app.js', sheetFile: 'budget-2027.xlsx',
@@ -49,7 +50,7 @@ export const SCENES = [
   { id: 'work',     at: 'L5' },
   { id: 'ask',      at: 'L6' },
   { id: 'claude',   at: 'L7' },
-  { id: 'site',     at: 'L7/ولكن' },
+  { id: 'site',     at: ['L7/سبقتك', -.5] },
   { id: 'chat',     at: 'L8' },
   { id: 'upload',   at: 'L9' },
   { id: 'install',  at: 'L10' },

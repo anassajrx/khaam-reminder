@@ -5,9 +5,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, 'config.js'), encoding='utf8').read()
 blk = src[src.index('export const LINES'):src.index('];', src.index('export const LINES'))]
 LINES = [(m.group(1), m.group(2)) for m in re.finditer(r"sp: '(\w+)',\s*text: '([^']*)'", blk)]
-model = sys.argv[1] if len(sys.argv) > 1 else 'whisper-medium'
+model = sys.argv[1] if len(sys.argv) > 1 else 'whisper-medium-fine'
 P = json.load(open(os.path.join(here, 'asr', f'pieces-{model}.json'), encoding='utf8'))
-TR = {'pc': 'بيسي', 'taskbar': 'تاسكبار', 'souris': 'سوري', 'installitih': 'انستاليتيه', 'claude': 'كلود', 'application': 'ابليكاسيون', 'website': 'ويبسايت', 'chatgpt': 'شات جي بي تي', 'prompt': 'برومبت', 'pose': 'بوز', 'sheet': 'شيت', 'upload': 'ابلود', 'preview': 'بريفيو', 'download': 'داونلود', 'zip': 'زيب', 'exe': 'اكزي', 'voilà': 'فوالا', 'pet': 'بيت', 'desktop': 'ديسكتوب', 'guide': 'كايد', 'link': 'لينك', '24': 'اربعة وعشرين'}
+TR = {'pc': 'بيسي', 'taskbar': 'تاسكبار', 'souris': 'سوري', 'character': 'كاراكتر', 'file': 'فايل', 'claude': 'كلود', 'application': 'ابليكاسيون', 'website': 'ويبسايت', 'chatgpt': 'شات جي بي تي', 'prompt': 'برومبت', 'pose': 'بوز', 'sheet': 'شيت', 'upload': 'ابلود', 'preview': 'بريفيو', 'download': 'داونلود', 'zip': 'زيب', 'exe': 'اكزي', 'voilà': 'فوالا', 'pet': 'بيت', 'desktop': 'ديسكتوب', 'guide': 'كايد', 'link': 'لينك', '24': 'اربعة وعشرين'}
 def norm(w):
   w = re.sub(r'[ً-ْـ،.…؟?:!,"«»$]', '', w).lower()
   for k, v in TR.items():
