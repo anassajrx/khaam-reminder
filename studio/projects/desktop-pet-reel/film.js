@@ -149,11 +149,11 @@ export async function init(canvas, opt = {}) {
   // ---------- pet behaviour on the desktop, following the KidPet brain (PetBrain.cs): walk 120 px/s at 7 fps, run 230 px/s at 11 fps,
   //            hop 70 px up over .7 s, play bounce, sleep + Zzz every 1.4 s, dragged sway, falling with gravity, land in a crouch 0.45 s.
   function petWalk(gg, lt, x0, dir, spd = 120, fps = 7) {
-    const x = x0 + dir * spd * lt, f = WALK[Math.floor(lt * fps) % 4];
+    lt = Math.max(0, lt); const x = x0 + dir * spd * lt, f = WALK[Math.floor(lt * fps) % 4];
     pet(gg, f, x, TB, { flip: dir < 0, dy: Math.abs(Math.sin(lt * fps * Math.PI / 2)) * 3 }); return x;
   }
   function petRun(gg, lt, x0, dir) {
-    const x = x0 + dir * 230 * lt, f = RUN[Math.floor(lt * 11) % 3];
+    lt = Math.max(0, lt); const x = x0 + dir * 230 * lt, f = RUN[Math.floor(lt * 11) % 3];
     pet(gg, f, x, TB, { flip: dir < 0, dy: Math.abs(Math.sin(lt * 11 * Math.PI / 2)) * 6 });
     for (let i = 0; i < 4; i++) { const a = ((lt - i * .35) % 1.2 + 1.2) % 1.2 / .5; if (a < 1 && lt > i * .35) fx(gg, 'dust', x - dir * (40 + 60 * a), TB - 10 - 8 * a, .45 + .3 * a, 1 - a); }
     return x;
@@ -456,7 +456,7 @@ export async function init(canvas, opt = {}) {
       // the pet arrives
       if (lt > b.voila - .5) { const ll = lt - (b.voila - .5); const fall = Math.min(1, ll / .5), y = lerp(-80, TB, fall * fall);
         if (fall < 1) pet(gg, 'jump', 560, y); else if (ll < 1.0) { pet(gg, 'crouch', 560, TB, { squash: .5 * Math.exp(-(ll - .5) * 9) }); } else if (lt < b.pet) pet(gg, 'wave', 560, TB); else petWalk(gg, lt - b.pet, 560, 1);
-        if (ll > .5) for (let i = 0; i < 10; i++) { const a = clamp((ll - .5) / 1.2); fx(gg, i % 2 ? 'confetti' : 'star', 560 + Math.cos(i * .63) * 260 * out(a), TB - 120 + Math.sin(i * .63) * 160 * out(a) + 120 * a * a, .3, 1 - a, i); } }
+        if (ll > .5) for (let i = 0; i < 10; i++) { const a = clamp((ll - .5) / 1.2), r = .35 + .65 * out(a); fx(gg, i % 2 ? 'confetti' : 'star', 560 + Math.cos(i * .63) * 300 * r, TB - 130 + Math.sin(i * .63) * 190 * r + 120 * a * a, .24, 1 - a, i); } }
       cursor(gg, cx, cy, down);
     };
     lapDesk(t, lt, s, { windows: false, icons: true, zipSel: lt > b.zip, folder: fk > 0 ? fk : 0, exeSel: lt > b.exe, draw }, [lt < b.voila ? 330 : 560, lt < b.voila ? 220 : 500, lt < b.voila ? 1.3 : 1.5, clamp(lt / .9)]);
