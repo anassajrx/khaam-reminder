@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         seg: ${{ fromJSON(needs.plan.outputs.segments) }}
     steps:
@@ -81,7 +81,7 @@ jobs:
         run: mkdir -p $D/rec/frames && ffmpeg -v error -y -i $D/rec/site.mp4 -vf scale=1080:675 -q:v 3 $D/rec/frames/%05d.jpg
       - name: Render segment ${{ matrix.seg.i }}
         working-directory: studio
-        run: node engine/render.js desktop-pet-reel --tag s${{ matrix.seg.i }} --from ${{ matrix.seg.from }} --to ${{ matrix.seg.to }} --out seg-${{ matrix.seg.i }}.mp4 2>&1 | grep -E 'frame [0-9]+/|err|wrote' || true
+        run: node engine/render.js desktop-pet-reel --tag s${{ matrix.seg.i }} --from ${{ matrix.seg.from }} --to ${{ matrix.seg.to }} --out seg-${{ matrix.seg.i }}.mp4 > ../render.log 2>&1 || (tail -60 ../render.log; exit 1); grep -E 'frame [0-9]+/|wrote' ../render.log | tail -5
       - name: Keep the segment and the sound events
         run: |
           mkdir -p out && cp $D/seg-${{ matrix.seg.i }}.mp4 out/
