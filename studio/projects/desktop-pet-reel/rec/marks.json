@@ -1,0 +1,13 @@
+{
+ "home": 0.3,
+ "make": 6.05,
+ "copy": 8.66,
+ "upload": 11.6,
+ "preview": 15.28,
+ "tiles": 21.65,
+ "download": 25.27,
+ "click": 30.44,
+ "end": 33.28,
+ "firstFrame": 0.018,
+ "frames": 1361
+}
