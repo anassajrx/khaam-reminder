@@ -1,25 +1,15 @@
-// «الطاجين تحت البحر» — renderAt(t) depends only on t. All tweakables live in config.js.
+// «الطاجين تحت البحر» — renderAt(t) depends only on t. All texts, colours and timings live in config.js; word times in timing.json.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { COLORS, HUD, TEXT, HOOK } from './config.js';
+import { VOICE, HUD, TEXT, HOOK, BEATS, LOOP, COUNTER, COUNTER_FREEZE, LOCATIONS, KEYWORDS, CAPTION } from './config.js';
+import { seg, lerp, smooth, spring, seaWorld, cityWorld, shoreWorld, xsecWorld, globeWorld, voidWorld } from './s3d.js';
+import * as D from './s2d.js';
 
-// ---------- helpers ----------
-const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const seg = (t, a, b) => clamp((t - a) / (b - a));
-const lerp = (a, b, k) => a + (b - a) * k;
-const smooth = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
-const spring = x => (x <= 0 ? 0 : x >= 1.6 ? 1 : 1 - Math.exp(-7 * x) * Math.cos(10 * x)); // never linear
-let SEED = 7; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v); };
-const fbm = (x, y) => vnoise(x, y) * .55 + vnoise(x * 2.1, y * 2.1) * .28 + vnoise(x * 4.3, y * 4.3) * .17;
-
-// ---------- post: bloom + cinematic grade (grain, vignette, chromatic aberration, whip blur, flash) ----------
+// ---------- post: cinematic grade (grain, vignette, chromatic aberration, whip blur, flash) ----------
 const Cine = {
   uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1080, 1920) }, uTime: { value: 0 }, uVig: { value: .6 }, uGrain: { value: .055 },
     uCA: { value: 1.6 }, uBlur: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, .8, .4) }, uLift: { value: new THREE.Color(.004, .012, .04) } },
@@ -36,126 +26,156 @@ const Cine = {
       c = mix(c, uFlashCol, uFlash);
       gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`,
 };
+// the 2D overlay is composited after tone mapping, so brand colours stay exact; grain/vignette still apply on top
+const Over = { uniforms: { tDiffuse: { value: null }, tOv: { value: null }, uOn: { value: 0 } },
+  vertexShader: Cine.vertexShader,
+  fragmentShader: 'uniform sampler2D tDiffuse, tOv; uniform float uOn; varying vec2 vUv; void main(){ vec4 b = texture2D(tDiffuse, vUv); vec4 o = texture2D(tOv, vUv); gl_FragColor = vec4(mix(b.rgb, o.rgb, o.a * uOn), 1.); }' };
 
-// ---------- textures ----------
-function softDot(size = 64, core = .15) { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
-  const r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(core, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, size, size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function causticTex(N = 256, P = 22) { // tiling cellular web = sunlight caustics
-  const pts = []; SEED = 3; for (let i = 0; i < P; i++) pts.push([rnd() * N, rnd() * N]);
-  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let d1 = 1e9, d2 = 1e9;
-    for (const [px, py] of pts) for (let ox = -N; ox <= N; ox += N) for (let oy = -N; oy <= N; oy += N) { const dx = x - px - ox, dy = y - py - oy, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-    const e = Math.sqrt(d2) - Math.sqrt(d1), v = Math.pow(clamp(1 - e / 7), 3) * 255, i = (y * N + x) * 4; im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 255; }
-  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
-function rayTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
-  const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 256);
-  g.globalCompositeOperation = 'destination-in'; const hgr = g.createLinearGradient(0, 0, 64, 0); hgr.addColorStop(0, 'rgba(0,0,0,0)'); hgr.addColorStop(.5, 'rgba(0,0,0,1)'); hgr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = hgr; g.fillRect(0, 0, 64, 256); return new THREE.CanvasTexture(c); }
-
-// ---------- the seabed world: terrain, caustics, cable with a light pulse, marine snow, god rays ----------
-function seabed(scene) {
-  const W = { };
-  const cableX = z => 5 * Math.sin(z * .011) + 2.2 * Math.sin(z * .029 + 1);
-  const ground = (x, z) => 1.6 * fbm(x * .045 + 10, z * .045) + .5 * fbm(x * .18, z * .18) + .0025 * (x - cableX(z)) ** 2 - 1.2;
-  W.ground = ground;
-  const geo = new THREE.PlaneGeometry(160, 1000, 160, 600); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -450);
-  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2a3d58, roughness: .96, metalness: 0 })));
-  // caustics: two additive copies of the terrain, sliding the web texture in opposite directions
-  const ct = causticTex(); W.caus = [];
-  for (const k of [0, 1]) { const tx = ct.clone(); tx.needsUpdate = true; tx.repeat.set(26, 160);
-    const m = new THREE.MeshBasicMaterial({ map: tx, color: k ? 0x3d7bd6 : 0x4f9cff, transparent: true, opacity: .065, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
-    const g2 = geo.clone(); g2.translate(0, .03 + k * .02, 0); const mesh = new THREE.Mesh(g2, m); scene.add(mesh); W.caus.push(tx); }
-  // the cable: armoured tube lying on the seabed, with a gold light pulse travelling inside it
-  const pts = []; for (let z = 40; z >= -900; z -= 20) pts.push(new THREE.Vector3(cableX(z), ground(cableX(z), z) + .22, z));
-  const curve = new THREE.CatmullRomCurve3(pts); W.curve = curve; W.len = curve.getLength();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x0b111c, roughness: .38, metalness: .7 });
-  const U = { uP: { value: 0 }, uLen: { value: W.len }, uGold: { value: new THREE.Color(COLORS.gold) }, uAmp: { value: 1 } }; W.U = U;
-  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'varying float vL;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vL = uv.x;');
-    sh.fragmentShader = 'uniform float uP, uLen, uAmp; uniform vec3 uGold; varying float vL;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-       float dd = (vL - uP) * uLen; float band = exp(-dd * dd / 1.4); float trail = dd < 0.0 ? exp(dd / 6.0) : 0.0; float faint = dd < 0.0 ? exp(dd / 40.0) * .05 : 0.0;
-       float ripple = .5 + .5 * sin(vL * uLen * 1.6 - uP * uLen * 1.6);
-       totalEmissiveRadiance += uGold * uAmp * (band * 7.0 + trail * (.5 + .45 * ripple) + faint);`); };
-  W.cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 1400, .32, 14, false), mat); scene.add(W.cable);
-  // pulse head: glow sprite + point light that paints the seabed gold
-  W.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(128, .05), color: 0xffc04a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  W.glow.scale.set(2.6, 2.6, 1); W.glow.material.opacity = .8; scene.add(W.glow);
-  W.light = new THREE.PointLight(0xffa531, 14, 22, 1.6); scene.add(W.light);
-  // sparks trailing the pulse
-  const NS = 260, sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NS * 3), 3));
-  W.sparks = new THREE.Points(sg, new THREE.PointsMaterial({ map: softDot(32, .2), color: 0xffc35c, size: .22, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  SEED = 11; W.sparkSeed = Array.from({ length: NS }, () => [rnd(), rnd() * 6.283, rnd()]); scene.add(W.sparks);
-  // marine snow (fine) + bokeh (big, soft, near the lens)
-  const snow = (n, size, op, col, box) => { const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3); SEED = Math.round(size * 1000) + n;
-    for (let i = 0; i < n; i++) { a[i * 3] = (rnd() - .5) * box[0]; a[i * 3 + 1] = rnd() * box[1] - 2; a[i * 3 + 2] = 40 - rnd() * box[2]; }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); g.userData.base = a.slice();
-    const m = new THREE.Points(g, new THREE.PointsMaterial({ map: softDot(64, size > .5 ? .5 : .1), color: col, size, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
-    scene.add(m); return m; };
-  W.snow = snow(5000, .13, .55, 0x9cc4ff, [60, 22, 460]); W.bokeh = snow(260, 1.6, .1, 0x7fb2ff, [40, 16, 460]);
-  // god rays from the surface
-  const rt = rayTex(); W.rays = [];
-  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(5 + i % 3 * 3, 70), new THREE.MeshBasicMaterial({ map: rt, color: 0x5d9cff, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.set((i % 2 ? 1 : -1) * (6 + (i * 7) % 14), 30, 10 - i * 45); m.rotation.z = (i % 2 ? -1 : 1) * .2; scene.add(m); W.rays.push(m); }
-  return W;
-}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export async function init(canvas, ui) {
+  const timing = await (await fetch('./timing.json')).json();
+  const img = new Image(); img.src = './tajine.png'; await img.decode(); const A = D.makeAssets(img);
+  const SP = VOICE.speed, words = timing.words.map(w => ({ ...w, t: w.s / SP }));
+  const END = VOICE.lastWordEnd / SP + LOOP.tail;
+  // a beat: word index | [word index, offset s] | 'hook' | 'loop'
+  const T = b => b === 'hook' ? HOOK.dur : b === 'loop' ? END - LOOP.back : Array.isArray(b) ? words[b[0]].t + b[1] : words[b].t;
+  const isBeat = v => !Array.isArray(v) || (v.length === 2 && !Number.isInteger(v[1]));
+  const B = Object.fromEntries(Object.entries(BEATS).map(([n, o]) => [n, Object.fromEntries(Object.entries(o).map(([x, v]) => [x, x === 'hops' || !isBeat(v) ? v.map(T) : T(v)]))]));
+
+  // ---------- renderer & passes ----------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(1080, 1920, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x050a16); scene.fog = new THREE.FogExp2(0x06101f, .03);
-  scene.add(new THREE.HemisphereLight(0x4a7cc0, 0x05070f, 1.15)); const sun = new THREE.DirectionalLight(0x7fb0ff, .5); sun.position.set(10, 40, 5); scene.add(sun);
-  const W = seabed(scene);
-  const cam = new THREE.PerspectiveCamera(46, 1080 / 1920, .05, 600);
+  const Wd = { sea: seaWorld(), city: cityWorld(), shore: shoreWorld(), xsec: xsecWorld(), globe: globeWorld(), void: voidWorld() };
   const rt = new THREE.WebGLRenderTarget(1080, 1920, { type: THREE.HalfFloatType, samples: 4 });
   const comp = new EffectComposer(renderer, rt); comp.setPixelRatio(1); comp.setSize(1080, 1920);
-  comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(540, 960), .75, .5, .72); comp.addPass(bloom); comp.addPass(new OutputPass());
+  const rp = new RenderPass(Wd.sea.scene, Wd.sea.cam); comp.addPass(rp);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(540, 960), .75, .5, .72); comp.addPass(bloom); comp.addPass(new OutputPass());
+  const ovc = document.createElement('canvas'); ovc.width = 1080; ovc.height = 1920; const g = ovc.getContext('2d'); const ovt = new THREE.CanvasTexture(ovc);
+  const over = new ShaderPass(Over); over.uniforms.tOv.value = ovt; comp.addPass(over);
   const cine = new ShaderPass(Cine); comp.addPass(cine);
 
-  const events = [{ t: 0, type: 'boom' }, { t: 0.02, type: 'whoosh' }, { t: 1.55, type: 'whoosh' }];
-  HOOK.wordsAt.forEach(a => events.push({ t: a, type: 'tick' }));
+  // ---------- the timeline: scene-local beat times ----------
+  const k = (n, extra = {}) => { const b = B[n], a = b.from, r = {}; for (const [x, v] of Object.entries(b)) if (x !== 'from' && x !== 'to') r[x] = Array.isArray(v) ? v.map(q => q - a) : v - a; r.end = b.to - a; return Object.assign(r, extra); };
+  const S = [{ name: 'hook', a: 0, b: HOOK.dur, world: 'sea' }];
+  const add = (name, world, opts = {}) => S.push({ name, a: B[name].from, b: B[name].to, world, k: k(name, opts.k), ...opts, ...{ k: k(name, opts.k) } });
+  add('phone', 'void', { draw: D.sPhone });
+  add('binary', 'void', { draw: D.sBinary });
+  add('packets', 'void', { draw: D.sPackets });
+  add('city', 'city');
+  add('network', 'void', { draw: D.sNetwork });
+  add('mapA', 'void', { draw: D.sMap, k: { casa: -9, view: [[0, -2.93, 35.17, 900], [.4, -2.93, 35.17, 900], [T(105) - B.mapA.from, .8, 39.2, 66], [30, 1.2, 39.4, 62]] } });
+  add('shore', 'shore');
+  const mcl = B.mapC.to - B.mapC.from;
+  add('mapC', 'void', { draw: D.sMap, k: { pin: -9, casa: -9, view: [[0, 1.2, 39.4, 62], [mcl - .7, 2, 40.2, 70], [mcl, 3.6, 41.6, 170]] } });
+  add('xsec', 'xsec');
+  add('repeater', 'sea');
+  add('paris', 'void', { draw: D.sParis });
+  add('reasm', 'void', { draw: D.sReassemble });
+  add('globe', 'globe', { mode: 'cables' });
+  add('y1858', 'void', { draw: D.s1858 });
+  add('notone', 'void', { draw: D.sNotOne });
+  add('nodes', 'globe', { mode: 'nodes' });
+  add('cta', 'void', { draw: D.sCTA });
+  S.push({ name: 'loop', a: END - LOOP.back, b: END + 1, world: 'sea' });
+  const sRep = S.find(s => s.name === 'repeater'); sRep.k.tRep = sRep.k.rep;
+  const sceneAt = t => S.find(s => t >= s.a && t < s.b) || S.at(-1);
 
-  function hook(t) {
-    // pulse races along the cable; the camera chases it and slowly catches up (push-in)
-    const s0 = 120, s = s0 + HOOK.pulseSpeed * t + 4 * smooth(seg(t, 0, 3)), u = s / W.len; W.U.uP.value = u;
-    const head = W.curve.getPointAt(u), tan = W.curve.getTangentAt(u);
-    W.glow.position.copy(head); W.glow.scale.setScalar(2.4 + .25 * Math.sin(t * 23)); W.light.position.copy(head).add(new THREE.Vector3(0, .9, 0));
-    const gap = lerp(16, 10, smooth(seg(t, 0, 3))), uc = (s - gap) / W.len, cp = W.curve.getPointAt(uc);
-    const side = 2.6 + .7 * Math.sin(t * .7 + .4);
-    cam.position.set(cp.x + side, cp.y + 3.6 + .3 * Math.sin(t * 1.3), cp.z);
-    const look = head.clone().addScaledVector(tan, 3); look.y += 1.1; look.x += side * .25; cam.lookAt(look);
-    cam.rotateZ(.035 * Math.sin(t * .9) + .012 * Math.sin(t * 2.7)); cam.updateMatrixWorld();
-    // sparks: born at the head, drifting up and fading behind it
-    const sp = W.sparks.geometry.attributes.position; W.sparkSeed.forEach(([a, ang, r], i) => { const age = (a + t * 1.7) % 1, back = age * 9, q = W.curve.getPointAt(clamp((s - back) / W.len));
-      const rad = .25 + age * .9 * r; sp.setXYZ(i, q.x + Math.cos(ang) * rad, q.y + .2 + Math.abs(Math.sin(ang)) * rad + age * 1.2, q.z + (r - .5) * .6); }); sp.needsUpdate = true;
+  // ---------- sound events (output seconds) ----------
+  const ev = [{ t: 0, type: 'boom' }, { t: 0.02, type: 'whoosh' }, { t: 1.55, type: 'whoosh' }]; HOOK.wordsAt.forEach(a => ev.push({ t: a, type: 'tick' }));
+  const E = (t, type) => ev.push({ t, type });
+  S.slice(1).forEach(s => E(s.a, ['repeater', 'shore', 'loop', 'city', 'xsec'].includes(s.name) ? 'whoosh' : 'swoosh'));
+  E(B.phone.tap, 'tick'); E(B.phone.tap + .05, 'swoosh'); E(B.phone.light, 'chime');
+  for (let i = 0; i < 10; i++) E(B.binary.bin[0] + i * .14, 'tick'); E(B.binary.lock, 'lock'); B.binary.jam.forEach(j => E(j, 'buzz'));
+  E(B.packets.shat, 'shatter'); for (let i = 0; i < 12; i++) E(B.packets.count[0] + i * (B.packets.count[1] - B.packets.count[0]) / 12, 'tick'); E(B.packets.hero, 'whoosh'); E(B.packets.seq, 'ding');
+  E(B.city.pk[0], 'swoosh'); E(B.city.radio[0], 'sonar'); E(T(75), 'buzz'); E(B.city.light, 'whoosh'); E(B.city.dive, 'muffle');
+  B.network.hops.forEach(h => E(h, 'tick')); E(B.network.brk, 'buzz'); E(B.mapA.pin, 'sonar');
+  E(B.shore.to - .5, 'muffle'); E(B.mapC.medusa, 'swoosh'); E(B.mapC.mrs, 'sonar');
+  E(B.xsec.peel[0], 'swoosh'); E(B.xsec.hair, 'tick'); E(B.repeater.from, 'muffle'); E(B.repeater.rep, 'sonar');
+  E(B.paris.lost, 'buzz'); E(B.paris.seq, 'tick');
+  E(B.reasm.req, 'swoosh'); E(B.reasm.fly, 'whoosh'); for (let i = 0; i < 6; i++) E(B.reasm.sort + i * .1, 'tick'); E(B.reasm.dec, 'lock'); E(B.reasm.flip[1], 'chime'); E(B.reasm.done + .35, 'ding');
+  E(B.globe.no, 'buzz'); for (let i = 0; i < 8; i++) E(B.globe.pct[0] + i * .1, 'tick');
+  E(B.y1858.split, 'whoosh'); E(B.notone.nowa + .25, 'buzz'); E(B.notone.noco + .25, 'buzz');
+  [B.nodes.r1, B.nodes.r2, B.nodes.r3, B.nodes.r4].forEach(r => E(r, 'swoosh')); E(B.nodes.r4, 'boom');
+  E(B.cta.follow, 'tick');
+
+  // ---------- captions: chunks of the exact script, words pop as they are spoken ----------
+  const strip = w => w.replace(/[،.…؟:!,]/g, '');
+  const isKey = w => KEYWORDS.some(kw => strip(w).includes(kw));
+  const chunks = []; let cur = [];
+  words.forEach((w, i) => { cur.push(i); if (/[،.…؟:]$/.test(w.w) || cur.length >= CAPTION.maxWords || i === words.length - 1) { chunks.push(cur); cur = []; } });
+  const capOff = [[0, HOOK.dur], [B.nodes.r1 - .05, B.nodes.to]];
+  function captions(t) {
+    if (capOff.some(([a, b]) => t >= a && t < b)) return '';
+    let c = null; for (let j = 0; j < chunks.length; j++) { const a = words[chunks[j][0]].t, nx = j + 1 < chunks.length ? words[chunks[j + 1][0]].t : END, last = words[chunks[j].at(-1)].t;
+      if (t >= a - .05 && t < Math.min(nx - .02, last + 1.4)) c = chunks[j]; }
+    if (!c) return '';
+    return `<div class="cap" style="top:${CAPTION.top}px;font-size:${CAPTION.size}px">` + c.map(i => { const w = words[i], p = t - w.t, s = .9 + .1 * spring(p / .4), o = smooth(seg(p, -.04, .1));
+      return `<span class="w${isKey(w.w) ? ' k' : ''}" style="opacity:${o.toFixed(3)};transform:translateY(${(10 * (1 - spring(p / .4))).toFixed(1)}px) scale(${s.toFixed(3)})">${esc(w.w)}</span>`; }).join(' ') + '</div>';
   }
-
-  function hud(t) {
-    const [c0, c1] = HOOK.counter, ms = Math.round(lerp(c0, c1, seg(t, 0, HOOK.dur)));
-    let h = `<div class="ctr" style="right:${1080 - HUD.counter.x}px;top:${HUD.counter.y}px;font-size:${HUD.counter.size}px;opacity:${smooth(seg(t, .05, .35))}">${String(ms).padStart(3, '0')}<small>ms</small><i>TRAVEL TIME</i></div>`;
-    h += `<div class="loc" style="left:${HUD.location.x}px;top:${HUD.location.y}px;opacity:${smooth(seg(t, .35, .7))};transform:translateX(${-30 * (1 - smooth(seg(t, .35, .8)))}px)"><b></b>${TEXT.hookLocation}<span></span></div>`;
-    // gold title: words pop in on the beat (spring 0.9 → 1, blur → sharp)
-    let k = 0; h += `<div class="title" style="top:420px;font-size:92px;white-space:nowrap">` + TEXT.hookTitle.map(line => line.replace(/\[([^\]]+)\]/g, (m, x) => x.split(' ').map(w => '\u0001' + w).join(' ')).split(' ').map(w => {
-      const key = w.startsWith('\u0001'); w = w.replace('\u0001', ''); const a = HOOK.wordsAt[k++] ?? 9, p = t - a, sc = .9 + .1 * spring(p / .45), o = smooth(seg(p, 0, .18)), bl = 10 * (1 - smooth(seg(p, 0, .25)));
+  // ---------- HUD ----------
+  const CK = COUNTER.map(([b, v]) => [T(b), v]), tFreeze = T(COUNTER_FREEZE) + .35;
+  const counterAt = t => { if (t < CK[0][0]) return 0; for (let i = 1; i < CK.length; i++) if (t < CK[i][0]) return lerp(CK[i - 1][1], CK[i][1], seg(t, CK[i - 1][0], CK[i][0])); return CK.at(-1)[1]; };
+  const LK = LOCATIONS.map(([b, v]) => [T(b), v]);
+  const locAt = t => { let r = ['', -1]; for (const [a, v] of LK) if (t >= a) r = [v, a]; return r; };
+  const proj = (v, cam) => { const p = v.clone().project(cam); return [(p.x + 1) * 540, (1 - p.y) * 960]; };
+  function hookTitle(t) {
+    let n = 0; return `<div class="title" style="top:420px;font-size:92px;white-space:nowrap">` + TEXT.hookTitle.map(line => line.replace(/\[([^\]]+)\]/g, (m, x) => x.split(' ').map(w => '\u0001' + w).join(' ')).split(' ').map(w => {
+      const key = w.startsWith('\u0001'); w = w.replace('\u0001', ''); const a = HOOK.wordsAt[n++] ?? 9, p = t - a, sc = .9 + .1 * spring(p / .45), o = smooth(seg(p, 0, .18)), bl = 10 * (1 - smooth(seg(p, 0, .25)));
       return `<span class="w${key ? ' k' : ''}" style="opacity:${o.toFixed(3)};transform:translateY(${(14 * (1 - spring(p / .45))).toFixed(1)}px) scale(${sc.toFixed(3)});filter:blur(${bl.toFixed(1)}px)">${w}</span>`; }).join(' ')).join('<br>') + '</div>';
+  }
+  const lbl = (x, y, txt, a, cls = '') => a > .01 ? `<div class="lbl ${cls}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;opacity:${a.toFixed(3)}">${txt}</div>` : '';
+  function hud(t, s, lt) {
+    let h = '';
+    const inHook = s.name === 'hook', inLoop = s.name === 'loop';
+    // counter: ticks, freezes on key beats, red while packets are missing, gold when the photo is complete
+    const ms = inHook ? lerp(HOOK.counter[0], HOOK.counter[1], seg(t, 0, HOOK.dur)) : counterAt(t);
+    let op = inHook ? smooth(seg(t, .05, .35)) : inLoop ? 1 - smooth(seg(t, s.a, END - .05)) : 1;
+    const red = t > B.paris.lost - .2 && t < B.reasm.fly + .4, frz = t > tFreeze && !inLoop, late = t > B.globe.from;
+    const fz = frz ? Math.exp(-(t - tFreeze) * 2.5) : 0, sc = 1 + .35 * fz + (frz && !late ? .15 : 0);
+    h += `<div class="ctr${red ? ' red' : ''}${frz ? ' gold' : ''}" style="right:${1080 - HUD.counter.x}px;top:${HUD.counter.y}px;font-size:${HUD.counter.size}px;opacity:${(op * (late ? .6 : 1)).toFixed(3)};transform:scale(${sc.toFixed(3)})">${String(Math.round(ms)).padStart(3, '0')}<small>ms</small><i>${frz ? '&lt; 1 S · DELIVERED' : 'TRAVEL TIME'}</i></div>`;
+    // location
+    const [loc, la] = inHook || inLoop ? [TEXT.hookLocation, 0] : locAt(t), lo = inHook ? smooth(seg(t, .35, .7)) : inLoop ? 0 : smooth(seg(t, la, la + .4));
+    if (loc && s.name !== 'cta') h += `<div class="loc" style="left:${HUD.location.x}px;top:${HUD.location.y}px;opacity:${lo.toFixed(3)};transform:translateX(${(-30 * (1 - lo)).toFixed(1)}px)"><b></b>${esc(loc)}<span></span></div>`;
+    if (inHook) h += hookTitle(t);
+    if (s.name === 'xsec') { const W = Wd.xsec, kk = s.k, a = smooth(seg(lt, kk.hair + .1, kk.hair + .5)) * (1 - smooth(seg(lt, kk.end - .4, kk.end)));
+      const f = proj(W.O.clone().add(new THREE.Vector3(0, .2, 0)), W.cam), hh = proj(W.O.clone().add(new THREE.Vector3(0, -.65, 0)), W.cam);
+      h += lbl(f[0] - 140, f[1] - 70, TEXT.fiber, a, 'gold') + lbl(hh[0] - 140, hh[1] + 16, TEXT.hair, a); }
+    if (s.name === 'repeater') { const W = Wd.sea, a = smooth(seg(lt, s.k.rep - .1, s.k.rep + .3)); const p = proj(W.rep.position.clone().add(new THREE.Vector3(0, 2.4, 0)), W.cam); h += lbl(p[0] - 120, p[1] - 80, TEXT.repeater, a, 'blue'); }
+    if (s.name === 'globe') { const kk = s.k, W = Wd.globe;
+      const sa = smooth(seg(lt, kk.sat, kk.sat + .3)) * (1 - smooth(seg(lt, kk.no + .6, kk.no + 1))), p = proj(W.sat.position, W.cam);
+      h += lbl(p[0] - 120, p[1] - 130, TEXT.satellite + (lt > kk.no ? ' <em>✕</em>' : ''), sa, lt > kk.no ? 'red' : 'blue');
+      const pa = smooth(seg(lt, kk.pct[0] - .1, kk.pct[0] + .2)), n = Math.round(99 * smooth(seg(lt, kk.pct[0], kk.pct[1])));
+      if (pa > 0) h += `<div class="big" style="top:330px;opacity:${pa.toFixed(3)};transform:scale(${(.9 + .1 * spring(seg(lt, kk.pct[0] - .1, kk.pct[0] + .6))).toFixed(3)})">${n}<small>%</small></div>`; }
+    if (s.name === 'nodes') { const kk = s.k, R = [kk.r1, kk.r2, kk.r3, kk.r4]; R.forEach((r, i) => { const p = lt - r; if (p < -.05) return; const dim = i < 3 && lt > R[i + 1] ? .45 : 1;
+        h += `<div class="rule${i === 3 ? ' k' : ''}" style="top:${560 + i * 175}px;opacity:${(smooth(seg(p, -.05, .12)) * dim).toFixed(3)};transform:scale(${(.85 + .15 * spring(p / .45)).toFixed(3)}) rotate(${((1 - spring(p / .45)) * (i % 2 ? 2 : -2)).toFixed(2)}deg)">${esc(TEXT.rule[i])}</div>`; }); }
+    if (s.name === 'cta') { const kk = s.k, a = spring(seg(lt, kk.chip, kk.chip + .6)), fo = 1 - smooth(seg(lt, kk.end - .45, kk.end - .1));
+      h += `<div class="chip" style="top:430px;opacity:${(smooth(seg(lt, 0, .25)) * fo).toFixed(3)};transform:scale(${(.85 + .15 * a).toFixed(3)})"><b>➦</b> ${esc(TEXT.cta)}</div>`;
+      const f = smooth(seg(lt, kk.follow - .1, kk.follow + .3)) * fo; if (f > 0) h += `<div class="follow" style="top:1440px;opacity:${f.toFixed(3)};transform:translateY(${(20 * (1 - f)).toFixed(1)}px)">${esc(TEXT.follow)}</div>`; }
+    h += captions(t);
     ui.innerHTML = h;
   }
 
+  // ---------- one frame ----------
+  const cuts = S.slice(1).map(s => s.a);
   function renderAt(t) {
-    hook(t);
-    W.caus[0].offset.set(t * .045, t * .03); W.caus[1].offset.set(-t * .035, t * .05);
-    const sn = W.snow.geometry.attributes.position, b = W.snow.geometry.userData.base;
-    for (let i = 0; i < sn.count; i++) { sn.setY(i, -2 + ((b[i * 3 + 1] + 2 + t * .35) % 22)); sn.setX(i, b[i * 3] + .4 * Math.sin(t * .5 + i)); } sn.needsUpdate = true;
-    W.rays.forEach((r, i) => { r.material.opacity = .04 + .025 * Math.sin(t * .8 + i * 1.7); r.lookAt(cam.position.x, r.position.y, cam.position.z); r.rotateZ((i % 2 ? -1 : 1) * .2); });
-    const U = cine.uniforms; U.uTime.value = t;
-    // opening punch: brief gold flash + whip blur that settles (motivated by the light streak)
-    U.uFlash.value = .22 * Math.exp(-t * 12); U.uBlur.value.set(0, 260 * Math.exp(-t * 9));
-    bloom.strength = .75 + .4 * Math.exp(-t * 6);
+    const s = sceneAt(t), lt = t - s.a, W = Wd[s.world];
+    if (s.name === 'hook') W.hook(t, HOOK.pulseSpeed);
+    else if (s.name === 'loop') W.hook(t - END, HOOK.pulseSpeed);
+    else if (s.name === 'repeater') W.repeater(lt, t, s.k);
+    else W.update(lt, t, s.k, s.mode);
+    rp.scene = W.scene; rp.camera = W.cam;
+    g.clearRect(0, 0, 1080, 1920); if (s.draw) { g.save(); s.draw(g, lt, t, s.k, A); g.restore(); } over.uniforms.uOn.value = s.draw ? 1 : 0; ovt.needsUpdate = true;
+    // cuts: whip blur that builds just before and settles after, with a small flash
+    const U = cine.uniforms; U.uTime.value = t; let bl = 0, fl = 0, dir = 0;
+    cuts.forEach((c, i) => { const d = t - c; if (d > -.14 && d < .5) { const v = d < 0 ? 200 * Math.exp(d * 22) : 200 * Math.exp(-d * 10); if (v > bl) { bl = v; dir = i % 2; fl = .1 * (d < 0 ? Math.exp(d * 30) : Math.exp(-d * 12)); } } });
+    if (s.name === 'hook') { bl = Math.max(bl, 260 * Math.exp(-t * 9)); fl = Math.max(fl, .22 * Math.exp(-t * 12)); dir = 1; }
+    if (s.name === 'loop') { const d = t - END; bl = 260 * Math.exp(d * 9); fl = .22 * Math.exp(d * 12); dir = 1; }   // lands exactly on frame 1
+    U.uBlur.value.set(dir ? 0 : bl, dir ? bl : 0); U.uFlash.value = fl;
+    bloom.strength = .75 + (s.name === 'hook' ? .4 * Math.exp(-t * 6) : s.name === 'loop' ? .4 * Math.exp((t - END) * 6) : 0);
     comp.render();
-    hud(t);
+    hud(t, s, lt);
   }
-  return { renderAt, events, duration: HOOK.dur };
+  return { renderAt, events: ev.sort((a, b) => a.t - b.t), duration: END, scenes: S.map(s => [s.name, +s.a.toFixed(2), +s.b.toFixed(2)]) };
 }
