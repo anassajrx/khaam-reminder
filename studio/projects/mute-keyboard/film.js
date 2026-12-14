@@ -68,7 +68,7 @@ export async function init(canvas, opt = {}) {
 
   const g = canvas.getContext('2d');
   const isKey = w => KEYWORDS.some(k => strip(w) === strip(k) || (strip(k).length > 2 && strip(w).includes(strip(k))));
-  const OFFICE = D.officeBG(mk, true);
+  
 
   // ======================================================= shared pieces
   function callBG(gg) { const bg = gg.createLinearGradient(0, 0, 0, 1920); bg.addColorStop(0, '#20212A'); bg.addColorStop(1, '#14151B'); gg.fillStyle = bg; gg.fillRect(0, 0, 1080, 1920); }
@@ -201,303 +201,230 @@ export async function init(canvas, opt = {}) {
   function cursor(gg, x, y, s = 1, press = 0) { gg.save(); gg.translate(x, y); gg.scale(s * (1 - press * .12), s * (1 - press * .12)); gg.beginPath(); gg.moveTo(0, 0); gg.lineTo(0, 64); gg.lineTo(16, 50); gg.lineTo(28, 76); gg.lineTo(40, 70); gg.lineTo(28, 46); gg.lineTo(48, 46); gg.closePath(); gg.fillStyle = '#fff'; gg.fill(); ink(gg, 5); gg.restore(); }
   function chip(gg, x, y, text, k, col = '#fff', bg = C.violet, size = 46) { if (k <= 0) return; D.label(gg, x, y, text, col, bg, size, clamp(k * 3), .6 + .4 * back(k)); }
 
-  // ======================================================= scenes  (lt = time in scene, t = global time)
+  // ======================================================= scenes: one static office stage (big monitor above, stickmen standing in front), simple pop-ins
+  const STAGE = mk(1080, 1920); { const sg = STAGE.getContext('2d');
+    const wg = sg.createLinearGradient(0, 0, 0, 1330); wg.addColorStop(0, '#F6E9D6'); wg.addColorStop(1, '#EEDCC2'); sg.fillStyle = wg; sg.fillRect(0, 0, 1080, 1330);
+    sg.fillStyle = 'rgba(160,110,70,.05)'; for (let x = 0; x < 1080; x += 90) sg.fillRect(x, 0, 40, 1330);
+    // small window top-left, shelf + books + plant top-right
+    const sky = sg.createLinearGradient(0, 230, 0, 420); sky.addColorStop(0, '#9FD3FF'); sky.addColorStop(1, '#FFE3B3'); sg.fillStyle = sky; rr(sg, 90, 230, 220, 190, 8); sg.fill();
+    rr(sg, 90, 230, 220, 190, 8); sg.lineWidth = 14; sg.strokeStyle = '#fff'; sg.stroke(); ink(sg, 5); line(sg, [[200, 230], [200, 420]], 10, '#fff'); line(sg, [[90, 320], [310, 320]], 10, '#fff');
+    rr(sg, 700, 380, 300, 18, 5); sg.fillStyle = '#9A6A44'; sg.fill(); ink(sg, 4);
+    for (let i = 0; i < 5; i++) { const bh = 70 + rnd(i) * 40; rr(sg, 720 + i * 36, 380 - bh, 28, bh, 3); sg.fillStyle = ['#E4572E', '#29335C', '#F3A712', '#669BBC', '#8B4DFF'][i]; sg.fill(); ink(sg, 3.5); }
+    for (let i = 0; i < 5; i++) { sg.save(); sg.translate(940, 320); sg.rotate(-1 + i * .5); sg.beginPath(); sg.ellipse(0, -36, 14, 38, 0, 0, TAU); sg.fillStyle = i % 2 ? '#3FA36B' : '#2F8A57'; sg.fill(); ink(sg, 3); sg.restore(); }
+    rr(sg, 910, 320, 60, 60, 10); sg.fillStyle = '#E07A5F'; sg.fill(); ink(sg, 4);
+    // wooden floor
+    const fg = sg.createLinearGradient(0, 1330, 0, 1920); fg.addColorStop(0, '#E2BC92'); fg.addColorStop(1, '#C89A6C'); sg.fillStyle = fg; sg.fillRect(0, 1330, 1080, 590);
+    line(sg, [[0, 1330], [1080, 1330]], 6, 'rgba(90,60,40,.55)'); sg.strokeStyle = 'rgba(120,80,50,.18)'; sg.lineWidth = 3; for (let i = 1; i < 6; i++) { const y = 1330 + Math.pow(i / 6, 1.5) * 590; sg.beginPath(); sg.moveTo(0, y); sg.lineTo(1080, y); sg.stroke(); }
+  }
+  const stage = () => g.drawImage(STAGE, 0, 0);
+  // big monitor on a desk (screen 960×560 at x 60, y 470); fn draws the screen in its own pixels
+  const SCR = { x: 60, y: 470, w: 960, h: 560 };
+  function monitor(fn, opt = {}) {
+    const { x, y, w, h } = SCR;
+    if (!opt.noDesk) { rr(g, 30, 1250, 1020, 34, 8); g.fillStyle = C.desk; g.fill(); ink(g, 5); g.fillStyle = C.deskDark; g.fillRect(60, 1284, 26, 300); g.fillRect(994, 1284, 26, 300); g.beginPath(); g.rect(60, 1284, 26, 300); g.rect(994, 1284, 26, 300); ink(g, 4); }
+    rr(g, 500, 1060, 80, 150, 6); g.fillStyle = '#3A3D48'; g.fill(); ink(g, 5); rr(g, 400, 1206, 280, 44, 14); g.fillStyle = '#3A3D48'; g.fill(); ink(g, 5);
+    rr(g, x - 18, y - 18, w + 36, h + 36, 22); g.fillStyle = '#16171D'; g.fill(); ink(g, 6);
+    g.save(); rr(g, x, y, w, h, 8); g.clip(); g.translate(x, y); fn(g, w, h); g.restore();
+  }
+  const anassNar = (t, P = {}) => D.person(g, 'anass', { x: 900, y: 1730, s: .95, face: -1, mouth: mouth(t), blink: blink(t), bob: bob(t, 0, 3), ...P });
+  function callGrid(gg, w, h, t, o = {}) {   // the meeting UI inside a screen
+    gg.fillStyle = C.call; gg.fillRect(0, 0, w, h);
+    topbar(gg, 24, 30, w - 48, TEXT.meeting, t + 30);
+    const tw = (w - 60) / 2, th = (h - 190) / 2;
+    const T = o.tiles; T.forEach((tl, i) => tile(gg, 20 + (i % 2) * (tw + 20), 60 + Math.floor(i / 2) * (th + 14), tw, th, tl.who, tl.P, tl.o));
+    toolbar(gg, w * .2, h - 104, w * .6, 92, { mic: o.mic ?? 'on', blink: o.blink, t });
+  }
+  const simoLap2 = mic => (gg, x, y, w, h) => D.laptopBack(gg, x + w * .75, y + h + 4, h / 520, { mic });
+  const pop = (t, b, d = .35) => back(K(t, b, d));
+
   const SCN = {};
-  SCN.hook = (t, s) => {   // POV: laptop screen with the meeting, mic button blinking red, Anass's fingers frozen over the keys
-    callBG(g);
-    const kMute = K(t, 'L1/mute', .4), kPwd = K(t, 'L1/password', .35), kMeet = K(t, 'L1/Zoom', .35);
-    // the screen
-    const X = 40, Y = 250, Wd = 1000, Hd = 640;
-    rr(g, X - 14, Y - 14, Wd + 28, Hd + 28, 26); g.fillStyle = '#0B0C10'; g.fill(); ink(g, 6);
-    g.save(); rr(g, X, Y, Wd, Hd, 12); g.clip(); g.fillStyle = C.call; g.fillRect(X, Y, Wd, Hd);
-    topbar(g, X + 28, Y + 36, Wd - 56, TEXT.meeting, t + 30);
-    const tw = (Wd - 70) / 2, th = 210;
-    tile(g, X + 24, Y + 68, tw, th, 'boss', { mouth: Math.floor(t * 8) % 3 === 0 ? 2 : 0, blink: blink(t), face: 1 }, { name: TEXT.names.boss });
-    tile(g, X + 46 + tw, Y + 68, tw, th, 'c1', { eyes: 'half', blink: blink(t, 1), face: -1, tilt: 8 }, { name: TEXT.names.c1, mic: 'grey', wall: '#40525A' });
-    tile(g, X + 24, Y + 90 + th, tw, th, 'simo', { eyes: 'half', mouth: 'smirk', face: 1 }, { name: TEXT.names.simo, wall: '#4A3F55' });
-    tile(g, X + 46 + tw, Y + 90 + th, tw, th, 'anass', { mouth: 0, eyes: 'n', blink: blink(t, 2), face: -1 }, { name: TEXT.names.anass + ' (you)', wall: '#3D4A3F' });
-    toolbar(g, X + 150, Y + Hd - 120, Wd - 300, 104, { mic: 'on', blink: true, t });
-    // the password box on screen
-    if (kPwd > 0) { g.save(); g.globalAlpha = clamp(kPwd * 3); const pw = 560, ph = 150, px = X + Wd / 2 - pw / 2, py = Y + 220 + (1 - back(kPwd)) * 40;
-      rr(g, px, py, pw, ph, 18); g.fillStyle = '#FFFFFF'; g.fill(); ink(g, 5); g.font = `700 30px ${FONTS.ui}`; g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(TEXT.pwd, px + 30, py + 38);
-      rr(g, px + 26, py + 66, pw - 52, 58, 10); g.fillStyle = '#F1F2F6'; g.fill(); ink(g, 3); const n = Math.min(9, Math.floor(seg(t, T('L1/password'), T('L1/password') + 1.4) * 9)); for (let i = 0; i < n; i++) dot(g, px + 56 + i * 34, py + 95, 9, C.ink); g.restore(); }
-    g.restore();
-    // laptop base + keyboard + frozen fingers
-    g.fillStyle = '#9AA3B2'; g.beginPath(); g.moveTo(0, 940); g.lineTo(1080, 940); g.lineTo(1080, 1920); g.lineTo(0, 1920); g.fill();
-    line(g, [[0, 940], [1080, 940]], 8);
-    const kb = D.keyboardTop(g, 120, 1010, 840, null, {});
-    hands(g, [[330, 1170, 160, 1920], [760, 1170, 940, 1920]], t, 1, 0);
-    // "MIC ON" warning on the mute word
-    if (kMute > 0) { const bx = X + 150 + (Wd - 300) / 10, by = Y + Hd - 120 + 44; D.burst(g, bx, by, 120, 10, seg(t, T('L1/mute'), T('L1/mute') + .7), '#FF4040'); chip(g, bx + 120, by - 120, 'MIC ON', kMute, '#fff', '#E5383B', 44); }
-    return { focus: [540, lerp(700, 900, kMute)], zoom: lerp(1, 1.14, out(kMeet)) + .18 * out(kMute), shake: 0 };
+  SCN.hook = (t, s) => {
+    stage();
+    const kPwd = K(t, 'L1/password', .35), kMute = K(t, 'L1/mute', .35);
+    monitor((gg, w, h) => {
+      callGrid(gg, w, h, t, { mic: 'on', blink: true, tiles: [
+        { who: 'boss', P: { mouth: Math.floor(t * 8) % 3 ? 0 : 2, blink: blink(t) }, o: { name: TEXT.names.boss } },
+        { who: 'c1', P: { eyes: 'half', face: -1, blink: blink(t, 1) }, o: { name: TEXT.names.c1, mic: 'grey', wall: '#40525A' } },
+        { who: 'simo', P: { fx: .34, eyes: 'half', mouth: 'smirk' }, o: { name: TEXT.names.simo, wall: '#4A3F55', front: simoLap2('#46F08B') } },
+        { who: 'anass', P: { face: -1, blink: blink(t, 2) }, o: { name: TEXT.names.anass, wall: '#3D4A3F' } }] });
+      if (kPwd > 0) { gg.save(); const k = back(kPwd); gg.translate(w / 2, h * .42); gg.scale(k, k); rr(gg, -250, -70, 500, 140, 16); gg.fillStyle = '#fff'; gg.fill(); ink(gg, 5);
+        gg.font = `700 30px ${FONTS.ui}`; gg.fillStyle = C.ink; gg.textAlign = 'left'; gg.textBaseline = 'middle'; gg.fillText(TEXT.pwd, -220, -36);
+        rr(gg, -224, -6, 448, 56, 10); gg.fillStyle = '#F1F2F6'; gg.fill(); ink(gg, 3); const n = Math.min(9, Math.floor(seg(t, T('L1/password'), T('L1/password') + 1.2) * 9)); for (let i = 0; i < n; i++) dot(gg, -190 + i * 34, 22, 9, C.ink); gg.restore(); }
+    });
+    // keyboard on the desk, Anass beside it, hands frozen up
+    rr(g, 140, 1214, 440, 30, 8); g.fillStyle = '#4A505E'; g.fill(); ink(g, 4); for (let i = 0; i < 10; i++) { rr(g, 152 + i * 42, 1219, 34, 18, 4); g.fillStyle = '#ECEEF2'; g.fill(); }
+    anassNar(t, { x: 820, eyes: kMute > 0 ? 'wide' : 'n', arms: [[-14, -8], [-120, -100]], sweat: kMute > 0 ? (t * 1.3) % 1 : 0 });
+    if (kMute > 0) { D.burst(g, 60 + 960 * .2 + 60, 470 + 560 - 58, 110, 10, seg(t, T('L1/mute'), T('L1/mute') + .7), '#FF4040'); D.label(g, 330, 400, 'MIC ON 🔴', '#fff', '#E5383B', 50, 1, pop(t, 'L1/mute')); }
   };
-  SCN.waves = (t, s) => {   // "حيت صاحبي عرف الـpassword" (Simo grins) → "غير من صوت ديال الـkeyboard" (waves fly from the keys into the mic)
-    const kKey = K(t, 'L1/صوت', .3);
-    if (kKey <= 0) { // Simo's tile, full frame, sneaky
-      callBG(g); const k = seg(t - s.t0, 0, .35);
-      tile(g, 60, 300, 960, 900, 'simo', { fx: .36, eyes: 'half', mouth: 'sneaky', face: 1, look: [4, 2], blink: blink(t), bob: bob(t, 0, 3), brows: [12, -6] }, { name: TEXT.names.simo, nameSize: 38, wall: '#4A3F55', glow: .6 + .4 * Math.sin(t * 6), front: simoLap('#46F08B') });
-      chip(g, 540, 380, '?!', K(t, 'L1/عرف', .3), C.ink, C.yellow, 64);
-      return { focus: [540, 700], zoom: 1 + .06 * k };
-    }
-    // keyboard close-up, waves fly into a big mic
-    g.fillStyle = '#2A2C36'; g.fillRect(0, 0, 1080, 1920);
-    const kb = D.keyboardTop(g, 90, 930, 900, null, Object.fromEntries('PASWORD'.split('').map((ch, i) => [ch, Math.max(0, Math.sin((t - T('L1/صوت')) * 14 - i * 1.3))])));
-    const mx = 540, my = 470; const glow = .5 + .5 * Math.sin(t * 9);
-    g.save(); g.shadowColor = '#46F08B'; g.shadowBlur = 50 * glow; dot(g, mx, my, 120, '#1B3A2C'); g.restore(); g.beginPath(); g.arc(mx, my, 120, 0, TAU); ink(g, 6, '#46F08B');
-    D.micIcon(g, mx, my, 2, '#FFFFFF');
-    const src = ['P', 'A', 'S', 'W', 'O', 'R', 'D'];
-    src.forEach((ch, i) => { const [kx, ky] = kb.pos(ch); for (let j = 0; j < 3; j++) { const p = ((t - T('L1/صوت')) * 1.1 + i * .13 + j * .33) % 1; if (t < T('L1/صوت') + i * .08) continue;
-      const x = lerp(kx, mx, ease(p)), y = lerp(ky, my + 110, ease(p)) - Math.sin(p * Math.PI) * 120;
-      g.save(); g.globalAlpha = Math.sin(p * Math.PI); g.translate(x, y); g.rotate(Math.atan2(my - ky, mx - kx) + Math.PI / 2); D.soundWave(g, 0, 0, .55, .3, ['#7DF0FF', '#46F08B', '#FFD23F'][j]); g.restore(); } });
-    chip(g, 540, 760, TEXT.names.simo + ' 🎧', 0, '#fff', C.ink, 1);
-    return { focus: [540, 760], zoom: 1 + .05 * kKey };
+  SCN.waves = (t, s) => {
+    stage(); const kKey = K(t, 'L1/صوت', .3);
+    monitor((gg, w, h) => { if (kKey <= 0) tile(gg, 0, 0, w, h, 'simo', { fx: .34, eyes: 'half', mouth: 'sneaky', look: [4, 2], blink: blink(t), brows: [12, -6] }, { name: TEXT.names.simo, nameSize: 34, wall: '#4A3F55', glow: 1, front: simoLap2('#46F08B') });
+      else { gg.fillStyle = '#1C2A24'; gg.fillRect(0, 0, w, h); gg.save(); gg.shadowColor = '#46F08B'; gg.shadowBlur = 50; dot(gg, w / 2, h / 2, 140, '#1F4A36'); gg.restore(); D.micIcon(gg, w / 2, h / 2, 2.4, '#fff'); D.soundWave(gg, w / 2 + 90, h / 2, 1.3, t * 1.4, '#46F08B'); gg.save(); gg.scale(-1, 1); D.soundWave(gg, -w / 2 + 90, h / 2, 1.3, t * 1.4, '#46F08B'); gg.restore(); } });
+    // keyboard on the desk with waves rising to the screen
+    rr(g, 140, 1214, 440, 30, 8); g.fillStyle = '#4A505E'; g.fill(); ink(g, 4); for (let i = 0; i < 10; i++) { const dn = kKey > 0 && Math.sin(t * 14 - i) > .3 ? 3 : 0; rr(g, 152 + i * 42, 1219 + dn, 34, 18, 4); g.fillStyle = '#ECEEF2'; g.fill(); }
+    if (kKey > 0) for (let i = 0; i < 6; i++) { const p = ((t - T('L1/صوت')) * 1.2 + i / 6) % 1; D.soundWave(g, 200 + i * 70, 1190 - p * 150, .5, 0, ['#7DF0FF', '#46F08B', '#FFD23F'][i % 3]); }
+    anassNar(t, { eyes: K(t, 'L1/عرف') > 0 ? 'wide' : 'n', arms: [[-14, -8], [-150, -150]], point: 1 });
+    if (kKey <= 0) D.label(g, 540, 400, '?!', C.ink, C.yellow, 60, 1, pop(t, 'L1/عرف'));
   };
-  SCN.grid = (t, s) => {   // the meeting grid: boss explains the budget, everyone asleep, Simo wide awake
-    callBG(g);
-    const kBoss = K(t, 'L2/boss', .4), kBud = K(t, 'L2/budget', 1.2), kSleep = K(t, 'L2/ناعس', .6), kOne = K(t, 'L2/واحد', .3), kSimo = K(t, 'L2/Simo', .35), kWide = K(t, 'L2/فايق', .4);
-    topbar(g, 70, 300, 940, TEXT.meeting, t + 30);
-    chip(g, 540, 236, 'البارح', seg(t - s.t0, 0, .35), C.ink, '#FFFFFF', 40);
-    // boss wide tile with his budget chart beside him
-    tile(g, 60, 340, 960, 380, 'boss', { fx: .26, mouth: talking(t) && kBoss > 0 ? [0, 2, 1, 3][Math.floor(t * 9) % 4] : 0, face: 1, blink: blink(t), arms: [[-14, -8], [60, 120]], point: kBoss > 0 ? 1 : 0, bob: bob(t, 0, 2) },
-      { name: TEXT.names.boss, wall: '#454B5E', front: (gg, x, y, w, h) => chart(gg, x + w * .47, y + 34, w * .48, h - 80, kBud) });
-    const tw = 470, th = 300, Y2 = 740;
-    const sleepy = (o, tilt) => ({ eyes: kSleep > 0 ? 'closed' : 'half', tilt: tilt * out(kSleep), headY: 10 * out(kSleep), mouth: kSleep > 0 && Math.sin(t * 1.7 + o) > .6 ? 'yawn' : 0, blink: blink(t, o) });
-    tile(g, 60, Y2, tw, th, 'c1', { face: 1, ...sleepy(0, 14) }, { name: TEXT.names.c1, mic: 'grey', wall: '#40525A' });
-    tile(g, 550, Y2, tw, th, 'c2', { face: -1, ...sleepy(1.3, -16) }, { name: TEXT.names.c2, mic: 'grey', wall: '#584A3E' });
-    tile(g, 60, Y2 + th + 20, tw, th, 'c3', { face: 1, ...sleepy(2.1, 18) }, { name: TEXT.names.c3, mic: 'grey', wall: '#3E4A58' });
-    const simoP = kSimo > 0 ? { fx: .34, eyes: 'wide', mouth: kWide > 0 ? 'sneaky' : 'smirk', face: -1, look: [0, -2], brows: [-8, -14], browUp: [8, 12], bob: bob(t, 0, 3) } : { fx: .34, eyes: 'half', mouth: 0, face: -1, blink: blink(t, 3) };
-    tile(g, 550, Y2 + th + 20, tw, th, 'simo', simoP, { name: TEXT.names.simo, wall: kSimo > 0 ? '#5A4870' : '#4A3F55', glow: kSimo > 0 ? .7 + .3 * Math.sin(t * 8) : 0, front: simoLap(kSimo > 0 ? '#46F08B' : null) });
-    if (kSleep > 0) { D.zzz(g, 380, Y2 + 120, 1, t); D.zzz(g, 860, Y2 + 110, 1, t + .5); D.zzz(g, 380, Y2 + th + 140, 1, t + .9); }
-    if (kWide > 0) { D.sparkle(g, 640, Y2 + th + 90, 26, kWide); D.sparkle(g, 960, Y2 + th + 70, 20, kWide); }
-    // camera: wide → pan to Simo → push into his tile
-    const fx = lerp(540, 785, out(kOne)), fy = lerp(780, Y2 + th + 20 + th / 2, out(kOne));
-    return { focus: [fx, fy], zoom: 1 + .12 * out(kSleep) * (1 - kOne) + .55 * out(kSimo) + .35 * out(kWide) };
+  SCN.grid = (t, s) => {
+    stage(); const kBud = K(t, 'L2/budget', 1.0), kSleep = K(t, 'L2/ناعس', .5), kSimo = K(t, 'L2/Simo', .35), kWide = K(t, 'L2/فايق', .35);
+    const sleepy = o => ({ eyes: kSleep > 0 ? 'closed' : 'half', tilt: 14 * out(kSleep) * (o % 2 ? -1 : 1), mouth: kSleep > 0 && Math.sin(t * 1.7 + o) > .6 ? 'yawn' : 0, blink: blink(t, o) });
+    monitor((gg, w, h) => { gg.fillStyle = C.call; gg.fillRect(0, 0, w, h); topbar(gg, 24, 30, w - 48, TEXT.meeting, t + 30);
+      tile(gg, 20, 60, w - 40, 220, 'boss', { fx: .2, mouth: kSleep <= 0 && Math.floor(t * 8) % 3 === 0 ? 2 : 0, blink: blink(t), arms: [[-14, -8], [60, 120]], point: 1 }, { name: TEXT.names.boss, wall: '#454B5E', front: (g2, x, y, ww, hh) => chart(g2, x + ww * .4, y + 16, ww * .55, hh - 32, kBud) });
+      const tw = (w - 70) / 4, th = h - 320;
+      [['c1', 0, '#40525A'], ['c2', 1, '#584A3E'], ['c3', 2, '#3E4A58']].forEach(([who, i, wall]) => tile(gg, 20 + i * (tw + 10), 296, tw, th, who, { face: i % 2 ? -1 : 1, s: 1.2, ...sleepy(i) }, { name: TEXT.names[who], mic: 'grey', wall, nameSize: 18 }));
+      tile(gg, 20 + 3 * (tw + 10), 296, tw, th, 'simo', kSimo > 0 ? { s: 1.2, eyes: 'wide', mouth: kWide > 0 ? 'sneaky' : 'smirk', face: -1, browUp: [8, 12] } : { s: 1.2, face: -1, eyes: 'half', blink: blink(t, 3) }, { name: TEXT.names.simo, wall: '#5A4870', nameSize: 18, glow: kSimo > 0 ? 1 : 0 });
+      if (kSleep > 0) for (let i = 0; i < 3; i++) D.zzz(gg, 20 + i * (tw + 10) + tw * .8, 360, .7, t + i * .4);
+    });
+    anassNar(t, { eyes: kSleep > 0 && kSimo <= 0 ? 'half' : 'n', arms: [[-14, -8], [-130, -120]], point: kSimo > 0 ? 1 : 0 });
+    D.label(g, 540, 400, 'البارح', C.ink, '#fff', 40, 1, back(seg(t - s.t0, 0, .35)));
+    if (kSimo > 0) { const x = 60 + 20 + 3 * ((960 - 70) / 4 + 10) + (960 - 70) / 8; D.label(g, x, 400, '👀 ' + TEXT.names.simo, '#fff', '#2FA868', 40, 1, pop(t, 'L2/Simo')); }
   };
-  SCN.typing = (t, s) => {   // session expires; Anass types fast, "tik tak tik" letters fly toward Simo
-    g.drawImage(OFFICE, -300, 0); D.vignette(g, .25);
-    const kOff = K(t, 'L3/طفات', .35), kType = K(t, 'L3/كتبت', .3);
-    // Anass behind his laptop
-    D.person(g, 'anass', { x: 400, y: 1450, s: 1.35, face: 1, mouth: kType > 0 ? 'smirk' : mouth(t), blink: blink(t), eyes: kOff > 0 && kType <= 0 ? 'wide' : 'n', look: [6, 4],
-      arms: kType > 0 ? [[-40 + Math.sin(t * 30) * 6, -110], [40 + Math.sin(t * 30 + 2) * 6, 110]].map(([a, b]) => [a * -1 + 20, b * -.2 + 60]) : [[30, 80], [30, 70]], bob: kType > 0 ? Math.sin(t * 30) * 2 : bob(t) });
-    D.desk(g, 40, 1100, 1000, 460);
-    // laptop back toward camera, screen shown as an inset bubble
-    D.laptopBack(g, 560, 1100, .75, {});
-    if (kType > 0) { const kt = t - T('L3/كتبت'); ['tik', 'tak', 'tik', 'tak', 'tik'].forEach((w, i) => { const p = clamp((kt - i * .22) / 1.1); if (p <= 0 || p >= 1) return;
-      const x = lerp(400, 880, ease(p)), y = lerp(1000, 520, ease(p)) - Math.sin(p * Math.PI) * 140; g.save(); g.globalAlpha = Math.sin(p * Math.PI) * 1.2; g.translate(x, y); g.rotate((rnd(i) - .5) * .6); g.scale(.7 + p * .5, .7 + p * .5);
-      g.font = `900 70px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = C.ink; g.strokeText(w, 0, 0); g.fillStyle = ['#FFD23F', '#7DF0FF', '#FF8AD0'][i % 3]; g.fillText(w, 0, 0); g.restore(); });
-      for (let i = 0; i < 3; i++) D.motionLines(g, 420 + i * 40, 1050, 1, 30, -1, .6); }
-    // inset: the screen (lock screen) — top left
-    if (kOff > 0) { g.save(); const sc = back(kOff); g.translate(300, 560); g.scale(sc, sc); rr(g, -250, -170, 500, 330, 18); g.fillStyle = '#0B0C10'; g.fill(); ink(g, 6); g.save(); rr(g, -236, -156, 472, 302, 10); g.clip(); g.translate(-236, -156);
-      lockScreen(g, 472, 302, Math.floor(seg(t, at('L3/كتبت'), at('L3/password') + .4) * 9), t); g.restore(); g.restore(); }
-    // inset: Simo's tile listening — top right, glowing mic
-    const kS = kType > 0 ? out(kType) : 0; if (kS > 0) { g.save(); g.translate(820, 470); g.scale(kS, kS);
-      tile(g, -190, -150, 380, 300, 'simo', { fx: .34, eyes: 'wide', mouth: 'sneaky', face: -1, look: [-5, 0] }, { name: TEXT.names.simo, wall: '#5A4870', glow: 1, front: simoLap('#46F08B') }); g.restore();
-      D.soundWave(g, 640, 470, .9, t * 1.5, '#46F08B'); }
-    return { focus: [540, lerp(900, 800, kType)], zoom: 1 + .08 * out(kOff) };
+  SCN.typing = (t, s) => {
+    stage(); const kOff = K(t, 'L3/طفات', .35), kType = K(t, 'L3/كتبت', .3);
+    monitor((gg, w, h) => { if (kOff > 0) lockScreen(gg, w, h, Math.floor(seg(t, at('L3/كتبت'), at('L3/password') + .4) * 9), t); else callGrid(gg, w, h, t, { tiles: [
+        { who: 'boss', P: { blink: blink(t) }, o: { name: TEXT.names.boss } }, { who: 'c2', P: { eyes: 'closed' }, o: { name: TEXT.names.c2, mic: 'grey' } },
+        { who: 'simo', P: { fx: .34, eyes: 'wide', mouth: 'sneaky' }, o: { name: TEXT.names.simo, wall: '#5A4870', glow: 1, front: simoLap2('#46F08B') } }, { who: 'anass', P: { face: -1 }, o: { name: TEXT.names.anass } }] }); });
+    rr(g, 140, 1214, 440, 30, 8); g.fillStyle = '#4A505E'; g.fill(); ink(g, 4); for (let i = 0; i < 10; i++) { const dn = kType > 0 && Math.sin(t * 30 - i * 1.7) > .5 ? 3 : 0; rr(g, 152 + i * 42, 1219 + dn, 34, 18, 4); g.fillStyle = '#ECEEF2'; g.fill(); }
+    anassNar(t, { x: 690, face: -1, arms: kType > 0 ? [[-40 + 10 * Math.sin(t * 30), -60], [-60 + 10 * Math.sin(t * 30 + 2), -70]] : [[-14, -8], [14, 8]], eyes: kOff > 0 && kType <= 0 ? 'wide' : 'n' });
+    if (kType > 0) ['tik', 'tak', 'tik', 'tak', 'tik'].forEach((w, i) => { const p = clamp((t - T('L3/كتبت') - i * .2) / .9); if (p <= 0 || p >= 1) return;
+      g.save(); g.globalAlpha = Math.sin(p * Math.PI) * 1.3; g.translate(lerp(360, 900, p), lerp(1150, 460, p)); g.rotate((rnd(i) - .5) * .5); g.font = `900 64px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = C.ink; g.strokeText(w, 0, 0); g.fillStyle = ['#FFD23F', '#7DF0FF', '#FF8AD0'][i % 3]; g.fillText(w, 0, 0); g.restore(); });
+    if (kType > 0) { g.save(); const k = back(kType); g.translate(890, 330); g.scale(k, k); tile(g, -150, -110, 300, 220, 'simo', { fx: .5, eyes: 'wide', mouth: 'sneaky', face: -1 }, { name: TEXT.names.simo, wall: '#5A4870', glow: 1, nameSize: 20 }); g.restore(); }
   };
-  SCN.note = (t, s) => {   // morning office: Simo slides a note "Anass2024", Anass's jaw drops
-    const kCome = K(t, 'L4/جا', .9), kPaper = K(t, 'L4/الورقة', .7), kTxt = K(t, 'L4/Anass2024', .6), kDrop = K(t, ['L4/الـpassword', -.15], .3);
-    g.drawImage(OFFICE, -620, 0);
-    chip(g, 540, 250, 'الصباح ☀', seg(t - s.t0, 0, .35), C.ink, '#FFE08A', 44);
-    const jaw = kDrop > 0;
-    D.person(g, 'anass', { x: 360, y: 1520, s: 1.3, face: 1, mouth: jaw ? 'jaw' : mouth(t), eyes: jaw ? 'wide' : 'n', blink: blink(t), brows: jaw ? [-10, -10] : [0, 0], browUp: jaw ? [16, 16] : [0, 0], headY: jaw ? -10 * spring(kDrop) : 0,
-      arms: jaw ? [[-40, -60], [60, 110]] : [[20, 60], [40, 110]], bob: bob(t) });
-    const sx = lerp(1300, 820, out(kCome)); const walk = kCome > 0 && kCome < 1 ? Math.sin(t * 16) : 0;
-    D.person(g, 'simo', { x: sx, y: 1560, s: 1.3, face: -1, mouth: 'sneaky', eyes: 'half', blink: blink(t, 1), legs: [[-18 * walk, 0], [18 * walk, 0]], bob: Math.abs(walk) * -6, arms: [[-10, -10], [-20 - 50 * out(kPaper) * (1 - kTxt * .6), -40 - 30 * out(kPaper)]] });
-    D.desk(g, 0, 1180, 1080, 420);
-    D.mug(g, 180, 1186, 1.2);
-    D.laptopBack(g, 640, 1186, .72, {});
-    if (kPaper > 0) { const px = lerp(780, 610, out(kPaper)); D.paperNote(g, px, 1235, .95, -.06, TEXT.note, kTxt); }
-    if (kTxt > .3) D.burst(g, 610, 1235, 200, 12, seg(t, at('L4/Anass2024'), at('L4/Anass2024') + .6), '#FFD23F');
-    if (jaw) { D.qmark(g, 250, 640, .8, kDrop, '!', '#FF4040'); D.qmark(g, 330, 610, .6, kDrop, '!', '#FF4040'); }
-    // camera: wide, then onto the note, then onto Anass's face
-    const f = jaw ? [360, 800] : kPaper > 0 ? [620, 1150] : [560, 1000];
-    return { focus: f, zoom: jaw ? 1.45 : kPaper > 0 ? 1.3 : 1.05, ease: .25 };
+  SCN.note = (t, s) => {
+    stage(); const kCome = K(t, 'L4/جا', .8), kPaper = K(t, 'L4/الورقة', .4), kTxt = K(t, 'L4/Anass2024', .6), jaw = K(t, ['L4/الـpassword', -.15], .3) > 0;
+    D.label(g, 540, 250, 'الصباح ☀', C.ink, '#FFE08A', 44, 1, back(seg(t - s.t0, 0, .35)));
+    D.person(g, 'anass', { x: 300, y: 1680, s: 1.05, face: 1, mouth: jaw ? 'jaw' : mouth(t), eyes: jaw ? 'wide' : 'n', blink: blink(t), browUp: jaw ? [16, 16] : [0, 0], arms: jaw ? [[-150, -170], [150, 170]] : [[-14, -8], [14, 8]], bob: bob(t) });
+    const walk = kCome > 0 && kCome < 1 ? Math.sin(t * 16) : 0;
+    D.person(g, 'simo', { x: lerp(1250, 790, out(kCome)), y: 1680, s: 1.05, face: -1, mouth: 'sneaky', eyes: 'half', blink: blink(t, 1), legs: [[-18 * walk, 0], [18 * walk, 0]], arms: [[-10, -10], kPaper > 0 ? [-80, -90] : [10, 8]] });
+    if (kPaper > 0) D.paperNote(g, 540, 760, 1.6 * back(kPaper), -.05, TEXT.note, kTxt);
+    if (kTxt > .3) D.burst(g, 540, 760, 300, 12, seg(t, at('L4/Anass2024'), at('L4/Anass2024') + .6), '#FFD23F');
+    if (jaw) { D.qmark(g, 230, 1000, .7, 1, '!', '#FF4040'); D.qmark(g, 380, 980, .55, 1, '!', '#FF4040'); }
   };
-  SCN.robot = (t, s) => {   // "سولتو كيفاش؟" panic → Simo points at his laptop → scary AI robot head
-    const kShow = K(t, 'L5/laptop', .4), kAI = K(t, 'L5/AI', .5), kBad = K(t, 'L5/خطير', .3);
-    if (kShow <= 0) { // Anass panicking, big "?"
-      g.drawImage(OFFICE, -150, -100); D.vignette(g, .3);
-      D.person(g, 'anass', { x: 540, y: 1700, s: 1.8, face: 1, mouth: mouth(t) || 'o', eyes: 'wide', look: [0, 0], arms: [[-150, -165], [150, 165]], sweat: (t * 1.4) % 1, brows: [-12, -12], browUp: [10, 14], bob: Math.sin(t * 22) * 3 });
-      D.qmark(g, 820, 560, 1.4 * back(K(t, 'L5/كيفاش', .4)), 1); D.qmark(g, 280, 520, 1 * back(K(t, ['L5/كيفاش', .15], .4)), 1);
-      return { focus: [540, 820], zoom: 1.05 };
-    }
-    g.drawImage(OFFICE, -820, 0);
-    D.person(g, 'simo', { x: 820, y: 1580, s: 1.35, face: -1, mouth: 'sneaky', eyes: 'half', point: 1, arms: [[-10, -10], [-70, -95]], blink: blink(t) });
-    D.desk(g, 0, 1150, 1080, 420);
-    laptopFront(g, 420, 1160, 560, (gg, w, h) => { if (kAI > 0) robotFace(gg, w, h, kAI, t); else { gg.fillStyle = '#20222B'; gg.fillRect(0, 0, w, h); gg.font = `700 30px ${FONTS.mono}`; gg.fillStyle = '#46F08B'; gg.textAlign = 'left'; gg.textBaseline = 'middle'; ['> loading model...', '> keys: 26', '> mic: ready'].forEach((l, i) => gg.fillText(l.slice(0, Math.floor((t - at('L5/laptop')) * 30)), 24, 50 + i * 46)); } });
-    if (kBad > 0) { g.save(); g.globalAlpha = .25 * (1 - seg(t, at('L5/خطير'), at('L5/خطير') + .6)); g.fillStyle = '#FF2020'; g.fillRect(0, 0, 1080, 1920); g.restore(); chip(g, 420, 520, 'AI', kBad, '#fff', '#E5383B', 70); }
-    return { focus: kAI > 0 ? [420, 980] : [560, 1000], zoom: kAI > 0 ? 1.45 + .1 * out(kBad) : 1.1, shake: kBad > 0 ? (1 - seg(t, at('L5/خطير'), at('L5/خطير') + .5)) * 14 : 0, ease: .3 };
+  SCN.robot = (t, s) => {
+    stage(); const kShow = K(t, 'L5/laptop', .35), kAI = K(t, 'L5/AI', .4);
+    D.person(g, 'anass', { x: 250, y: 1700, s: 1.05, face: 1, eyes: 'wide', mouth: mouth(t) || 'o', arms: kShow > 0 ? [[-14, -8], [14, 8]] : [[-150, -165], [150, 165]], sweat: (t * 1.4) % 1, browUp: [10, 14] });
+    D.qmark(g, 560, 760, 1.8 * pop(t, 'L5/كيفاش'), 1); D.qmark(g, 820, 640, 1.2 * pop(t, ['L5/كيفاش', .15]), 1);
+    if (kShow > 0) { D.person(g, 'simo', { x: 900, y: 1700, s: 1.05, face: -1, mouth: 'sneaky', eyes: 'half', point: 1, arms: [[-10, -10], [-60, -80]], blink: blink(t) });
+      g.save(); const k = back(kShow); g.translate(560, 760); g.scale(k, k); laptopFront(g, 0, 0, 700, (gg, w, h) => { if (kAI > 0) robotFace(gg, w, h, kAI, t); else { gg.fillStyle = '#20222B'; gg.fillRect(0, 0, w, h); gg.font = `700 32px ${FONTS.mono}`; gg.fillStyle = '#46F08B'; gg.textAlign = 'left'; gg.textBaseline = 'middle'; ['> loading AI...', '> keys: 26', '> mic: ready'].forEach((l, i) => gg.fillText(l, 30, 60 + i * 52)); } }); g.restore();
+      if (kAI > 0) D.label(g, 560, 900, 'AI خطير', '#fff', '#E5383B', 48, 1, pop(t, 'L5/خطير')); }
   };
-  SCN.board = (t, s) => {   // whiteboard: a key → a click → a mic → a sound wave
-    whiteboard(g);
-    const kKey = K(t, 'L6/حرف', .6), kClick = K(t, 'L6/click', .4), kMic = K(t, 'L6/mic', .6), kWave = K(t, 'L6/موجة', .9);
-    marker(g, [[330, 360], [750, 360]], seg(t - s.t0, .05, .5), 6, '#9AA0AC');
-    if (t - s.t0 > .1) { g.save(); g.globalAlpha = seg(t - s.t0, .1, .4); g.font = `800 64px ${FONTS.ar}`; g.fillStyle = '#1F3A8A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('كيفاش خدام؟', 540, 320); g.restore(); }
-    // key (marker drawing)
-    marker(g, [[150, 520], [330, 520], [330, 690], [150, 690], [150, 520]], kKey, 12); if (kKey > .6) { g.font = `800 90px ${FONTS.ui}`; g.fillStyle = '#1F3A8A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = clamp((kKey - .6) * 3); g.fillText('A', 240, 608); g.globalAlpha = 1; }
-    if (kClick > 0) { D.burst(g, 380, 450, 90, 9, .2 + .3 * kClick, '#FFD23F'); g.save(); g.globalAlpha = clamp(kClick * 3); g.font = `900 56px ${FONTS.ui}`; g.fillStyle = '#E5383B'; g.textAlign = 'center'; g.fillText('click!', 390, 400); g.restore(); }
-    marker(g, [[360, 605], [470, 605]], kMic * 2, 10, '#E5383B'); marker(g, [[450, 585], [472, 605], [450, 625]], kMic * 2 - .5, 10, '#E5383B');
-    // mic
-    if (kMic > 0) { g.save(); g.globalAlpha = clamp(kMic * 2); D.micIcon(g, 560, 600, 1.6 * back(kMic), '#1F3A8A'); g.restore(); }
-    marker(g, [[640, 605], [700, 605]], kWave * 3, 10, '#E5383B'); marker(g, [[680, 585], [702, 605], [680, 625]], kWave * 3 - .5, 10, '#E5383B');
-    marker(g, wavePts(720, 960, 605, 70, 160), kWave, 7, '#0E7C66');
-    if (kWave > .8) chip(g, 840, 760, 'موجة', (kWave - .8) * 5, '#fff', '#0E7C66', 40);
-    // Simo, the teacher, with a marker
-    D.person(g, 'simo', { x: 200 + 40 * Math.sin(t * .8), y: 1330, s: .95, face: 1, mouth: 'smirk', eyes: 'n', blink: blink(t), arms: [[-10, -10], [120 + 15 * Math.sin(t * 6), 150]], hold: (gg, h) => { line(gg, [h, [h[0] + 30, h[1] - 30]], 14, '#1F3A8A'); } });
-    const fx = kWave > 0 ? 780 : kMic > 0 ? 560 : 300;
-    return { focus: [fx, 760], zoom: 1.0, ease: .35 };
+  SCN.board = (t, s) => {
+    stage(); const kKey = K(t, 'L6/حرف', .6), kClick = K(t, 'L6/click', .4), kMic = K(t, 'L6/mic', .6), kWave = K(t, 'L6/موجة', .9);
+    // whiteboard on the wall
+    rr(g, 50, 360, 980, 700, 14); g.fillStyle = '#B9BEC8'; g.fill(); ink(g, 6); rr(g, 68, 378, 944, 664, 8); g.fillStyle = '#FBFCFE'; g.fill(); ink(g, 4); rr(g, 300, 1060, 480, 22, 8); g.fillStyle = '#9AA0AC'; g.fill(); ink(g, 4);
+    g.save(); g.globalAlpha = seg(t - s.t0, 0, .3); g.font = `800 64px ${FONTS.ar}`; g.fillStyle = '#1F3A8A'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('كيفاش خدام؟', 540, 450); g.restore();
+    if (kKey > 0) D.keycap(g, 230, 720, 1.5 * back(kKey), 'A');
+    if (kClick > 0) { D.burst(g, 330, 600, 80, 9, .25, '#FFD23F'); g.save(); g.globalAlpha = clamp(kClick * 3); g.font = `900 50px ${FONTS.ui}`; g.fillStyle = '#E5383B'; g.textAlign = 'center'; g.fillText('click!', 340, 560); g.restore(); }
+    marker(g, [[330, 720], [440, 720]], kMic * 2, 10, '#E5383B'); marker(g, [[420, 700], [442, 720], [420, 740]], kMic * 2 - .5, 10, '#E5383B');
+    if (kMic > 0) D.micIcon(g, 540, 715, 1.6 * back(kMic), '#1F3A8A');
+    marker(g, [[630, 720], [690, 720]], kWave * 3, 10, '#E5383B'); marker(g, [[670, 700], [692, 720], [670, 740]], kWave * 3 - .5, 10, '#E5383B');
+    marker(g, wavePts(710, 980, 720, 80, 160), kWave, 7, '#0E7C66');
+    D.person(g, 'simo', { x: 880, y: 1700, s: 1.0, face: -1, mouth: 'smirk', blink: blink(t), arms: [[-10, -10], [-150, -160]], hold: (gg, h) => line(gg, [h, [h[0] - 20, h[1] - 34]], 14, '#1F3A8A') });
+    anassNar(t, { x: 200, face: 1, s: .95 });
   };
-  SCN.slices = (t, s) => {   // the wave chopped into slices that line up into a glowing spectrogram
-    g.fillStyle = '#14121C'; g.fillRect(0, 0, 1080, 1920);
-    const kCut = K(t, 'L7/كيقطع', .9), kSep = K(t, 'L7/صغار', .6), kTurn = K(t, 'L7/كيحولها', 1.2), kName = K(t, 'L7/spectrogram', .4);
-    const N = 9, x0 = 90, x1 = 990, y = 640, wv = wavePts(x0, x1, y, 110, 260, 2);
-    for (let i = 0; i < N; i++) { const a = x0 + (x1 - x0) * i / N, b = x0 + (x1 - x0) * (i + 1) / N; const gap = out(kSep) * 18, cx = (a + b) / 2;
-      const pts = wv.filter(p => p[0] >= a && p[0] <= b); const ty = lerp(0, 380, ease(clamp(kTurn * 1.4 - i * .05)));
-      g.save(); g.translate((i - (N - 1) / 2) * gap, ty); g.globalAlpha = 1 - clamp(kTurn * 1.5 - i * .05) * .9;
-      rr(g, a + 3, y - 150, b - a - 6, 300, 10); g.fillStyle = 'rgba(125,240,255,.06)'; g.fill(); line(g, pts, 7, '#7DF0FF'); g.restore(); }
-    if (kCut > 0) { for (let i = 1; i < N; i++) { const x = x0 + (x1 - x0) * i / N, p = clamp(kCut * 1.6 - i * .07); if (p <= 0) continue; g.save(); g.setLineDash([18, 14]); line(g, [[x, y - 180], [x, y - 180 + 360 * p]], 6, '#FFD23F'); g.restore(); }
-      const kx = lerp(x0, x1, clamp(kCut)); g.save(); g.translate(kx, y - 210); g.rotate(.3); g.fillStyle = '#E8ECF2'; g.beginPath(); g.moveTo(-14, -60); g.lineTo(14, -60); g.lineTo(10, 40); g.lineTo(0, 64); g.lineTo(-10, 40); g.closePath(); g.fill(); ink(g, 5); rr(g, -18, -110, 36, 54, 8); g.fillStyle = '#8B4DFF'; g.fill(); ink(g, 5); g.restore(); }
-    // the spectrogram picture builds column by column
-    if (kTurn > 0) { const sx = 90, sy = 900, sw = 900, sh = 420; g.save(); g.shadowColor = '#FF8A3D'; g.shadowBlur = 60 * kName; rr(g, sx - 12, sy - 12, sw + 24, sh + 24, 18); g.fillStyle = '#0B0A12'; g.fill(); g.restore();
-      g.save(); rr(g, sx, sy, sw, sh, 10); g.clip(); spectro(g, sx, sy, sw, sh, 60, kTurn, 3); g.restore(); rr(g, sx - 12, sy - 12, sw + 24, sh + 24, 18); ink(g, 6, kName > 0 ? '#FFD23F' : '#4A4560');
-      g.font = `600 26px ${FONTS.ui}`; g.fillStyle = '#9EA2B3'; g.textAlign = 'left'; g.fillText('Hz', sx - 4, sy - 34); g.textAlign = 'right'; g.fillText('time →', sx + sw, sy + sh + 46); }
-    chip(g, 540, 1330 - 30, TEXT.spectro, kName, C.ink, '#FFD23F', 56);
-    return { focus: [540, lerp(640, 1050, out(kTurn))], zoom: 1 + .1 * out(kName), ease: .3 };
+  SCN.slices = (t, s) => {
+    stage(); const kCut = K(t, 'L7/كيقطع', .9), kSep = K(t, 'L7/صغار', .5), kTurn = K(t, 'L7/كيحولها', 1.1), kName = K(t, 'L7/spectrogram', .4);
+    monitor((gg, w, h) => { gg.fillStyle = '#14121C'; gg.fillRect(0, 0, w, h);
+      if (kTurn <= 0) { const N = 8, wv = wavePts(40, w - 40, h / 2, 140, 220, 2); for (let i = 0; i < N; i++) { const a = 40 + (w - 80) * i / N, b = 40 + (w - 80) * (i + 1) / N; gg.save(); gg.translate((i - (N - 1) / 2) * 16 * out(kSep), 0); line(gg, wv.filter(p => p[0] >= a && p[0] <= b), 7, '#7DF0FF'); gg.restore(); }
+        if (kCut > 0) for (let i = 1; i < N; i++) { if (i / N > kCut) break; const x = 40 + (w - 80) * i / N + (i - N / 2) * 16 * out(kSep); gg.save(); gg.setLineDash([16, 12]); line(gg, [[x, 80], [x, h - 80]], 6, '#FFD23F'); gg.restore(); } }
+      else { spectro(gg, 30, 30, w - 60, h - 60, 56, kTurn, 3); if (kName > 0) { rr(gg, 30, 30, w - 60, h - 60, 6); ink(gg, 8, '#FFD23F'); } } });
+    if (kCut > 0 && kTurn <= 0) D.label(g, 330, 400, '✂️ ' + 'كيقطع', '#fff', C.ink, 40, 1, pop(t, 'L7/كيقطع'));
+    if (kName > 0) D.label(g, 540, 400, TEXT.spectro, C.ink, '#FFD23F', 50, 1, back(kName));
+    anassNar(t, { arms: [[-14, -8], [-140, -130]], point: 1 });
   };
-  SCN.er = (t, s) => {   // Anass squints, "?" over his head, E and R side by side
-    g.drawImage(OFFICE, -500, -200); D.vignette(g, .35);
-    const kE = K(t, 'L8/E', .4), kR = K(t, 'L8/R', .4);
-    D.person(g, 'anass', { x: 540, y: 1850, s: 2.0, face: 1, eyes: 'squint', mouth: mouth(t), brows: [14, -12], browUp: [0, 8], look: [0, 0], tilt: -6, arms: [[-14, -8], [25, 172]], armLen: [80, 82], bob: bob(t, 0, 2) });
-    D.qmark(g, 300, 520, .9 * back(seg(t - s.t0, .1, .5)), 1); D.qmark(g, 800, 480, 1.1 * back(seg(t - s.t0, .4, .8)), 1); D.qmark(g, 560, 380, .7 * back(seg(t - s.t0, .7, 1.1)), 1);
-    if (kE > 0) D.keycap(g, 300, 1260, 1.7 * back(kE), 'E', { glow: '#4DA3FF' });
-    if (kR > 0) D.keycap(g, 780, 1260, 1.7 * back(kR), 'R', { glow: '#FF6B8A' });
-    if (kR > 0) D.qmark(g, 540, 1260, .7 * back(K(t, ['L8/R', .2], .3)), 1, '≠', '#FFFFFF');
-    return { focus: [540, kE > 0 ? 1050 : 820], zoom: 1.0 + .06 * Math.sin((t - s.t0) * 1.3), ease: .4 };
+  SCN.er = (t, s) => {
+    stage(); const kE = K(t, 'L8/E', .35), kR = K(t, 'L8/R', .35);
+    D.person(g, 'anass', { x: 540, y: 1720, s: 1.15, face: 1, eyes: 'squint', mouth: mouth(t), brows: [14, -12], tilt: -6, arms: [[-14, -8], [25, 172]], armLen: [80, 82], bob: bob(t, 0, 2) });
+    D.qmark(g, 380, 930, back(seg(t - s.t0, .05, .4)) * .8, 1); D.qmark(g, 700, 900, back(seg(t - s.t0, .3, .65)), 1);
+    if (kE > 0) D.keycap(g, 300, 600, 2.2 * back(kE), 'E', { glow: '#4DA3FF' });
+    if (kR > 0) D.keycap(g, 780, 600, 2.2 * back(kR), 'R', { glow: '#FF6B8A' });
+    if (kR > 0) D.qmark(g, 540, 600, .7 * pop(t, ['L8/R', .15]), 1, '≠', '#FFFFFF');
   };
-  SCN.prints = (t, s) => {   // keyboard: E and R sit in different places, the laptop shakes differently → two different stripe patterns
-    g.fillStyle = '#1E2030'; g.fillRect(0, 0, 1080, 1920);
-    const kShake = K(t, 'L9/كيهز', .3), kPrint = K(t, 'L9/بصمة', 1.0);
-    const press = { 'E!': '#BFE0FF', 'R!': '#FFD0DA', E: Math.max(0, Math.sin(t * 9)) , R: Math.max(0, Math.sin(t * 9 + 2)) };
-    const shx = kShake > 0 ? Math.sin(t * 50) * 6 * (1 - kPrint) : 0, shy = kShake > 0 ? Math.cos(t * 43) * 4 * (1 - kPrint) : 0;
-    g.save(); g.translate(shx, shy); const kb = D.keyboardTop(g, 90, lerp(760, 460, out(kPrint)), 900, null, press); g.restore();
-    const [ex, ey] = kb.pos('E'), [rx, ry] = kb.pos('R');
-    for (const [x, y, c, ch] of [[ex, ey, '#4DA3FF', 'E'], [rx, ry, '#FF6B8A', 'R']]) { g.save(); g.shadowColor = c; g.shadowBlur = 30; g.beginPath(); g.arc(x + shx, y + shy, 56, 0, TAU); g.lineWidth = 8; g.strokeStyle = c; g.stroke(); g.restore(); }
-    if (kShake > 0 && kPrint <= 0) { D.motionLines(g, 70, 900, 3, 50, -1, .8, '#9EA2B3'); D.motionLines(g, 1010, 900, 3, 50, 1, .8, '#9EA2B3'); chip(g, 540, 600, '〰 laptop 〰', kShake, '#fff', C.ink, 44); }
-    // the two prints
-    if (kPrint > 0) { fingerprint(g, 300, 1100, 170, 0, '#4DA3FF', kPrint); fingerprint(g, 780, 1100, 170, 1, '#FF6B8A', clamp(kPrint * 1.2 - .1));
-      D.keycap(g, 300, 880, .9, 'E'); D.keycap(g, 780, 880, .9, 'R'); line(g, [[ex, ey + 50], [300, 830]], 4, 'rgba(77,163,255,.6)'); line(g, [[rx, ry + 50], [780, 830]], 4, 'rgba(255,107,138,.6)'); }
-    return { focus: [540, kPrint > 0 ? 950 : 860], zoom: 1.0, ease: .35 };
+  SCN.prints = (t, s) => {
+    stage(); const kShake = K(t, 'L9/كيهز', .3), kPrint = K(t, 'L9/بصمة', 1.0);
+    monitor((gg, w, h) => { gg.fillStyle = '#1E2030'; gg.fillRect(0, 0, w, h);
+      if (kPrint <= 0) { const sx = kShake > 0 ? Math.sin(t * 50) * 5 : 0; gg.save(); gg.translate(sx, 0); const kb = D.keyboardTop(gg, 60, 150, 840, null, { 'E!': '#BFE0FF', 'R!': '#FFD0DA', E: Math.max(0, Math.sin(t * 9)), R: Math.max(0, Math.sin(t * 9 + 2)) }); gg.restore();
+        for (const [ch, c] of [['E', '#4DA3FF'], ['R', '#FF6B8A']]) { const [x, y] = kb.pos(ch); gg.beginPath(); gg.arc(x + sx, y, 54, 0, TAU); gg.lineWidth = 8; gg.strokeStyle = c; gg.stroke(); }
+        if (kShake > 0) { D.motionLines(gg, 40, h - 100, 3, 40, -1, .8, '#9EA2B3'); D.motionLines(gg, w - 40, h - 100, 3, 40, 1, .8, '#9EA2B3'); } }
+      else { fingerprint(gg, w * .28, h / 2 + 20, 200, 0, '#4DA3FF', kPrint); fingerprint(gg, w * .72, h / 2 + 20, 200, 1, '#FF6B8A', clamp(kPrint * 1.2 - .1)); D.keycap(gg, w * .28, 70, .8, 'E'); D.keycap(gg, w * .72, 70, .8, 'R'); } });
+    if (kShake > 0 && kPrint <= 0) D.label(g, 540, 400, '〰 laptop 〰', '#fff', C.ink, 40, 1, back(kShake));
+    if (kPrint > 0) D.label(g, 540, 400, 'بصمة بوحدو', '#fff', C.violet, 44, 1, back(kPrint * 2));
+    anassNar(t, { arms: [[-14, -8], [-140, -130]], point: 1 });
   };
-  SCN.smug = (t, s) => {   // Anass leans back, arms crossed, smug → IMPOSSIBLE stamp
-    g.drawImage(OFFICE, -400, 0); D.vignette(g, .25);
-    const kThink = K(t, 'L10/خاصو', .5), kNo = K(t, 'L10/مستحيل', .5);
-    // office chair back
-    rr(g, 330, 880, 380, 520, 60); g.fillStyle = '#3A3F52'; g.fill(); ink(g, 7);
-    D.person(g, 'anass', { x: 540, y: 1700, s: 1.6, face: 1, lean: -10, eyes: 'half', mouth: talking(t) ? mouth(t) : 'smirk', blink: blink(t), brows: [6, -8], browUp: [0, 6], look: [4, 2], arms: [[55, 95], [-55, -95]], armLen: [80, 90], bob: bob(t, 0, 2) });
-    D.desk(g, 0, 1420, 1080, 400);
-    if (kThink > 0) { const k = back(kThink); g.save(); g.translate(690, 500); g.scale(k * .92, k * .92);
-      for (const [x, y, r] of [[-200, 250, 18], [-150, 190, 28]]) { dot(g, x, y, r, '#fff'); g.beginPath(); g.arc(x, y, r, 0, TAU); ink(g, 5); }
-      g.beginPath(); g.ellipse(0, 0, 230, 160, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); ink(g, 6);
-      g.save(); g.translate(-90, -10); g.scale(.5, .5); rr(g, -120, -120, 240, 200, 40); g.fillStyle = '#7C8596'; g.fill(); ink(g, 7); for (const ex of [-48, 48]) dot(g, ex, -50, 22, '#FF3030'); g.restore();
-      line(g, [[-10, -10], [40, -10]], 8); line(g, [[25, -24], [42, -10], [25, 4]], 8);
-      g.save(); g.translate(120, -10); g.scale(.55, .55); D.keyboardTop(g, -150, -60, 300, ['QWER', 'ASD'], {}); g.restore();
-      g.font = `800 34px ${FONTS.ar}`; g.fillStyle = C.ink; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText('نفس الـkeyboard ديالي', 0, 100); g.restore(); }
-    D.stamp(g, 540, 760, 1, TEXT.impossible, kNo);
-    return { focus: [540, kNo > 0 ? 800 : 900], zoom: 1, shake: kNo > 0 ? (1 - seg(t, at('L10/مستحيل'), at('L10/مستحيل') + .45)) * 22 : 0, ease: .3 };
+  SCN.smug = (t, s) => {
+    stage(); const kThink = K(t, 'L10/خاصو', .4), kNo = K(t, 'L10/مستحيل', .5);
+    rr(g, 360, 1050, 300, 420, 50); g.fillStyle = '#3A3F52'; g.fill(); ink(g, 6); line(g, [[510, 1470], [510, 1640]], 14); line(g, [[420, 1650], [600, 1650]], 12);
+    D.person(g, 'anass', { x: 510, y: 1700, s: 1.05, face: 1, lean: -10, eyes: 'half', mouth: talking(t) ? mouth(t) : 'smirk', blink: blink(t), brows: [6, -8], arms: [[55, 95], [-55, -95]], armLen: [80, 90], legs: [[-30, 10], [40, -10]] });
+    if (kThink > 0) { const k = back(kThink); g.save(); g.translate(560, 650); g.scale(k, k);
+      for (const [x, y, r] of [[-60, 300, 16], [-30, 250, 26]]) { dot(g, x, y, r, '#fff'); g.beginPath(); g.arc(x, y, r, 0, TAU); ink(g, 5); }
+      g.beginPath(); g.ellipse(0, 0, 330, 200, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); ink(g, 6);
+      g.save(); g.translate(-160, -20); g.scale(.6, .6); rr(g, -120, -120, 240, 200, 40); g.fillStyle = '#7C8596'; g.fill(); ink(g, 7); for (const ex of [-48, 48]) dot(g, ex, -50, 22, '#FF3030'); g.restore();
+      line(g, [[-40, -30], [20, -30]], 8); line(g, [[4, -46], [22, -30], [4, -14]], 8);
+      g.save(); g.translate(150, -40); g.scale(.6, .6); D.keyboardTop(g, -170, -60, 340, ['QWER', 'ASD'], {}); g.restore();
+      g.font = `800 40px ${FONTS.ar}`; g.fillStyle = C.ink; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText('نفس الـkeyboard ديالي', 0, 120); g.restore(); }
+    D.stamp(g, 540, 650, 1.1, TEXT.impossible, kNo);
   };
-  SCN.flash = (t, s) => {   // "حتى عقلت" realisation → grey flashback: Friday, Anass lends Simo his PC, a weather app on screen
-    const kRem = K(t, 'L11/عقلت', .3), kFri = K(t, 'L11/الجمعة', .4), kLend = K(t, 'L11/سلفتو', .8), kW = K(t, 'L11/weather', .4);
-    if (kFri <= 0) { g.drawImage(OFFICE, -400, 0); D.person(g, 'anass', { x: 540, y: 1800, s: 1.9, face: 1, eyes: 'wide', mouth: mouth(t) || 'o', look: [0, -2], brows: [-10, -10], browUp: [16, 16], arms: [[-14, -8], [14, 8]] });
-      D.qmark(g, 540, 430, 1.2 * back(kRem), 1, '!', '#FF4040'); return { focus: [540, 850], zoom: 1 + .15 * out(kRem) }; }
-    g.drawImage(OFFICE, -620, 0);
-    // calendar page on the wall
-    g.save(); g.translate(250, 560); g.rotate(-.06); rr(g, -130, -150, 260, 300, 14); g.fillStyle = '#fff'; g.fill(); ink(g, 6); rr(g, -130, -150, 260, 80, 14); g.fillStyle = '#E5383B'; g.fill(); ink(g, 6);
-    g.font = `800 56px ${FONTS.ar}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TEXT.friday, 0, -108); g.font = `900 130px ${FONTS.ui}`; g.fillStyle = C.ink; g.fillText('5', 0, 40); g.restore();
-    const hx = lerp(470, 640, out(kLend));
-    D.person(g, 'anass', { x: 290, y: 1440, s: 1.3, face: 1, mouth: 'smirk', eyes: 'n', blink: blink(t), arms: [[-10, -10], [70, 80]] });
-    D.person(g, 'simo', { x: 810, y: 1440, s: 1.3, face: -1, mouth: 'sneaky', eyes: 'half', blink: blink(t, 1), arms: [[-10, -10], [-60, -80]] });
-    D.desk(g, 0, 1230, 1080, 380);
-    laptopFront(g, hx, 1240, 300, (gg, w, h) => { if (kW > 0) weatherApp(gg, w, h); else { gg.fillStyle = '#2C4F8A'; gg.fillRect(0, 0, w, h); } });
-    if (kW > 0) chip(g, hx, 900, TEXT.weather + ' ☀', kW, C.ink, '#BFE0FF', 40);
-    return { focus: kW > 0 ? [hx, 1050] : [540, 1000], zoom: kW > 0 ? 1.3 : 1.05, ease: .35, grey: 1, flashIn: at('L11/الجمعة') };
+  SCN.flash = (t, s) => {
+    stage(); const kRem = K(t, 'L11/عقلت', .3), kFri = K(t, 'L11/الجمعة', .35), kLend = K(t, 'L11/سلفتو', .8), kW = K(t, 'L11/weather', .4);
+    if (kFri <= 0) { D.person(g, 'anass', { x: 540, y: 1760, s: 1.4, face: 1, eyes: 'wide', mouth: mouth(t) || 'o', browUp: [16, 16], arms: [[-14, -8], [14, 8]] }); D.qmark(g, 540, 620, 2.2 * back(kRem), 1, '!', '#FF4040'); return; }
+    g.save(); g.translate(540, 520); g.scale(back(kFri), back(kFri)); g.rotate(-.04); rr(g, -150, -160, 300, 320, 16); g.fillStyle = '#fff'; g.fill(); ink(g, 6); rr(g, -150, -160, 300, 90, 16); g.fillStyle = '#E5383B'; g.fill(); ink(g, 6);
+    g.font = `800 60px ${FONTS.ar}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TEXT.friday, 0, -112); g.font = `900 140px ${FONTS.ui}`; g.fillStyle = C.ink; g.fillText('5', 0, 50); g.restore();
+    D.person(g, 'anass', { x: 260, y: 1700, s: 1.05, face: 1, mouth: 'smirk', blink: blink(t), arms: [[-10, -10], [70, 80]] });
+    D.person(g, 'simo', { x: 840, y: 1700, s: 1.05, face: -1, mouth: 'sneaky', eyes: 'half', blink: blink(t, 1), arms: [[-10, -10], [-70, -80]] });
+    g.save(); g.translate(lerp(430, 640, out(kLend)), 1150); laptopFront(g, 0, 0, 300, (gg, w, h) => { if (kW > 0) weatherApp(gg, w, h); else { gg.fillStyle = '#2C4F8A'; gg.fillRect(0, 0, w, h); } }); g.restore();
+    if (kW > 0) D.label(g, 640, 860, TEXT.weather + ' ☀', C.ink, '#BFE0FF', 40, 1, back(kW));
+    return { grey: 1, flashIn: at('L11/الجمعة') };
   };
-  SCN.record = (t, s) => {   // Simo alone at the PC, phone close to the keyboard, recording each key
-    g.fillStyle = '#1C1E28'; g.fillRect(0, 0, 1080, 1920);
-    const lt = t - s.t0; const order = 'RTYUFGHJVBN'; const ci = Math.floor(lt * 5.5) % order.length, ch = order[ci];
-    const press = { [ch]: 1, [ch + '!']: '#FFE38A' };
-    D.person(g, 'simo', { x: 540, y: 1000, s: 1.15, face: 1, eyes: 'half', mouth: 'sneaky', look: [4, 8], blink: blink(t), arms: [[-10, -10], [40, 60]], bob: bob(t, 0, 2) });
-    g.fillStyle = 'rgba(28,30,40,.0)';
-    const kb = D.keyboardTop(g, 90, 900, 900, null, press);
-    const [kx, ky] = kb.pos(ch);
-    D.phone(g, kx + 20, ky - 160, 1.25, -.15, (Math.floor(t * 2) % 2) ? 1 : .3);
-    g.save(); g.font = `900 120px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const p = (lt * 5.5) % 1; g.globalAlpha = 1 - p; g.lineWidth = 14; g.strokeStyle = C.ink; g.strokeText(ch, kx, ky - 330 - p * 60); g.fillStyle = '#FFD23F'; g.fillText(ch, kx, ky - 330 - p * 60); g.restore();
-    D.soundWave(g, kx + 60, ky - 40, .7, lt * 2, '#FF6B6B');
-    // a grey night lamp glow
-    const lg = g.createRadialGradient(540, 300, 20, 540, 300, 900); lg.addColorStop(0, 'rgba(255,230,160,.18)'); lg.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = lg; g.fillRect(0, 0, 1080, 1920);
-    return { focus: [540, 900], zoom: 1.0, ease: .4, grey: 1 };
+  SCN.record = (t, s) => {   // Simo alone at the PC, phone close to the keyboard, recording each key (screen = close-up)
+    stage(); const lt = t - s.t0, order = 'RTYUFGHJVBN', ch = order[Math.floor(lt * 5) % order.length];
+    monitor((gg, w, h) => { gg.fillStyle = '#2A2C36'; gg.fillRect(0, 0, w, h); const kb = D.keyboardTop(gg, 70, 240, 820, null, { [ch]: 1, [ch + '!']: '#FFE38A' }); const [kx, ky] = kb.pos(ch);
+      D.phone(gg, kx + 30, ky - 120, 1.0, -.2, (Math.floor(t * 2) % 2) ? 1 : .3); const p = (lt * 5) % 1;
+      gg.save(); gg.globalAlpha = 1 - p; gg.font = `900 100px ${FONTS.ui}`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.lineWidth = 12; gg.strokeStyle = C.ink; gg.strokeText(ch, w * .2, 110 - p * 40); gg.fillStyle = '#FFD23F'; gg.fillText(ch, w * .2, 110 - p * 40); gg.restore(); });
+    D.person(g, 'simo', { x: 880, y: 1730, s: .95, face: -1, eyes: 'half', mouth: 'sneaky', blink: blink(t), arms: [[-10, -10], [-130, -110]], hold: (gg, h) => D.phone(gg, h[0] - 6, h[1] - 40, .4, -.2, 1) });
+    D.label(g, 330, 400, 'REC 🔴', '#fff', '#E5383B', 44, 1, back(seg(lt, 0, .35)));
+    return { grey: 1 };
   };
-  SCN.mute = (t, s) => {   // back in colour: Anass clicks mute, Simo's mic goes grey, Simo sad; "ونتا؟" to camera
-    const kClick = K(t, 'L13/mute', .25), kSad = K(t, ['L13/mute', .3], .4), kYou = K(t, 'L13/ونتا', .35);
-    if (kYou > 0) { g.drawImage(OFFICE, -400, -100); D.vignette(g, .3);
-      D.person(g, 'anass', { x: 540, y: 1900, s: 2.1, face: 1, eyes: 'n', mouth: mouth(t) || 'smirk', look: [-2, -2], blink: blink(t), brows: [0, 10], browUp: [10, 0], arms: [[-14, -8], [150, 175]], point: 1, armLen: [94, 60] });
-      D.qmark(g, 820, 520, 1.2 * back(kYou), 1); return { focus: [540, 860], zoom: 1 + .06 * out(kYou) }; }
-    callBG(g);
-    tile(g, 60, 290, 960, 500, 'anass', { face: 1, mouth: mouth(t), eyes: 'n', blink: blink(t), look: [4, 3], brows: [0, -6] }, { name: TEXT.names.anass + ' (you)', mic: kClick > 0 ? 'off' : 'on', wall: '#3D4A3F' });
-    tile(g, 60, 810, 960, 370, 'simo', { fx: .34, face: -1, eyes: kSad > 0 ? 'n' : 'wide', mouth: kSad > 0 ? 'sad' : 'sneaky', brows: kSad > 0 ? [-18, -18] : [-8, -14], headY: 14 * out(kSad), tilt: -6 * out(kSad) },
-      { name: TEXT.names.simo, mic: kSad > 0 ? 'grey' : 'on', wall: kSad > 0 ? '#3A3A44' : '#5A4870', front: simoLap(kSad > 0 ? '#7D808C' : '#46F08B') });
-    toolbar(g, 160, 1196, 760, 100, { mic: kClick > 0 ? 'off' : 'on', t });
-    const bx = 160 + 76, by = 1196 + 42; const cp = clamp((t - s.t0) / Math.max(.3, at('L13/mute') - s.t0));
-    cursor(g, lerp(700, bx, ease(cp)), lerp(1100, by, ease(cp)), 1.2, kClick > 0 && kClick < 1 ? 1 : 0);
-    if (kClick > 0) D.burst(g, bx, by, 80, 9, seg(t, at('L13/mute'), at('L13/mute') + .5), '#FFFFFF');
-    if (kSad > 0) { g.save(); g.globalAlpha = clamp(kSad * 2); g.font = `700 60px ${FONTS.ui}`; g.fillStyle = '#9EA2B3'; g.textAlign = 'center'; g.fillText('🔇', 900, 900); g.restore(); }
-    return { focus: kSad > 0 ? [540, 1000] : [540, 1000], zoom: kSad > 0 ? 1.12 : 1.04, ease: .35 };
+  SCN.mute = (t, s) => {
+    stage(); const kClick = K(t, 'L13/mute', .25), kSad = K(t, ['L13/mute', .3], .4), kYou = K(t, 'L13/ونتا', .35);
+    if (kYou > 0) { D.person(g, 'anass', { x: 540, y: 1760, s: 1.35, face: 1, mouth: mouth(t) || 'smirk', look: [-2, -2], blink: blink(t), brows: [0, 10], browUp: [10, 0], arms: [[-14, -8], [120, 150]], point: 1 });
+      D.qmark(g, 800, 760, 1.2 * back(kYou), 1); return; }
+    monitor((gg, w, h) => { gg.fillStyle = C.call; gg.fillRect(0, 0, w, h);
+      tile(gg, 20, 20, (w - 60) / 2, h - 150, 'anass', { face: 1, mouth: mouth(t), blink: blink(t) }, { name: TEXT.names.anass, mic: kClick > 0 ? 'off' : 'on', wall: '#3D4A3F' });
+      tile(gg, 40 + (w - 60) / 2, 20, (w - 60) / 2, h - 150, 'simo', { fx: .34, face: -1, eyes: kSad > 0 ? 'n' : 'wide', mouth: kSad > 0 ? 'sad' : 'sneaky', brows: kSad > 0 ? [-18, -18] : [0, 0] }, { name: TEXT.names.simo, mic: kSad > 0 ? 'grey' : 'on', wall: kSad > 0 ? '#3A3A44' : '#5A4870', front: simoLap2(kSad > 0 ? '#7D808C' : '#46F08B') });
+      toolbar(gg, w * .2, h - 110, w * .6, 96, { mic: kClick > 0 ? 'off' : 'on', t });
+      const bx = w * .2 + w * .06, by = h - 70; const cp = clamp((t - s.t0) / Math.max(.3, at('L13/mute') - s.t0)); cursor(gg, lerp(w * .6, bx, ease(cp)), lerp(h * .5, by, ease(cp)), 1, kClick > 0 && kClick < 1 ? 1 : 0); });
+    anassNar(t, { arms: [[-14, -8], [-140, -130]], point: 1 });
+    if (kClick > 0) D.label(g, 330, 400, '🔇 mute', '#fff', '#E5383B', 44, 1, back(kClick));
+    if (kSad > 0) D.label(g, 780, 400, TEXT.names.simo + ' 😢', '#fff', '#55505E', 40, 1, back(kSad));
   };
-  SCN.comment = (t, s) => {   // comment box: "keyboard" typed in, then the reply flies out
-    g.fillStyle = '#F3EEF9'; g.fillRect(0, 0, 1080, 1920);
-    const kType = K(t, 'L14/keyboard', 1.0), kSend = K(t, 'L14/ونصيفط', .8);
-    // a generic post card with a comment field
-    rr(g, 80, 330, 920, 820, 34); g.fillStyle = '#fff'; g.fill(); ink(g, 5);
-    dot(g, 160, 410, 44, C.violet); g.save(); g.translate(160, 430); g.scale(.36, .36); D.drawHead(g, 'anass', [0, -40], 1, { mouth: 'smirk' }); g.restore();
-    g.font = `800 34px ${FONTS.ui}`; g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('anass.savvy', 225, 395); g.font = `500 26px ${FONTS.ui}`; g.fillStyle = '#8A8D99'; g.fillText('Comments', 225, 432);
-    for (let i = 0; i < 3; i++) { dot(g, 150, 540 + i * 110, 30, ['#FFB020', '#4DA3FF', '#46C37B'][i]); rr(g, 200, 520 + i * 110, 420 - i * 80, 22, 11); g.fillStyle = '#E6E2EE'; g.fill(); rr(g, 200, 552 + i * 110, 300 - i * 40, 18, 9); g.fill(); }
-    rr(g, 110, 900, 860, 120, 60); g.fillStyle = '#F4F2F8'; g.fill(); ink(g, 4);
-    const txt = TEXT.comment.slice(0, Math.round(TEXT.comment.length * kType)); g.font = `700 56px ${FONTS.ui}`; g.fillStyle = C.ink; g.textAlign = 'left'; g.fillText(txt || 'Add a comment…', 160, 962); if (!txt) { g.fillStyle = '#A9A6B4'; g.fillText('Add a comment…', 160, 962); }
-    if (kType > 0 && Math.floor(t * 4) % 2) { const w = g.measureText(txt).width; line(g, [[166 + w, 930], [166 + w, 994]], 4, C.violet); }
-    dot(g, 900, 960, 44, kType >= 1 ? C.violet : '#C9C5D4'); g.save(); g.translate(900, 960); g.beginPath(); g.moveTo(-18, -18); g.lineTo(22, 0); g.lineTo(-18, 18); g.lineTo(-10, 0); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.restore();
-    if (kSend > 0) { const p = out(kSend); g.save(); g.translate(lerp(900, 880, p), lerp(960, 300, p)); g.rotate(-.5); g.scale(1.6, 1.6); g.beginPath(); g.moveTo(-30, -24); g.lineTo(34, 0); g.lineTo(-30, 24); g.lineTo(-18, 0); g.closePath(); g.fillStyle = C.violet; g.fill(); ink(g, 4); g.restore();
-      chip(g, 540, 1180, 'DM ✉', kSend, '#fff', C.violet, 46); }
-    D.person(g, 'anass', { x: 540, y: 2330, s: 1.3, face: 1, mouth: mouth(t), eyes: 'n', blink: blink(t), point: 1, arms: [[-14, -8], [135, 150]], noShadow: true });
-    return { focus: [540, kSend > 0 ? 800 : 960], zoom: kSend > 0 ? 1 : 1.12, ease: .35 };
+  SCN.comment = (t, s) => {
+    stage(); const kType = K(t, 'L14/keyboard', 1.0), kSend = K(t, 'L14/ونصيفط', .6);
+    monitor((gg, w, h) => { gg.fillStyle = '#F3EEF9'; gg.fillRect(0, 0, w, h);
+      gg.font = `800 36px ${FONTS.ui}`; gg.fillStyle = C.ink; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('Comments', w / 2, 50);
+      for (let i = 0; i < 3; i++) { dot(gg, 70, 130 + i * 80, 24, ['#FFB020', '#4DA3FF', '#46C37B'][i]); rr(gg, 110, 116 + i * 80, 380 - i * 60, 18, 9); gg.fillStyle = '#DDD8E6'; gg.fill(); }
+      rr(gg, 40, h - 150, w - 80, 100, 50); gg.fillStyle = '#fff'; gg.fill(); ink(gg, 4);
+      const txt = TEXT.comment.slice(0, Math.round(TEXT.comment.length * kType)); gg.font = `700 54px ${FONTS.ui}`; gg.textAlign = 'left'; gg.fillStyle = txt ? C.ink : '#A9A6B4'; gg.fillText(txt || 'Add a comment…', 90, h - 98);
+      if (txt && Math.floor(t * 4) % 2) { const cw = gg.measureText(txt).width; line(gg, [[96 + cw, h - 128], [96 + cw, h - 68]], 4, C.violet); }
+      dot(gg, w - 100, h - 100, 38, kType >= 1 ? C.violet : '#C9C5D4'); });
+    if (kSend > 0) { const p = out(kSend); g.save(); g.translate(lerp(900, 780, p), lerp(930, 380, p)); g.rotate(-.5); g.scale(1.6, 1.6); g.beginPath(); g.moveTo(-30, -24); g.lineTo(34, 0); g.lineTo(-30, 24); g.lineTo(-18, 0); g.closePath(); g.fillStyle = C.violet; g.fill(); ink(g, 4); g.restore(); D.label(g, 400, 400, 'DM ✉', '#fff', C.violet, 44, 1, back(kSend)); }
+    anassNar(t, { arms: [[-14, -8], [-140, -130]], point: 1 });
   };
-  SCN.project = (t, s) => {   // "you can use this system in your own project"
-    g.drawImage(OFFICE, -300, 0); D.vignette(g, .25);
-    const kP = K(t, 'L15/بروجي', .5), k0 = seg(t - s.t0, 0, .4);
-    D.person(g, 'anass', { x: 540, y: 1640, s: 1.5, face: 1, mouth: mouth(t), eyes: 'n', blink: blink(t), arms: [[-60, -100], [60, 100]], bob: bob(t) });
-    D.desk(g, 0, 1380, 1080, 420);
-    laptopFront(g, 540, 1390, 420, (gg, w, h) => { gg.fillStyle = '#20222B'; gg.fillRect(0, 0, w, h);
-      for (let i = 0; i < 5; i++) { rr(gg, 30, 30 + i * 52, 200 + rnd(i) * 160, 26, 8); gg.fillStyle = ['#8B4DFF', '#4DA3FF', '#46C37B', '#FFB020', '#FF6B8A'][i]; gg.fill(); }
-      spectro(gg, w * .55, 30, w * .4, h * .6, 18, 1, 5); });
-    // project folder pops above
-    if (k0 > 0) { const k = back(k0); g.save(); g.translate(540, 560); g.scale(k, k);
-      rr(g, -170, -130, 120, 40, 12); g.fillStyle = '#E8A93A'; g.fill(); ink(g, 6); rr(g, -170, -110, 340, 230, 20); g.fillStyle = '#FFCB5C'; g.fill(); ink(g, 6);
-      D.micIcon(g, -60, 10, 1.1, C.ink); D.soundWave(g, 10, 10, .7, t, C.violet); g.restore(); }
-    chip(g, 540, 330, 'بروجي ديالك', kP, '#fff', C.violet, 48);
-    if (kP > 0) for (let i = 0; i < 5; i++) D.sparkle(g, 540 + Math.cos(i * 1.3) * 240, 560 + Math.sin(i * 1.3) * 160, 22, kP * (.6 + .4 * Math.sin(t * 6 + i)));
-    return { focus: [540, 900], zoom: 1.05 + .06 * kP };
+  SCN.project = (t, s) => {
+    stage(); const kP = K(t, 'L15/بروجي', .5), k0 = back(seg(t - s.t0, 0, .4));
+    g.save(); g.translate(400, 720); g.scale(k0, k0); rr(g, -260, -220, 180, 60, 14); g.fillStyle = '#E8A93A'; g.fill(); ink(g, 6); rr(g, -260, -190, 520, 380, 26); g.fillStyle = '#FFCB5C'; g.fill(); ink(g, 6);
+    D.micIcon(g, -90, 0, 1.6, C.ink); D.soundWave(g, 0, 0, 1, t, C.violet); g.restore();
+    if (kP > 0) { D.label(g, 400, 1020, 'بروجي ديالك', '#fff', C.violet, 46, 1, back(kP)); for (let i = 0; i < 5; i++) D.sparkle(g, 400 + Math.cos(i * 1.3) * 330, 720 + Math.sin(i * 1.3) * 250, 22, .6 + .4 * Math.sin(t * 6 + i)); }
+    anassNar(t, { arms: [[-14, -8], [-140, -130]], point: 1 });
   };
-  SCN.follow = (t, s) => {   // big Follow button + "Tech & Business", Anass waves
-    const bg = g.createLinearGradient(0, 0, 0, 1920); bg.addColorStop(0, '#2B1B4E'); bg.addColorStop(1, '#5B3E8F'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
-    for (let i = 0; i < 14; i++) D.sparkle(g, rnd(i) * 1080, 250 + rnd(i + 9) * 1100, 8 + rnd(i + 3) * 10, .3 + .3 * Math.sin(t * 3 + i));
-    const kF = K(t, 'L16/follow', .3), kT = K(t, 'L16/Tech', .35), kB = K(t, 'L16/Business', .35), k0 = seg(t - s.t0, 0, .4);
-    D.person(g, 'anass', { x: 540, y: 1300, s: 1.3, face: 1, mouth: mouth(t) || 'grin', eyes: kF > 0 ? 'happy' : 'n', blink: blink(t), arms: [[-14, -8], [150 + Math.sin(t * 10) * 18, 150]], bob: bob(t), noShadow: false });
-    const done = kF >= 1; const bw = 520, bh = 130, by = 380;
-    g.save(); g.translate(540, by); const sc = back(k0) * (1 - (kF > 0 && kF < 1 ? .08 : 0)); g.scale(sc, sc); g.shadowColor = C.violet; g.shadowBlur = 40;
-    rr(g, -bw / 2, -bh / 2, bw, bh, 30); g.fillStyle = done ? '#FFFFFF' : C.violet; g.fill(); g.shadowBlur = 0; ink(g, 6);
-    g.font = `900 66px ${FONTS.ui}`; g.fillStyle = done ? C.violet : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(done ? 'Following ✓' : TEXT.follow, 0, 4); g.restore();
-    if (kF > 0) cursor(g, 600, by + 20, 1.3, kF < 1 ? 1 : 0);
-    if (kT > 0 || kB > 0) chip(g, 540, 560, TEXT.niche, Math.max(kT, 0), C.ink, '#FFD23F', 54);
-    return { focus: [540, 900], zoom: 1 };
+  SCN.follow = (t, s) => {
+    stage(); const kF = K(t, 'L16/follow', .3), kT = K(t, 'L16/Tech', .35), k0 = back(seg(t - s.t0, 0, .4)), done = kF >= 1;
+    g.save(); g.translate(540, 640); g.scale(k0 * (kF > 0 && kF < 1 ? .93 : 1), k0 * (kF > 0 && kF < 1 ? .93 : 1)); g.shadowColor = C.violet; g.shadowBlur = 40;
+    rr(g, -300, -80, 600, 160, 40); g.fillStyle = done ? '#fff' : C.violet; g.fill(); g.shadowBlur = 0; ink(g, 6);
+    g.font = `900 80px ${FONTS.ui}`; g.fillStyle = done ? C.violet : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(done ? 'Following ✓' : TEXT.follow, 0, 5); g.restore();
+    if (kF > 0) cursor(g, 640, 670, 1.3, kF < 1 ? 1 : 0);
+    if (kT > 0) D.label(g, 540, 860, TEXT.niche, C.ink, '#FFD23F', 54, 1, back(kT));
+    D.person(g, 'anass', { x: 540, y: 1720, s: 1.05, face: 1, mouth: mouth(t) || 'grin', eyes: kF > 0 ? 'happy' : 'n', blink: blink(t), arms: [[-14, -8], [150 + Math.sin(t * 10) * 18, 150]], bob: bob(t) });
   };
 
   // ======================================================= render
@@ -505,21 +432,9 @@ export async function init(canvas, opt = {}) {
   async function renderAt(t) {
     const s = SC.find(x => t >= x.t0 && t < x.t1) ?? SC.at(-1);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920);
-    // draw the scene into the canvas with a camera: punch-ins on cuts + the scene's focus/zoom
-    const ci = s.cuts.filter(c => c <= t).length - 1, cutT = s.cuts[ci];
-    const punch = [[1, 0, 0], [1.06, -20, -14], [1.04, 24, 8], [1.07, 0, -20]][ci % 4];
-    // dry-run the scene to learn its camera (draw happens below inside the transform)
-    g.save(); const cam0 = SCN[s.id](t, s); g.restore();
-    const zoom = (cam0.zoom ?? 1) * punch[0], [fx, fy] = cam0.focus ?? [540, 960];
-    const pin = 1 + .06 * (1 - out(seg(t, s.t0, s.t0 + .25)));      // small zoom-out settle on each scene cut
-    const sh = cam0.shake ? [Math.sin(t * 61) * cam0.shake, Math.cos(t * 53) * cam0.shake] : [0, 0];
-    g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920);
-    g.save(); g.translate(540 + punch[1] + sh[0], 860 + punch[2] + sh[1]); g.scale(zoom * pin, zoom * pin); g.translate(-fx, -fy);
-    // clamp so the frame never shows outside the 1080×1920 art
-    g.restore();
-    const Z = zoom * pin; let ox = 540 + punch[1] - fx * Z, oy = 860 + punch[2] - fy * Z;
-    ox = Math.min(0, Math.max(1080 - 1080 * Z, ox)); oy = Math.min(0, Math.max(1920 - 1920 * Z, oy));
-    g.save(); g.setTransform(Z, 0, 0, Z, ox + sh[0], oy + sh[1]); SCN[s.id](t, s); g.restore();
+    // static framing; a tiny punch-in on each cut keeps something new on screen without heavy moves
+    const ci = s.cuts.filter(c => c <= t).length - 1, Z = [1, 1.03, 1.015, 1.035][ci % 4];
+    g.save(); g.setTransform(Z, 0, 0, Z, 540 - 540 * Z, 960 - 960 * Z); const cam0 = SCN[s.id](t, s) || {}; g.restore();
     // flashback filter: grey + warm tint + soft vignette
     if (cam0.grey) { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, 1080, 1920); g.restore();
       g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(235,225,205,1)'; g.fillRect(0, 0, 1080, 1920); g.restore(); D.vignette(g, .55);
@@ -530,7 +445,7 @@ export async function init(canvas, opt = {}) {
     D.grain(g, mk, .05);
     // captions: the current phrase, word by word
     const cw = words.filter(w => t >= w.t - .02);
-    if (cw.length && t < END - .1) {
+    if (cw.length && t < END - .1 && !opt.noCaptions) {
       const last = cw.at(-1); const lw = lineWords(last.line);
       // phrases: split the line at punctuation, max 4 words
       const ph = []; let cur = []; lw.forEach((w, i) => { cur.push(w); if (/[،.؟?!:]$/.test(w.w) || cur.length >= 4 || i === lw.length - 1) { ph.push(cur); cur = []; } });

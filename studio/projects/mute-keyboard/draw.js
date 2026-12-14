@@ -48,22 +48,20 @@ export function person(g, who, P) {
   // legs: trousers + shoes
   if (!P.noLegs) {
     const L = (P.legs ?? [[-8, 0], [8, 0]]).map(([a, b]) => limb(hip, a, 100, b, 100));
-    for (const l of L) { line(g, l, 34, C.ink); line(g, l, 25, O.legs); }
-    for (const l of L) { g.beginPath(); g.ellipse(l[2][0] + 14 * f, l[2][1] + 4, 27, 13, 0, 0, TAU); g.fillStyle = '#121016'; g.fill(); }
+    for (const l of L) line(g, l, 13, C.ink);
+    for (const l of L) { g.beginPath(); g.ellipse(l[2][0] + 10 * f, l[2][1] + 3, 19, 9, 0, 0, TAU); g.fillStyle = C.ink; g.fill(); }
   }
   const AL = P.armLen ?? [94, 90];
-  const arms = (P.arms ?? [[-14, -8], [14, 8]]).map(([a, b], i) => limb([sh[0] + (i ? 26 : -26), sh[1] + 16], a, AL[0], b, AL[1]));
+  const arms = (P.arms ?? [[-14, -8], [14, 8]]).map(([a, b], i) => limb([sh[0] + (i ? 30 : -30), sh[1] + 18], a, AL[0], b, AL[1]));
   const drawArm = (A, i) => {
-    const cuff = [lerp(A[1][0], A[2][0], .8), lerp(A[1][1], A[2][1], .8)];
-    line(g, [A[0], A[1], cuff], 29, C.ink); line(g, [A[0], A[1], cuff], 21, O.top);
-    if (O.suit) { line(g, [cuff, [lerp(A[1][0], A[2][0], .9), lerp(A[1][1], A[2][1], .9)]], 15, C.ink); line(g, [cuff, [lerp(A[1][0], A[2][0], .88), lerp(A[1][1], A[2][1], .88)]], 9, '#FFFFFF'); }
-    if (O.watch && i === 0) { const wp = [lerp(A[1][0], A[2][0], .74), lerp(A[1][1], A[2][1], .74)]; dot(g, wp[0], wp[1], 10, '#9097A3'); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke(); dot(g, wp[0], wp[1], 5, '#1E222A'); }
-    const H = A[2]; dot(g, H[0], H[1], 14, O.skin); g.lineWidth = 4.5; g.strokeStyle = C.ink; g.stroke();
-    if (P.point && i === 1) { const dx = H[0] - A[1][0], dy = H[1] - A[1][1], d = Math.hypot(dx, dy) || 1; line(g, [H, [H[0] + dx / d * 24, H[1] + dy / d * 24]], 11, C.ink); line(g, [H, [H[0] + dx / d * 22, H[1] + dy / d * 22]], 5, O.skin); }
+    line(g, A, 13, C.ink);
+    if (O.watch && i === 0) { const wp = [lerp(A[1][0], A[2][0], .78), lerp(A[1][1], A[2][1], .78)]; dot(g, wp[0], wp[1], 9, '#9097A3'); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke(); }
+    const H = A[2]; dot(g, H[0], H[1], 13, C.ink);
+    if (P.point && i === 1) { const dx = H[0] - A[1][0], dy = H[1] - A[1][1], d = Math.hypot(dx, dy) || 1; line(g, [H, [H[0] + dx / d * 24, H[1] + dy / d * 24]], 8, C.ink); }
   };
   drawArm(arms[0], 0);
   // torso
-  const tw = 54, tb = 50, hb = hip[1] + (O.suit ? 30 : 18);
+  const tw = 46, tb = 42, hb = hip[1] + (O.suit ? 26 : 14);
   g.beginPath(); g.moveTo(sh[0] - tw + 16, sh[1] - 4); g.lineTo(sh[0] + tw - 16, sh[1] - 4); g.quadraticCurveTo(sh[0] + tw + 4, sh[1] - 4, sh[0] + tw + 4, sh[1] + 26);
   g.lineTo(hip[0] + tb, hb - 12); g.quadraticCurveTo(hip[0] + tb, hb, hip[0] + tb - 12, hb); g.lineTo(hip[0] - tb + 12, hb); g.quadraticCurveTo(hip[0] - tb, hb, hip[0] - tb, hb - 12);
   g.lineTo(sh[0] - tw - 4, sh[1] + 26); g.quadraticCurveTo(sh[0] - tw - 4, sh[1] - 4, sh[0] - tw + 16, sh[1] - 4); g.closePath();
@@ -86,7 +84,7 @@ export function person(g, who, P) {
     rr(g, hip[0] - 34, hip[1] - 62, 68, 40, 12); g.fillStyle = 'rgba(0,0,0,.12)'; g.fill(); ink(g, 4);
   } else { g.beginPath(); g.arc(sh[0], sh[1] + 2, 20, 0, Math.PI); ink(g, 5); }
   // neck
-  line(g, [[sh[0], sh[1] + 2], neck], 24, C.ink); line(g, [[sh[0], sh[1] + 2], neck], 16, O.skin);
+  line(g, [[sh[0], sh[1] + 2], neck], 12, C.ink);
   drawArm(arms[1], 1);
   drawHead(g, who, head, f, P, O);
   if (P.hold) P.hold(g, arms[1][2], arms[0][2], { head, sh, hip });
@@ -117,8 +115,8 @@ export function drawHead(g, who, [hx, hy], f, P, O = WHO[who]) {
   const fx = 20 * f, fy = 6;
   if (O.beard || O.stubble) { // short beard along the jaw + chin, faded sides
     g.save(); g.beginPath(); g.rect(-R * 1.2, 14, R * 2.4, ry * 1.3); g.clip(); g.beginPath(); g.rect(-R * 1.2, -ry * 1.2, R * 2.4, ry * 2.5);
-    g.ellipse(fx * .45, -18, R * .9, ry * .92, 0, 0, TAU, true); g.fillStyle = O.beard ? 'rgba(52,30,22,.42)' : 'rgba(58,34,26,.18)'; g.fill('evenodd'); g.restore();
-    if (O.beard) { g.beginPath(); g.ellipse(fx + 6 * f, fy + 62, 20, 11, 0, 0, TAU); g.fillStyle = 'rgba(40,22,16,.55)'; g.fill(); }
+    g.ellipse(fx * .45, -18, R * .9, ry * .92, 0, 0, TAU, true); g.fillStyle = O.beard ? 'rgba(40,30,34,.2)' : 'rgba(40,30,34,.0)'; g.fill('evenodd'); g.restore();
+    if (O.beard) { g.beginPath(); g.ellipse(fx + 6 * f, fy + 62, 20, 11, 0, 0, TAU); g.fillStyle = 'rgba(30,22,26,.35)'; g.fill(); }
   }
   g.restore();
   g.save(); g.scale(f, 1); headPath(g, R, ry, f); g.restore(); ink(g, 6.5);
@@ -233,7 +231,7 @@ export function paperNote(g, x, y, s, rot, text, k = 1) {
   g.save(); g.translate(6, 10); rr(g, -150, -95, 300, 190, 6); g.fillStyle = 'rgba(40,20,20,.22)'; g.fill(); g.restore();
   rr(g, -150, -95, 300, 190, 6); g.fillStyle = '#FFF6B8'; g.fill(); ink(g, 5);
   g.strokeStyle = 'rgba(80,120,200,.25)'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-130, -55 + i * 34); g.lineTo(130, -55 + i * 34); g.stroke(); }
-  if (text) { g.font = `800 54px ${FONTS.ui}`; g.fillStyle = '#1F3A8A'; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = Math.round(text.length * clamp(k)); g.fillText(text.slice(0, n), 0, 6); }
+  if (text) { g.font = `800 44px ${FONTS.ui}`; g.fillStyle = '#1F3A8A'; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = Math.round(text.length * clamp(k)); g.fillText(text.slice(0, n), 0, 6); }
   g.restore();
 }
 export function mug(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s);

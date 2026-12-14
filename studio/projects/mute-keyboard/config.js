@@ -7,16 +7,16 @@ export const W = 1080, H = 1920;
 export const COLORS = {
   ink: '#1B1720', paper: '#FFF8EC', under: 'rgba(118,86,170,.22)',
   // Anass, from the sheet: near-black suit, white shirt, violet tie + pocket square, steel watch, curly black fade, short beard
-  anassSkin: '#F2B48A', anassSuit: '#18171D', anassSuit2: '#2A2833', anassShirt: '#FBF8FF', anassTie: '#7212C9', anassPocket: '#9A2BE0', hair: '#120C0A', beard: 'rgba(58,34,26,.55)',
-  simoSkin: '#D99A6C', simoCap: '#17A398', simoTop: '#F28C28',
-  bossSkin: '#EDBE9C', bossSuit: '#5B6270', bossTie: '#D23B3B',
-  c1Skin: '#F5CBA7', c1Top: '#4CAF7A', c2Skin: '#C88A5E', c2Top: '#4D7CFE', c3Skin: '#EFC39A', c3Top: '#F2C230',
+  anassSkin: '#FFFFFF', anassSuit: '#18171D', anassSuit2: '#2A2833', anassShirt: '#FBF8FF', anassTie: '#7212C9', anassPocket: '#9A2BE0', hair: '#120C0A', beard: 'rgba(58,34,26,.55)',
+  simoSkin: '#FFFFFF', simoCap: '#17A398', simoTop: '#F28C28',
+  bossSkin: '#FFFFFF', bossSuit: '#5B6270', bossTie: '#D23B3B',
+  c1Skin: '#FFFFFF', c1Top: '#4CAF7A', c2Skin: '#FFFFFF', c2Top: '#4D7CFE', c3Skin: '#FFFFFF', c3Top: '#F2C230',
   wall: '#F4E7D4', wall2: '#E9D6BD', desk: '#B98557', deskDark: '#8E623D', floor: '#D6B08A',
   call: '#1C1D24', tile: '#2A2C36', tile2: '#343744',
   yellow: '#FFD23F', blue: '#4DA3FF', green: '#46C37B', pink: '#FF6B8A', red: '#FF4040', violet: '#8B4DFF', cap: '#FFFFFF',
 };
 export const FONTS = { ar: 'Cairo, sans-serif', label: '"Readex Pro", Cairo, sans-serif', ui: 'Inter, "Readex Pro", sans-serif', mono: '"DejaVu Sans Mono", monospace' };
-export const CAPTION = { y: 1400, size: 72, maxW: 820 };
+export const CAPTION = { y: 1470, size: 68, maxW: 860 };
 export const KEYWORDS = ['password', 'Zoom', 'mute', 'keyboard', 'Simo', 'Anass2024', 'AI', 'خطير', 'click', 'موجة', 'spectrogram', 'E', 'R', 'بصمة', 'مستحيل', 'الجمعة', 'weather', 'كل حرف', 'ونتا', 'follow', 'Tech', 'Business', 'فايق'];
 
 // The lines as heard in the recording (Whisper, aligned word by word). Where the recording differs from the pasted script, the captions follow the recording.
