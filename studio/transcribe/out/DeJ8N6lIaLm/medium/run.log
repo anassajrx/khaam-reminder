@@ -1,0 +1,10 @@
+[1/1] instagram: https://www.instagram.com/reel/DeJ8N6lIaLm/
+   transcribing audio...
+   loading Whisper 'medium' on CPU (first time downloads the model)...
+[0;93m2026-12-13 16:38:04.677468058 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+   finding scene changes...
+   15 frames saved
+   ok - whisper medium (CPU)
+
+Done: 1/1 worked. Files are in /home/runner/work/khaam-reminder/khaam-reminder/studio/transcribe/out/DeJ8N6lIaLm/medium
+Upload studio/transcribe/out/DeJ8N6lIaLm/medium/ALL_TRANSCRIPTS.md to Claude.

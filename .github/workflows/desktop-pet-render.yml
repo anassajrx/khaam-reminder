@@ -1,0 +1,115 @@
+# Desktop pet reel on GitHub's machines (Chromium, Whisper). A push that changes studio/projects/desktop-pet-reel/ci.json starts it.
+#   {"modes":["transcribe"]}                 → Whisper word stamps (two models in parallel) committed back to asr/
+#   {"modes":["record"]}                     → Playwright recordings of the site (site/) committed back to rec/
+#   {"modes":["stills"],"stills":"t1,t2"}    → stills committed back to review/
+#   {"modes":["full"],"segments":[[0,10],..]}→ segments in parallel, joined, mixed to −14 LUFS → desktop-pet-reel.mp4
+name: desktop-pet-render
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/desktop-pet-reel/ci.json']
+  workflow_dispatch:
+permissions: { contents: write, actions: read }
+env: { BR: video-studio, D: studio/projects/desktop-pet-reel }
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      modes: ${{ steps.p.outputs.modes }}
+      stills: ${{ steps.p.outputs.stills }}
+      segments: ${{ steps.p.outputs.segments }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          F=$D/ci.json
+          echo "modes=$(jq -c '.modes' $F)" >> "$GITHUB_OUTPUT"
+          echo "stills=$(jq -r '.stills // ""' $F)" >> "$GITHUB_OUTPUT"
+          echo "segments=$(jq -c '[.segments // [] | to_entries[] | {i: .key, from: .value[0], to: .value[1]}]' $F)" >> "$GITHUB_OUTPUT"
+
+  transcribe:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.modes), 'transcribe')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        model: ['Xenova/whisper-medium', 'Xenova/whisper-small']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Whisper word stamps
+        run: MODELS='${{ matrix.model }}' MINP=1.0 TAG=-fine node $D/asr.mjs
+      - name: Commit back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/asr
+          git commit -m "Desktop pet reel: Whisper ${{ matrix.model }} [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q origin $BR && git push origin HEAD:$BR && break; sleep 5; done
+
+  record:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.modes), 'record')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - name: Record the live site
+        run: node $D/record.mjs
+      - name: Commit back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/rec
+          git commit -m "Desktop pet reel: site recording [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q origin $BR && git push origin HEAD:$BR && break; sleep 5; done
+
+  segment:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.modes), 'full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seg: ${{ fromJSON(needs.plan.outputs.segments) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - name: Site frames
+        run: mkdir -p $D/rec/frames && ffmpeg -v error -y -i $D/rec/site.mp4 -vf scale=1080:675 -q:v 3 $D/rec/frames/%05d.jpg
+      - name: Render segment ${{ matrix.seg.i }}
+        working-directory: studio
+        run: node engine/render.js desktop-pet-reel --tag s${{ matrix.seg.i }} --from ${{ matrix.seg.from }} --to ${{ matrix.seg.to }} --out seg-${{ matrix.seg.i }}.mp4 > ../render.log 2>&1 || (tail -60 ../render.log; exit 1); grep -E 'frame [0-9]+/|wrote' ../render.log | tail -5
+      - name: Keep the segment and the sound events
+        run: |
+          mkdir -p out && cp $D/seg-${{ matrix.seg.i }}.mp4 out/
+          cp $D/frames-s${{ matrix.seg.i }}/events.json out/events-${{ matrix.seg.i }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: 'seg-${{ matrix.seg.i }}', path: out/, retention-days: 3 }
+
+  join:
+    needs: [plan, segment]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/studio-setup
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'seg-*', path: segs, merge-multiple: true }
+      - name: Join, mix, cover
+        run: |
+          N=$(echo '${{ needs.plan.outputs.segments }}' | jq length)
+          : > segs/list.txt; for i in $(seq 0 $((N-1))); do echo "file 'seg-$i.mp4'" >> segs/list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i segs/list.txt -an -c:v copy segs/video.mp4
+          # events of segment 0 are relative to 0; rebuild the full list from the page instead (all segments share it)
+          bash $D/mix.sh "$PWD/segs/video.mp4" "$PWD/segs/events-0.json" "$PWD/desktop-pet-reel.mp4"
+          mkdir -p $D/rec/frames && ffmpeg -v error -y -i $D/rec/site.mp4 -vf scale=1080:675 -q:v 3 $D/rec/frames/%05d.jpg
+          C=$(jq -r '.cover // 1.6' $D/ci.json); cd studio && node engine/render.js desktop-pet-reel --stills $C && cp projects/desktop-pet-reel/stills/t$(printf '%.2f' $C).png projects/desktop-pet-reel/cover.png
+      - name: Commit the final MP4 and cover
+        run: |
+          cp desktop-pet-reel.mp4 $D/desktop-pet-reel.mp4
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/desktop-pet-reel.mp4 $D/cover.png
+          git commit -m "Desktop pet reel: full render [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q origin $BR && git push origin HEAD:$BR && break; sleep 5; done

@@ -10,6 +10,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource/alexandria": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/cairo": "^5.3.1",
     "@fontsource/inter": "^5.3.1",

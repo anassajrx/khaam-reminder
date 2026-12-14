@@ -4,3 +4,5 @@ studio/projects/*/prev-*.mp4
 studio/projects/*/seg-*.mp4
 studio/projects/*/.sync/
 studio/projects/*/.rec/
+studio/projects/desktop-pet-reel/rec/frames/
+studio/projects/desktop-pet-reel/preview/

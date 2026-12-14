@@ -1,0 +1,6 @@
+yt-dlp[default,deno,curl-cffi]
+youtube-transcript-api
+faster-whisper
+imageio-ffmpeg
+requests
+pillow
