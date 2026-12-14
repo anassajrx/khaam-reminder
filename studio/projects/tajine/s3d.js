@@ -138,7 +138,7 @@ export function cityWorld() {
   // ground + sea (the sea lies beyond x > 160)
   const groundM = new THREE.MeshStandardMaterial({ color: 0x0d1220, roughness: 1 }); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), groundM); gnd.rotation.x = -Math.PI / 2; scene.add(gnd);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0a1a38, roughness: .18, metalness: .9 })); sea.rotation.x = -Math.PI / 2; sea.position.set(960, .3, 0); scene.add(sea);
-  const moonGlow = glowSprite(0xbcd0ff, 60, .5); moonGlow.position.set(700, 160, -900); scene.add(moonGlow);
+  const moonGlow = glowSprite(0xbcd0ff, 60, .22); moonGlow.position.set(700, 160, -900); scene.add(moonGlow);
   // buildings: instanced boxes with a lit-window texture
   const win = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h); SEED = 21;
     for (let y = 4; y < h; y += 10) for (let x = 4; x < w; x += 9) { const r = rnd(); if (r < .38) { g.fillStyle = r < .3 ? '#ffcf7a' : '#9fc8ff'; g.globalAlpha = .5 + rnd() * .5; g.fillRect(x, y, 5, 6); g.globalAlpha = 1; } } });
@@ -201,20 +201,22 @@ export function shoreWorld() {
   const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(48, 1080 / 1920, .1, 3000);
   scene.background = canvasTex(8, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02040c'); gr.addColorStop(.55, '#0a1430'); gr.addColorStop(.8, '#1c2a55'); gr.addColorStop(1, '#0a1020'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   scene.fog = new THREE.Fog(0x0c1530, 80, 1100);
-  scene.add(new THREE.HemisphereLight(0x5070b0, 0x0a0806, .55)); const moon = new THREE.DirectionalLight(0xc8d8ff, 1.3); moon.position.set(300, 260, -900); scene.add(moon);
+  scene.add(new THREE.HemisphereLight(0x5070b0, 0x0a0806, .55)); const moon = new THREE.DirectionalLight(0xc8d8ff, .45); moon.position.set(300, 260, -900); scene.add(moon);
   const W = { scene, cam };
   const sandH = (x, z) => -z * .03 + .5 * fbm(x * .05, z * .05) - 1;          // land at z>0 slopes down to the water at z≈-30
   const sg = new THREE.PlaneGeometry(800, 400, 120, 60); sg.rotateX(-Math.PI / 2); sg.translate(0, 0, 150); const sp = sg.attributes.position;
   for (let i = 0; i < sp.count; i++) sp.setY(i, sandH(sp.getX(i), sp.getZ(i))); sg.computeVertexNormals();
   scene.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x3a3428, roughness: 1 })));
   const wg = new THREE.PlaneGeometry(1800, 1800, 150, 150); wg.rotateX(-Math.PI / 2); wg.translate(0, 0, -880); W.wg = wg; W.wb = wg.attributes.position.array.slice();
-  W.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0a1a3a, roughness: .12, metalness: .95, transparent: true, opacity: .92 })); scene.add(W.water);
+  W.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0a1a3a, roughness: .38, metalness: .55, transparent: true, opacity: .94 })); scene.add(W.water);
   const mg = glowSprite(0xdfe8ff, 70, .9); mg.position.set(300, 260, -1500); scene.add(mg);
   // landing station: a low building with a lit door and a mast
   const st = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 16), new THREE.MeshStandardMaterial({ color: 0x4a5262, roughness: .8 })); st.position.set(-18, 4, 70); scene.add(st);
   const door = glowSprite(0xffd08a, 5, .7); door.position.set(-18, 3, 61.5); scene.add(door); const lamp = new THREE.PointLight(0xffc07a, 14, 50, 1.6); lamp.position.set(-18, 8, 56); scene.add(lamp);
   // town lights along the coast
-  particles(scene, 700, 2.4, .9, 0xffc98a, [900, 6, 120], 1, 260, .25);
+  { const n = 600, a = new Float32Array(n * 3); SEED = 31; for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1; a[i * 3] = sd * (160 + rnd() * 420); a[i * 3 + 1] = 1 + rnd() * 6; a[i * 3 + 2] = -60 + rnd() * 160; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ map: softDot(64, .25), color: 0xffc98a, size: 2.2, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }))); }
   // cable from the station, across the beach, into the water
   const cpts = []; for (let i = 0; i <= 30; i++) { const z = 66 - i * 8, x = -18 + 10 * Math.sin(i * .12); cpts.push(new THREE.Vector3(x, Math.max(sandH(x, z), -6 - (i - 12) * 1.2) + .5, z)); }
   W.curve = new THREE.CatmullRomCurve3(cpts); W.U = pulseU(W.curve.getLength(), { w: 6, tr: 18 }); W.U.uBase.value = .08;
@@ -264,7 +266,7 @@ export function xsecWorld() {
   W.fiber = new THREE.Mesh(new THREE.TubeGeometry(fc, 200, .11, 24), pulseMat({ color: 0x5c7fa0, roughness: .08, metalness: .3, transparent: true, opacity: .85 }, W.FU)); scene.add(W.fiber);
   const hp = []; for (let i = 0; i <= 60; i++) { const x = -15 + i * .5; hp.push(new THREE.Vector3(x, -.55 + .12 * Math.sin(x * .6) + .05 * Math.sin(x * 2.3), .08 * Math.cos(x * .9)).add(O)); }
   W.hair = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 300, .09, 16), new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: .45 })); scene.add(W.hair);
-  W.pglow = glowSprite(0xffc04a, .9, 0); scene.add(W.pglow);
+  W.pglow = glowSprite(0xffc04a, .5, 0); scene.add(W.pglow);
   W.dust = particles(scene, 300, .05, .25, 0x9cc4ff, [20, 6, 10], -63, 5, .3);
   // k = { peel:[a,b], macro, hair, travel:[a,b], end }
   W.update = (lt, t, k) => {
@@ -274,7 +276,7 @@ export function xsecWorld() {
     W.tip.material.opacity = smooth(seg(lt, k.peel[1] - .4, k.macro)) * (lt < k.macro + .2 ? 1 : 0);
     const hairIn = smooth(seg(lt, k.hair - .25, k.hair + .45)); W.hair.position.y = lerp(-3, 0, hairIn) * (1 - 0); W.hair.visible = lt > k.hair - .3;
     const tr = seg(lt, k.travel[0], k.travel[1]); W.FU.uP.value = lerp(.02, 1.05, tr); W.FU.uAmp.value = lt > k.travel[0] ? lerp(1.1, .18, smooth(tr)) : 0; W.FU.uBase.value = .02 + .06 * hairIn;
-    W.pglow.position.copy(O).add(new THREE.Vector3(lerp(-15, 16.5, tr), 0, 0)); W.pglow.material.opacity = lt > k.travel[0] ? lerp(.7, .1, smooth(tr)) : 0;
+    W.pglow.position.copy(O).add(new THREE.Vector3(lerp(-15, 16.5, tr), 0, 0)); W.pglow.material.opacity = lt > k.travel[0] ? lerp(.45, .08, smooth(tr)) : 0;
     if (lt < k.macro) { // orbit the cut face as the layers peel back
       const o = seg(lt, 0, k.macro), a = lerp(.95, .35, smooth(o)), r = lerp(13, 6.5, smooth(o));
       cam.position.set(2 + Math.cos(a) * r, lerp(4.5, 1.6, smooth(o)), Math.sin(a) * r); cam.lookAt(lerp(-3, .2, smooth(o)), 0, 0);

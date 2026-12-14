@@ -309,7 +309,7 @@ export function sParis(g, lt, t, k) {
   font(g, 700, 120, NUM); g.textAlign = 'center'; g.fillStyle = lostOn ? C.red : '#f3f6ff'; g.shadowColor = g.fillStyle; g.shadowBlur = lostOn ? 30 : 0;
   g.fillText(`${(lostOn ? 1497 : n).toLocaleString('en-US')} / 1,500`, 540, BY + BR * BW + 140); g.shadowBlur = 0;
   // the sequence numbers of the missing three
-  const sq = smooth(seg(lt, k.seq - .1, k.seq + .4)); if (sq > 0) LOST.forEach((i, j) => { const c = i % BC, r = Math.floor(i / BC), x = BX + c * BW + BW / 2, y = BY + r * BW + BW / 2, lx = 190 + j * 250, ly = BY - 150;
+  const sq = smooth(seg(lt, k.seq - .1, k.seq + .4)); if (sq > 0) LOST.forEach((i, j) => { const c = i % BC, r = Math.floor(i / BC), x = BX + c * BW + BW / 2, y = BY + r * BW + BW / 2, lx = 170 + j * 230, ly = BY - 150;
     g.globalAlpha = ba * sq; g.strokeStyle = C.red; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(lx, ly + 10); g.stroke(); rr(g, lx - 110, ly - 48, 220, 70, 16); g.fillStyle = 'rgba(40,6,14,.95)'; g.fill(); g.strokeStyle = C.red; g.stroke();
     font(g, 700, 52, NUM); g.fillStyle = '#ffb0b8'; g.fillText('#' + pad4(i), lx, ly + 6); });
   g.restore(); g.globalAlpha = 1;
@@ -359,7 +359,7 @@ function ship(g, x, y, s, lt) { g.save(); g.translate(x, y + Math.sin(lt * 2) * 
 export function s1858(g, lt, t, k, A) {
   const split = smooth(seg(lt, k.split, k.split + .5)), push = lerp(1, 1.06, seg(lt, 0, k.end));
   g.save(); zoomAt(g, push); g.drawImage(A.paper, 0, 0);
-  const P = ([lon, lat]) => [540 + (lon + 32) * 21, 930 - (lat - 50) * 30];
+  const P = ([lon, lat]) => [540 + (lon + 31.5) * 19, 930 - (lat - 50) * 28];
   const land = poly => { g.beginPath(); poly.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, ...P(p))); g.closePath(); g.fillStyle = 'rgba(90,62,30,.55)'; g.fill(); g.strokeStyle = '#4a3014'; g.lineWidth = 3; g.stroke(); };
   land(NFL); land(IRL);
   font(g, 600, 28, LAB); g.fillStyle = '#4a3014'; g.textAlign = 'left'; g.fillText('NEWFOUNDLAND', P([-59, 46])[0] - 30, P([-59, 46])[1] + 50); g.textAlign = 'right'; g.fillText('IRELAND', P([-6, 51])[0] + 40, P([-6, 51])[1] + 60);
@@ -372,11 +372,11 @@ export function s1858(g, lt, t, k, A) {
   const wa = smooth(seg(lt, k.words[0] - .2, k.words[0] + .3)); if (wa > 0) { g.globalAlpha = wa; rr(g, 120, 1010, 840, 120, 10); g.fillStyle = '#f2e6c6'; g.fill(); g.strokeStyle = '#6a4a20'; g.lineWidth = 3; g.stroke();
     font(g, 600, 28, NUM); g.fillStyle = '#6a4a20'; g.textAlign = 'left'; for (let i = 0; i < 26; i++) g.fillText(h32(i + 3) > .5 ? '—' : '•', 150 + i * 31, 1044);
     font(g, 700, 80, NUM); g.textAlign = 'center'; g.fillStyle = '#3a2410'; g.fillText(`${Math.round(smooth(seg(lt, k.words[0], k.words[1])) * 98)} WORDS`, 540, 1108); g.globalAlpha = 1; }
-  const ha = smooth(seg(lt, k.hours[0] - .2, k.hours[0] + .3)); if (ha > 0) { g.globalAlpha = ha; const cx = 380, cy = 1400, R = 95; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#f2e6c6'; g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 6; g.stroke();
+  const ha = smooth(seg(lt, k.hours[0] - .2, k.hours[0] + .3)); if (ha > 0) { g.globalAlpha = ha; const cx = 760, cy = 1400, R = 95; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#f2e6c6'; g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 6; g.stroke();
     for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283; g.beginPath(); g.moveTo(cx + Math.cos(an) * R * .82, cy + Math.sin(an) * R * .82); g.lineTo(cx + Math.cos(an) * R * .95, cy + Math.sin(an) * R * .95); g.stroke(); }
     const hr = smooth(seg(lt, k.hours[0], k.hours[1])) * 16; g.lineWidth = 8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(hr * 6.283) * R * .78, cy - Math.cos(hr * 6.283) * R * .78); g.stroke();
     g.lineWidth = 10; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(hr / 12 * 6.283) * R * .5, cy - Math.cos(hr / 12 * 6.283) * R * .5); g.stroke();
-    font(g, 700, 70, NUM); g.fillStyle = '#3a2410'; g.textAlign = 'left'; g.fillText(`${Math.round(hr)} HOURS`, cx + R + 30, cy + 25); g.globalAlpha = 1; }
+    font(g, 700, 70, NUM); g.fillStyle = '#3a2410'; g.textAlign = 'right'; g.fillText(`${Math.round(hr)} HOURS`, cx - R - 30, cy + 25); g.globalAlpha = 1; }
   g.restore();
   // split screen: then vs now
   if (split > 0) { const yb = lerp(1920, 960, split); g.fillStyle = '#060a18'; g.fillRect(0, yb, 1080, 1920 - yb); g.fillStyle = C.gold; g.fillRect(0, yb - 3, 1080, 6);
