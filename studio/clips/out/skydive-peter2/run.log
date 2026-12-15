@@ -1,3 +1,3 @@
-ERROR: [download] Got error: HTTPSConnection(host='rr1---sn-uphho-hqal.googlevideo.com', port=443): Failed to establish a new connection: [Errno 101] Network is unreachable. Giving up after 10 retries
-ERROR: [download] Got error: HTTPSConnection(host='rr1---sn-uphho-hqal.googlevideo.com', port=443): Failed to establish a new connection: [Errno 101] Network is unreachable. Giving up after 10 retries
-DOWNLOAD FAILED
+[download] Destination: /tmp/src.f398.mp4
+[download] Destination: /tmp/src.f140-20.m4a
+[Merger] Merging formats into "/tmp/src.mp4"
