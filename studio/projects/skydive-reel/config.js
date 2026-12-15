@@ -15,7 +15,7 @@ export const COLORS = {
   yellow: '#FFD23F', blue: '#4DA3FF', green: '#46C37B', pink: '#FF6B8A', red: '#FF4040', violet: '#8B4DFF', cap: '#FFFFFF',
   gpt: '#10A37F',
 };
-export const FONTS = { ar: 'Cairo, sans-serif', label: '"Readex Pro", Cairo, sans-serif', ui: 'Inter, "Readex Pro", sans-serif', mono: '"DejaVu Sans Mono", monospace' };
+export const FONTS = { ar: 'Cairo, "Noto Color Emoji", sans-serif', label: '"Readex Pro", Cairo, "Noto Color Emoji", sans-serif', ui: 'Inter, "Readex Pro", "Noto Color Emoji", sans-serif', mono: '"DejaVu Sans Mono", monospace' };
 // karaoke captions: lower third of the bottom half, above Instagram's buttons
 export const CAPTION = { y: 1585, size: 66, maxW: 880 };
 export const KEYWORDS = ['FIFA', 'ChatGPT', 'جوج', 'أهداف', 'حقيقة', 'OpenAI', 'Skydive', 'الـscreen', 'الـmouse', 'وكيكتب', 'StarCraft', 'send', 'marines', 'وربح', 'الخدمة', 'دقيقة', 'ربعتاش', 'Google', 'Doc', 'ساعة', 'الما', 'يلعب', 'يخدم', 'الـcomments', 'follow', 'AI', 'Peter', 'Yang'];
@@ -34,7 +34,7 @@ export const LINES = [
 ];
 
 export const TEXT = {
-  teams: ['ATL', 'MRK'], player: 'A. BENNANI', chatAsk: 'play for me', title: 'Skydive', sub: 'ChatGPT', credit: 'Video: Peter Yang',
+  teams: ['YOU', 'CPU'], player: 'A. BENNANI', chatAsk: 'play for me', title: 'Skydive', sub: 'ChatGPT', credit: 'Video: Peter Yang',
   play: 'يلعب بلاصتك 🎮', work: 'يخدم بلاصتك 💼', comment: 'comment 👇', follow: 'Follow', niche: 'AI · Tech',
 };
 

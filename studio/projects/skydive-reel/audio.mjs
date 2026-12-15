@@ -1,4 +1,4 @@
-// Procedural sound for the mute-keyboard reel → two WAVs: light playful music and the SFX (pops, clicks, whooshes, boing, snore).
+// Procedural sound for the Skydive reel (from the mute-keyboard kit) → two WAVs: light playful music and the SFX (pops, clicks, whooshes, boing, snore).
 //   node audio.mjs <events.json> <duration> <music.wav> <sfx.wav>
 // Music: calm C-major underscore (80 bpm): warm pad, soft kalimba plucks, round bass; no noise beds. Quieter under the outro whisper.
 import fs from 'node:fs';
@@ -57,6 +57,11 @@ const T = {
   scratch: t => { const nb = noiseBand(.6, .08); add(S, t, .55, x => { const sp = Math.sin(TAU * 7 * x); return (nb() * .6 + Math.sin(TAU * (300 + 900 * sp) * x) * .25) * Math.exp(-x * 3) * .55; }); },
   flash: t => { const nb = noiseBand(.3, .01); add(S, t - .3, .6, x => nb() * Math.pow(x / .6, 2) * .3); [880, 1318.5].forEach(f => add(S, t, 1.2, x => Math.sin(TAU * f * x) * Math.exp(-x * 3) * .05)); },
   sad: t => [[392, 0], [370, .22], [349, .44], [330, .66]].forEach(([f, o], k) => add(S, t + o, k === 3 ? .7 : .22, x => { let y = 0; for (let h = 1; h < 6; h++) y += Math.sin(TAU * f * h * x) / h; return y * .06 * Math.min(1, x / .02) * Math.min(1, ((k === 3 ? .7 : .22) - x) / .05); })),
+  // short crowd cheer on a goal (1.3 s, no bed): band-passed noise swell + a few whistles
+  cheer: t => { const nb = noiseBand(.35, .04); add(S, t, 1.4, x => nb() * Math.min(1, x / .12) * Math.exp(-Math.max(0, x - .3) * 2.6) * .55);
+    for (let k = 0; k < 3; k++) add(S, t + .1 + k * .18, .25, x => Math.sin(TAU * (2600 + k * 300 + 400 * Math.sin(TAU * 9 * x)) * x) * Math.exp(-x * 9) * .03); },
+  // digital glitch: stuttering square bursts
+  glitch: t => { for (let k = 0; k < 7; k++) { const f = 120 + Math.abs(rnd()) * 900; add(S, t - .2 + k * .06, .05, x => Math.sign(Math.sin(TAU * f * x)) * .09 * (1 - x / .05)); } },
   'laugh-sting': t => [0, .14, .28].forEach(o => add(S, t + o, .12, x => Math.sin(TAU * (880 - 300 * x * 8) * x) * Math.exp(-x * 25) * .06)),
 };
 for (const e of EV) T[e.type]?.(e.t);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Final mix: voice on top, playful music + market ambience ducked about −12 dB under the voice, SFX, → −14 LUFS MP4.
+# Final mix: voice on top, calm music ducked about −12 dB under the voice, SFX, → −14 LUFS MP4.
 #   bash mix.sh <silent-video.mp4> <events.json> <out.mp4>      (MUSIC_VOL / SFX_VOL override config.js MIX; COPYV=1 keeps the picture as is)
 set -e
 cd "$(dirname "$0")"
