@@ -1,0 +1,9 @@
+[1/1] instagram: https://www.instagram.com/reel/DgmcwP5MCMF/
+   transcribing audio...
+   loading Whisper 'medium' on CPU (first time downloads the model)...
+   finding scene changes...
+   2 frames saved
+   ok - whisper medium (CPU)
+
+Done: 1/1 worked. Files are in /home/runner/work/khaam-reminder/khaam-reminder/studio/transcribe/out/DgmcwP5MCMF/medium
+Upload studio/transcribe/out/DgmcwP5MCMF/medium/ALL_TRANSCRIPTS.md to Claude.

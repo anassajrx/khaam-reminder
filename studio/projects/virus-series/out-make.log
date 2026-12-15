@@ -1,0 +1,25 @@
+reel 01 done: out/reel-01-wannacry.mp4     I:         -14.1 LUFS
+reel 02 done: out/reel-02-iloveyou.mp4     I:         -14.2 LUFS
+reel 03 done: out/reel-03-zeus.mp4     I:         -14.2 LUFS
+reel 05 done: out/reel-05-memz.mp4     I:         -14.1 LUFS
+reel 04 done: out/reel-04-stuxnet.mp4     I:         -14.2 LUFS
+reel 06 done: out/reel-06-melissa.mp4     I:         -14.2 LUFS
+reel 08 done: out/reel-08-youareanidiot.mp4     I:         -14.2 LUFS
+reel 07 done: out/reel-07-petya.mp4     I:         -14.2 LUFS
+reel 09 done: out/reel-09-creeper.mp4     I:         -14.2 LUFS
+reel 10 done: out/reel-10-bonzibuddy.mp4     I:         -14.2 LUFS
+total 117940
+drwxr-xr-x 1 claude ubuntu        0 Dec 15 18:34 .
+drwxr-xr-x 1 claude ubuntu        0 Dec 15 18:17 ..
+-rw-r--r-- 1 claude ubuntu   101470 Dec 15 18:17 frame-wannacry-hook.jpg
+-rw-r--r-- 1 claude ubuntu   127825 Dec 15 18:17 frame-wannacry-ransom.jpg
+-rw-r--r-- 1 claude ubuntu 13683947 Dec 15 18:28 reel-01-wannacry.mp4
+-rw-r--r-- 1 claude ubuntu 13014069 Dec 15 18:28 reel-02-iloveyou.mp4
+-rw-r--r-- 1 claude ubuntu 11490551 Dec 15 18:29 reel-03-zeus.mp4
+-rw-r--r-- 1 claude ubuntu 12767745 Dec 15 18:31 reel-04-stuxnet.mp4
+-rw-r--r-- 1 claude ubuntu 10342005 Dec 15 18:31 reel-05-memz.mp4
+-rw-r--r-- 1 claude ubuntu 13769746 Dec 15 18:31 reel-06-melissa.mp4
+-rw-r--r-- 1 claude ubuntu 12046092 Dec 15 18:33 reel-07-petya.mp4
+-rw-r--r-- 1 claude ubuntu 11615584 Dec 15 18:33 reel-08-youareanidiot.mp4
+-rw-r--r-- 1 claude ubuntu 11039645 Dec 15 18:33 reel-09-creeper.mp4
+-rw-r--r-- 1 claude ubuntu 10751862 Dec 15 18:34 reel-10-bonzibuddy.mp4

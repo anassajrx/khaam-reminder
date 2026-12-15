@@ -7,3 +7,7 @@ studio/projects/*/.rec/
 studio/projects/desktop-pet-reel/rec/frames/
 studio/projects/desktop-pet-reel/preview/
 studio/projects/mute-keyboard/out/
+studio/projects/virus-series/out/
+studio/projects/virus-series/dl/
+studio/projects/virus-series/voice/voice.wav
+studio/projects/virus-series/reels/*/voice.wav
