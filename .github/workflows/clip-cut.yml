@@ -27,7 +27,11 @@ jobs:
           OUT=$D/out/$ID; rm -rf "$OUT"; mkdir -p "$OUT"
           # the account's cookies (repo secret) go to a temp file outside the repo, never printed or committed
           CK=$(mktemp); printf '%s\n' "$YT_COOKIES" > "$CK"; CA=(); [ -s "$CK" ] && CA=(--cookies "$CK")
-          yt-dlp "${CA[@]}" -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b' --merge-output-format mp4 \
+          # search mode: {"id":..,"search":"query"} → list of id / duration / title in results.txt, no download
+          Q=$(jq -r '.search // empty' $D/request.json)
+          if [ -n "$Q" ]; then yt-dlp -4 "${CA[@]}" --flat-playlist --print "%(id)s | %(duration_string)s | %(channel)s | %(title)s" "ytsearch25:$Q" > "$OUT/results.txt" 2>/dev/null || true
+            rm -f "$CK"; cat "$OUT/results.txt"; exit 0; fi
+          yt-dlp -4 "${CA[@]}" -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b' --merge-output-format mp4 \
             -o /tmp/src.mp4 "$URL" > /tmp/y.log 2>&1 || true
           rm -f "$CK"
           grep -E "ERROR|WARNING|Merging|Destination" /tmp/y.log | grep -v -i cookie | tail -15 | tee "$OUT/run.log"
