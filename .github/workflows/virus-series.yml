@@ -1,10 +1,21 @@
 # Virus series (10 reels from one voice-over). A push that changes studio/projects/virus-series/ci.json starts it.
-#   {"modes":["fetch","transcribe"],"link":"<OneDrive link>","nshard":8} → voice/voice.* + asr/pieces-*.json committed back
+#   An audio file uploaded into this folder (or ci.json) → voice/voice.* + asr/pieces-*.json committed back → voice/voice.* + asr/pieces-*.json committed back
 name: virus-series
 on:
   push:
     branches: [video-studio]
-    paths: ['studio/projects/virus-series/ci.json']
+    paths:
+      - 'studio/projects/virus-series/ci.json'
+      - 'studio/projects/virus-series/*.mp3'
+      - 'studio/projects/virus-series/*.wav'
+      - 'studio/projects/virus-series/*.m4a'
+      - 'studio/projects/virus-series/*.aac'
+      - 'studio/projects/virus-series/*.ogg'
+      - 'studio/projects/virus-series/*.opus'
+      - 'studio/projects/virus-series/*.flac'
+      - 'studio/projects/virus-series/*.webm'
+      - 'studio/projects/virus-series/*.mp4'
+      - 'studio/projects/virus-series/voice-in/**'
   workflow_dispatch:
 permissions: { contents: write, actions: read }
 env: { BR: video-studio, D: studio/projects/virus-series }
@@ -30,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Download the voice-over
+      - name: Take the uploaded voice-over
         run: bash $D/fetch.sh
       - name: Keep it
         run: |
