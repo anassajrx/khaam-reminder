@@ -17,14 +17,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q -U yt-dlp
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q -U "yt-dlp[default]"
+      - uses: denoland/setup-deno@v2   # JS runtime yt-dlp needs for YouTube
+        with: { deno-version: v2.x }
       - name: Download and cut
+        env: { YT_COOKIES: '${{ secrets.YT_COOKIES }}' }
         run: |
           ID=$(jq -r .id $D/request.json); URL=$(jq -r .url $D/request.json)
           OUT=$D/out/$ID; rm -rf "$OUT"; mkdir -p "$OUT"
-          yt-dlp -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]' --merge-output-format mp4 \
-            -o /tmp/src.mp4 --write-info-json "$URL" 2>&1 | tail -20 | tee "$OUT/run.log"
+          # the account's cookies (repo secret) go to a temp file outside the repo, never printed or committed
+          CK=$(mktemp); printf '%s\n' "$YT_COOKIES" > "$CK"; CA=(); [ -s "$CK" ] && CA=(--cookies "$CK")
+          yt-dlp "${CA[@]}" -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b' --merge-output-format mp4 \
+            -o /tmp/src.mp4 --write-info-json "$URL" > /tmp/y.log 2>&1 || true
+          rm -f "$CK"
+          grep -E "ERROR|WARNING|Merging|Destination" /tmp/y.log | grep -v -i cookie | tail -15 | tee "$OUT/run.log"
           cp /tmp/src.info.json "$OUT/info.json" || true
+          [ -s /tmp/src.mp4 ] || { echo "DOWNLOAD FAILED" | tee -a "$OUT/run.log"; exit 0; }
           n=0
           jq -c '.windows[]' $D/request.json | while read -r w; do
             n=$((n+1)); A=$(echo "$w" | jq -r '.[0]'); B=$(echo "$w" | jq -r '.[1]')
