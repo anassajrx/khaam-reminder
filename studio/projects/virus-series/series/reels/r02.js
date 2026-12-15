@@ -2,6 +2,7 @@
 import * as K from '../kit.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
+import * as U from '../ui.js';
 const { clamp, lerp, ease, out, back, rr, dot, line } = K;
 
 function inbox(g, x, y, w, h, rows, sel, open) {   // a 2000-era mail client
@@ -33,18 +34,28 @@ function thumb(g, x, y, s, kind, toScript) { g.save(); g.translate(x, y); g.scal
   g.restore(); }
 
 export default {
+  TEASE: 'تسنّا حتى للخر: كيفاش تحمي راسك',
   KEY: ['I', 'LOVE', 'YOU', 'LOVE-LETTER-FOR-YOU', 'text', 'script', 'extension', 'contacts', 'billion', 'settings', 'File', 'extensions', '.vbs', '.exe', 'SAFE', 'checklist', 'follow'],
   RED: ['وخسرو', 'تضربو', 'الخسارة', 'الضحية'], GREEN: [],
   SCENES: [
-    { // 1 hook: 2000s inbox, email from a smiling colleague, subject ILOVEYOU ❤, then it opens
-      fx: [['كنبغيك', 'pop'], ['LOVE', 'ding'], ['يحلو', 'click']], anass: c => ({ pose: c.k('يحلو') > 0 ? 'shrug' : 'point' }),
-      draw(c) { const { g, lt, W, k } = c;
-        const rows = [{ from: 'Boss', subj: 'Meeting at 3' }, { from: 'Sara (work)', subj: 'ILOVEYOU', bold: 1, heart: 1, red: 1, av: C.pink }, { from: 'IT Support', subj: 'Printer fixed' }];
-        inbox(g, 70, 360, 800, 420, rows, lt > W('يحلو', -.6, .8) ? 1 : -1);
-        // the colleague, smiling, sending it
-        c.fig('girl', { x: 220, y: 1180, s: .62, face: 1, mouth: 'grin', eyes: 'happy', arms: [[-20, -10], [100, 120]] });
-        const hk = c.pop('LOVE', .4); if (hk > 0) { K.heart(g, 470, 940, 90 * hk, C.red); K.text(g, 'I LOVE YOU', 470, 1080, 60, '#fff', { w: 900, stroke: '#000' }); }
-        const tc = W('يحلو', -.6, .8), ck = ease(clamp(lt / Math.max(.5, tc))); K.cursor(g, lerp(800, 560, ck), lerp(900, 545, ck), 1.6, lt > tc ? clamp(1 - (lt - tc) / .3) : 0);
+    { // 1 hook: a real-looking Gmail on a laptop; the ILOVEYOU mail from a colleague slides in, push in, click
+      fx: [['كنبغيك', 'pop'], ['كنبغيك', 'ding', .05], ['LOVE', 'whoosh'], ['يحلو', 'click']], noCuts: true,
+      anass: c => ({ pose: c.k('يحلو') > 0 ? 'shrug' : 'point' }),
+      draw(c) { const { g, lt, W, k } = c; const tN = W('كنبغيك', -.15, .3), tC = W('يحلو', -.5, .8), nk = clamp((lt - tN) / .45);
+        const rows = [{ from: 'Sara (work)', subj: 'ILOVEYOU', snip: 'kindly check the attached LOVELETTER', clip: 'LOVE-LETTER-FOR-YOU.TXT', unread: 1, col: '#E91E63', time: '9:41 AM' },
+          { from: 'Boss', subj: 'Meeting at 3', snip: 'Agenda attached', time: '9:12 AM', col: '#1A73E8' }, { from: 'IT Support', subj: 'Printer fixed', snip: 'You can print again', time: '8:55 AM', col: '#188038' },
+          { from: 'HR', subj: 'Holiday schedule', snip: 'Please find the dates', time: 'May 3', col: '#E8710A' }];
+        const shown = lt >= tN ? rows : rows.slice(1); const opened = lt > tC + .25;
+        // push in on the new mail between the notification and the click
+        const pz = lt < tN + .5 ? 1 : lerp(1, 1.1, ease(clamp((lt - tN - .5) / Math.max(.4, tC - tN - .5)))); g.save(); U.push(g, 440, 690, pz);
+        U.laptop(g, 420, 470, 700, U.zoomed((q, x, y, w, h) => {
+          if (!opened) { U.gmail(q, x, y, w, h, shown, { rail: false, fromW: 96, count: lt >= tN ? 4 : 3, newRow: lt >= tN ? nk : undefined, sel: lt > tC - .6 ? 0 : -1, rowH: 60 });
+            U.toast(q, x, y, w, h, clamp((lt - tN) / .35) * (lt < tN + 1.6 ? 1 : clamp(1 - (lt - tN - 1.6) / .3)), { app: 'Mail', title: 'Sara (work): ILOVEYOU', body: 'kindly check the attached LOVELETTER', col: '#EA4335' }); }
+          else U.gmailOpen(q, x, y, w, h, { subj: 'ILOVEYOU', from: 'Sara (work)', addr: 'sara@company.com', col: '#E91E63', body: ['kindly check the attached', 'LOVELETTER coming from me.'], att: [{ name: 'LOVE-LETTER-FOR-YOU.TXT', ext: 'TXT', col: '#5F6368' }], attHi: 0 });
+        }, 1.25), { k: clamp(lt / .5) });
+        const ck = ease(clamp((lt - .6) / Math.max(.5, tC - .6))); K.cursor(g, lerp(760, 420, ck), lerp(1000, 700, ck), 1.4, lt > tC ? clamp(1 - (lt - tC) / .3) : 0);
+        g.restore();
+        const hk = c.pop('LOVE', .4); if (hk > 0) { K.heart(g, 420, 1090, 70 * hk, C.red); K.text(g, 'I LOVE YOU', 420, 1210, 58, '#fff', { w: 900, stroke: '#000' }); }
       } },
     { // 2 4 May 2000, Manila; millions opened it and lost
       mood: c => .5 * c.k('وخسرو', .4), fx: [['ربعة', 'flip'], ['ملايين', 'count'], ['وخسرو', 'glitch']],
@@ -58,36 +69,37 @@ export default {
           K.counter(g, 470, 560, 'MILLIONS', 110, C.red, 'opened it', k('ملايين', .3));
           K.stamp(g, 470, 780, 'LOST', C.red, k('وخسرو', .4), -.1, 100); }
       } },
-    { // 3 LOVE-LETTER-FOR-YOU looked like a text file, it was a script: Windows hid the end of the name
-      fx: [['LOVE-LETTER-FOR-YOU', 'pop'], ['text', 'pop'], ['script', 'glitch'], ['يخبي', 'whoosh']],
+    { // 3 the attachment looks like a text file; it is a script, Windows hid the extension
+      noCuts: true, fx: [['LOVE-LETTER-FOR-YOU', 'pop'], ['text', 'pop'], ['script', 'glitch'], ['يخبي', 'whoosh']],
       glitch: c => { const x = c.lt - c.W('script'); return x > 0 && x < .3 ? .7 : 0; },
-      draw(c) { const { g, lt, W, k } = c;
-        attachment(g, 470, 560, 1.12, k('script', .5) * 0 + clamp((lt - W('يخبي')) / .6), c.t);
-        if (k('text') > 0 && k('script') <= 0) K.stamp(g, 470, 820, 'looks like a .TXT', C.green, k('text', .4), -.05, 50);
-        if (k('script') > 0) { K.stamp(g, 470, 820, 'actually a SCRIPT', C.red, k('script', .4), -.05, 50); K.VIRUS.iloveyou(g, 760, 1010, .55, c.t); }
-        if (k('يخبي') > 0) { g.save(); g.globalAlpha = k('يخبي', .3); K.text(g, 'Windows hid the extension', 360, 1040, 38, C.amber, { w: 800, maxW: 520 }); g.restore(); }
+      draw(c) { const { g, lt, W, k } = c; const tL = W('LOVE-LETTER-FOR-YOU', -.1, .2);
+        g.save(); U.push(g, 420, 520, lerp(1, 1.1, ease(clamp((lt - tL) / .8))));
+        U.laptop(g, 420, 450, 700, U.zoomed((q, x, y, w, h) => U.gmailOpen(q, x, y, w, h, { subj: 'ILOVEYOU', from: 'Sara (work)', addr: 'sara@company.com', col: '#E91E63', body: ['kindly check the attached', 'LOVELETTER coming from me.'],
+          att: [{ name: 'LOVE-LETTER-FOR-YOU.TXT', ext: 'TXT', col: '#5F6368' }], attHi: lt > tL ? 0 : -1 }), 1.25), { glow: true });
+        g.restore();
+        attachment(g, 420, 1060, .8, clamp((lt - W('يخبي')) / .6), c.t);
+        if (k('text') > 0 && k('script') <= 0) K.stamp(g, 420, 1240, 'looks like a .TXT', C.green, k('text', .4), -.05, 48);
+        if (k('script') > 0) K.stamp(g, 420, 1240, 'actually a SCRIPT', C.red, k('script', .4), -.05, 48);
       } },
-    { // 4 it overwrites your files (photos, documents) and mails itself to all your contacts
-      mood: .3, fx: [['التصاور', 'glitch'], ['الـdocuments', 'glitch'], ['كيصيفط', 'whoosh'], ['الـcontacts', 'pop']],
+    { // 4 it overwrites your photos and documents, then mails itself to all your contacts (Sent folder fills up)
+      mood: .3, noCuts: true, fx: [['التصاور', 'glitch'], ['الـdocuments', 'glitch'], ['كيصيفط', 'whoosh'], ['الـcontacts', 'pop']],
       draw(c) { const { g, lt, W, k } = c; const tS = W('كيصيفط', -.1, .6);
-        if (lt < tS) { for (let i = 0; i < 9; i++) { const kind = i < 5 ? 'img' : 'doc', when = (i < 5 ? W('التصاور') : W('الـdocuments')) + (i % 5) * .12;
-            thumb(g, 220 + (i % 3) * 250, 440 + Math.floor(i / 3) * 210, 1.1, kind, lt > when); }
-          K.VIRUS.iloveyou(g, 470, 1110, .5, c.t, { walk: 1 }); return; }
-        // address book → envelopes flying out to every contact
-        rr(g, 90, 400, 320, 420, 16); g.fillStyle = '#F2E3C6'; g.fill(); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(); K.text(g, 'Contacts', 250, 450, 34, '#3A2A10', { w: 800 });
-        for (let i = 0; i < 6; i++) { dot(g, 140, 510 + i * 50, 14, ['#FFC93C', '#4DA3FF', '#FF6B8A', '#B07CFF', '#46C37B', '#FF9A2E'][i]); g.fillStyle = '#B9A57E'; g.fillRect(170, 504 + i * 50, 170, 12); }
-        const fk = clamp((lt - tS) / 1.6); for (let i = 0; i < 12; i++) { const p = clamp(fk * 1.6 - i * .05); if (p <= 0) continue; const ang = -1 + i * .2;
-          K.envelope(g, lerp(330, 600 + Math.cos(ang) * 200, p), lerp(600, 680 + Math.sin(ang) * 300, p) - Math.sin(p * Math.PI) * 120, .55, '#FFE3EC', { heart: 1, rot: p * 1.5 }); }
-        K.counter(g, 420, 1080, 'ALL contacts', 70, C.red, '', k('الـcontacts', .3));
+        if (lt < tS) { const f0 = [['holiday', '.jpg', 'img', 'التصاور', 0], ['family', '.jpg', 'img', 'التصاور', 1], ['wedding', '.jpg', 'img', 'التصاور', 2], ['CV', '.docx', 'doc', 'الـdocuments', 0], ['thesis', '.docx', 'doc', 'الـdocuments', 1], ['budget', '.xlsx', 'doc', 'الـdocuments', 2]];
+          const files = f0.map(([n, e, kind, q, j]) => { const hit = lt > W(q) + j * .18; return hit ? { name: n + e, ext: '.vbs', kind: 'script', bad: 1, type: 'VBScript' } : { name: n + e, kind, type: kind === 'img' ? 'JPG File' : 'Document' }; });
+          U.laptop(g, 420, 470, 700, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h); U.explorer(q, x + 10, y + 10, w - 20, h - 52, files, { title: 'Pictures', showExt: 1 }); }, 1.25), { k: clamp(lt / .4) });
+          K.VIRUS.iloveyou(g, 420, 1120, .45, c.t, { walk: 1 }); return; }
+        const names = ['Mom', 'Dad', 'Boss', 'Yassine', 'Salma', 'Bank', 'Teacher', 'Karim', 'Nadia', 'Client'], cols = ['#E91E63', '#1A73E8', '#188038', '#E8710A', '#9334E6', '#00796B', '#C5221F', '#3949AB', '#F4511E', '#5F6368'];
+        const n = Math.min(names.length, Math.floor(clamp((lt - tS) / 1.8) * names.length + 1));
+        const rows = names.slice(0, n).reverse().map((m, i) => ({ from: 'To: ' + m, subj: 'ILOVEYOU', snip: 'kindly check the attached', clip: null, unread: i === 0, col: cols[names.indexOf(m)], time: 'now' }));
+        U.laptop(g, 420, 470, 700, U.zoomed((q, x, y, w, h) => U.gmail(q, x, y, w, h, rows, { rail: false, fromW: 96, count: '', rowH: 50 }), 1.25), { glow: true, glowCol: 'rgba(255,60,80,.25)' });
+        K.counter(g, 420, 1110, 'ALL contacts', 70, C.red, 'Sent: ' + n * 120, k('الـcontacts', .3));
       } },
-    { // 5 the next victim gets "I love you"… from YOU
-      fx: [['الضحية', 'pop'], ['منك', 'boom']],
-      draw(c) { const { g, lt, W, k } = c;
-        c.fig('guy', { x: 300, y: 1120, s: .75, face: 1, eyes: k('منك') > 0 ? 'wide' : 'happy', mouth: k('منك') > 0 ? 'o' : 'grin', arms: [[-20, -10], [70, 120]] });
-        K.phone(g, 560, 640, .95, (q, x0, y0, w, h) => { K.text(q, 'New email', x0 + w / 2, y0 + 70, 26, '#666', { w: 700 }); rr(q, x0 + 14, y0 + 120, w - 28, 230, 14); q.fillStyle = '#fff'; q.fill();
-          K.text(q, 'From:', x0 + 30, y0 + 165, 24, '#666', { align: 'left', w: 700 }); K.text(q, 'YOU', x0 + 110, y0 + 165, 30, C.red, { align: 'left', w: 900 });
-          K.text(q, 'ILOVEYOU', x0 + 30, y0 + 225, 34, '#111', { align: 'left', w: 900 }); K.heart(q, x0 + w / 2, y0 + 300, 30, C.red); });
-        if (k('منك') > 0) K.stamp(g, 560, 1040, 'FROM YOU', C.red, k('منك', .4), -.08, 70);
+    { // 5 the next victim gets "I love you"… from YOU: an iPhone lock screen notification
+      fx: [['الضحية', 'pop'], ['الضحية', 'ding', .3], ['منك', 'boom']],
+      draw(c) { const { g, lt, W, k } = c; const tB = W('الضحية', .2, .2);
+        c.fig('guy', { x: 210, y: 1160, s: .7, face: 1, eyes: k('منك') > 0 ? 'wide' : 'happy', mouth: k('منك') > 0 ? 'o' : 'grin', arms: [[-20, -10], [70, 120]] });
+        U.iphone(g, 560, 740, .74, q => { U.lockScreen(q); U.iosCard(q, 330, clamp((lt - tB) / .4), { title: 'You', icon: '✉', col: '#1A73E8', h: 110, lines: [{ t: 'ILOVEYOU', w: 700 }, 'kindly check the attached', 'LOVELETTER coming from me.'] }); }, { k: clamp(lt / .45), rot: .05 });
+        if (k('منك') > 0) { K.stamp(g, 560, 1200, 'FROM YOU', C.red, k('منك', .4), -.08, 70); }
       } },
     { // 6 in 10 days tens of millions of PCs hit, about 10 billion dollars lost
       mood: .45, fx: [['عشرة', 'pop'], ['عشرات', 'count'], ['billion', 'count'], [['billion', 1.1], 'boom']],
@@ -108,17 +120,22 @@ export default {
         c.fig('guy', { x: 160, y: 1180, s: .6, face: 1, eyes: 'happy', mouth: 'smirk', arms: [[-20, -10], [20, 10]] }); K.text(g, 'student', 160, 1230, 30, C.dim, { w: 700 });
         K.stamp(g, 470, 980, 'NO HACKING LAW', C.amber, k('قانون', .4), -.06, 60);
       } },
-    { // 8 SAFE TIP: Windows settings → turn on File name extensions; never open .vbs / .exe attachments
-      mood: 'green', fx: [[0.15, 'ding'], ['extensions', 'click', .2], ['.vbs', 'pop'], ['تحلوش', 'buzz']],
-      draw(c) { const { g, lt, W, k } = c; safeHeader(c); const tick = k('extensions', .3, .2), tV = W('.vbs', -.2, .7);
-        if (lt < tV) { K.dialog(g, 90, 490, 760, 540, { title: 'File Explorer', lines: [] });
-          K.text(g, 'View  ›  Show  ›', 130, 600, 36, '#222', { align: 'left', w: 800 });
-          [['Navigation pane', 1], ['File name extensions', tick], ['Hidden items', 0]].forEach(([s2, on], i) => { const yy = 700 + i * 90; if (i === 1) { rr(g, 120, yy - 38, 700, 76, 10); g.fillStyle = 'rgba(57,255,136,.18)'; g.fill(); }
-            K.checkbox(g, 170, yy, on, 1.2); K.text(g, s2, 220, yy, 36, '#111', { align: 'left', w: i === 1 ? 800 : 500 }); });
-          const fk = ease(clamp(lt / Math.max(.5, W('extensions', .2)))); K.cursor(g, lerp(700, 180, fk), lerp(1000, 800, fk), 1.5, tick > 0 && tick < 1 ? 1 : 0);
-        } else { ['invoice.pdf.vbs', 'photo.jpg.exe'].forEach((f, i) => { const yy = 600 + i * 220, kk = back(clamp((lt - tV - i * .3) / .35)); g.save(); g.translate(470, yy); g.scale(kk, kk);
-            rr(g, -360, -80, 720, 160, 16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.red; g.stroke(); K.text(g, f, -320, 0, 44, '#111', { align: 'left', w: 800, font: FONTS.mono }); line(g, [[250, -40], [330, 40]], 12, C.red); line(g, [[330, -40], [250, 40]], 12, C.red); g.restore(); });
-          K.stamp(g, 470, 1030, "DON'T OPEN", C.red, k('تحلوش', .4), -.06, 66); }
+    { // 8 SAFE TIP: File Explorer > View > Show > File name extensions; the hidden .vbs appears; never open .vbs / .exe
+      mood: 'green', tip: true, fx: [[0.15, 'ding'], ['View', 'click', -.3], ['extensions', 'click', .2], ['.vbs', 'pop'], ['تحلوش', 'buzz']], noCuts: true,
+      draw(c) { const { g, lt, W, k } = c; const tT = W('extensions', .2, .5), tick = k('extensions', .25, .2), tV = W('.vbs', -.2, .7), tM = Math.min(W('Windows', 0, .2), tT - 1);
+        const files = [{ name: 'LOVE-LETTER-FOR-YOU.TXT', ext: '.vbs', kind: 'txt', bad: 1, type: 'Text file' }, { name: 'invoice.pdf', ext: '.vbs', kind: 'doc', bad: 1, type: 'PDF' }, { name: 'photo.jpg', ext: '.exe', kind: 'img', bad: 1, type: 'JPG File' }, { name: 'notes', ext: '.txt', kind: 'txt', type: 'Text file' }];
+        files.forEach(f => { if (tick > .5) f.type = f.bad ? (f.ext === '.exe' ? 'Application' : 'VBScript') : f.type; });
+        let tp = null; g.save(); U.push(g, 420, 500, lerp(1, 1.1, ease(clamp((lt - tM) / .8))));
+        U.laptop(g, 420, 480, 700, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h, { c1: '#0B5394', c2: '#4FC3F7' }); tp = U.explorer(q, x + 10, y + 10, w - 20, h - 52, files, { showExt: clamp((lt - tT - .3) / .4), menu: clamp((lt - tM) / .3) * (lt < tT + .9 ? 1 : clamp(1 - (lt - tT - .9) / .25)), tick: tick, hiRow: lt > tT + .9 ? 0 : -1 }); }, 1.25), { k: clamp(lt / .4) });
+        // cursor: to View, then to File name extensions
+        const vx = 70 + (10 + 236 + 20) * 1.25, vy = 480 + (10 + 34 + 20) * 1.25, ex = 70 + (10 + 236 + 112) * 1.25, ey = 480 + (10 + 34 + 38 + 180) * 1.25;
+        const a = ease(clamp((lt - .3) / Math.max(.4, tM - .3))), b = ease(clamp((lt - tM - .3) / Math.max(.3, tT - tM - .4)));
+        K.cursor(g, lerp(lerp(760, vx, a), ex, b), lerp(lerp(1060, vy, a), ey, b), 1.3, (lt > tM - .1 && lt < tM + .15) || (tick > 0 && tick < 1) ? 1 : 0);
+        g.restore();
+        if (lt > tV) { ['.vbs', '.exe'].forEach((f, i) => { const kk = back(clamp((lt - tV - i * .3) / .35)); g.save(); g.translate(250 + i * 340, 1120); g.scale(kk, kk);
+            rr(g, -140, -60, 280, 120, 16); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = C.red; g.stroke(); K.text(g, f, -30, 0, 56, '#111', { w: 900, font: FONTS.mono }); line(g, [[70, -30], [120, 30]], 12, C.red); line(g, [[120, -30], [70, 30]], 12, C.red); g.restore(); });
+          K.stamp(g, 420, 1250, "DON'T OPEN", C.red, k('تحلوش', .4), -.06, 60); }
+        safeHeader(c);
       } },
     COMMON.comment, COMMON.follow,
   ],

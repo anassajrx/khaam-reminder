@@ -2,6 +2,7 @@
 import * as K from '../kit.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
+import * as U from '../ui.js';
 const { clamp, lerp, ease, out, back, rr, dot, line } = K;
 const PW = 'Anass@2024';
 function bankLogin(q, x0, y0, w, h, user, pw, o = {}) { q.fillStyle = '#F4F6FA'; q.fillRect(x0, y0, w, h); q.fillStyle = '#123E7C'; q.fillRect(x0, y0, w, 60); K.text(q, 'MyBank · Login', x0 + w / 2, y0 + 31, 26, '#fff', { w: 800 });
@@ -10,6 +11,13 @@ function bankLogin(q, x0, y0, w, h, user, pw, o = {}) { q.fillStyle = '#F4F6FA';
     K.text(q, val, x0 + 46, yy + 43, 28, '#111', { align: 'left', w: 700, font: FONTS.mono }); } }
 function hackerScreen(q, x0, y0, w, h, lines, t) { q.fillStyle = '#050A07'; q.fillRect(x0, y0, w, h); q.font = `400 24px ${FONTS.mono}`; q.textAlign = 'left'; q.textBaseline = 'top';
   lines.forEach((s, i) => { q.fillStyle = s.col ?? C.green; q.fillText(s.t + (i === lines.length - 1 && Math.floor(t * 3) % 2 ? '_' : ''), x0 + 18, y0 + 20 + i * 38); }); }
+function bankPage(q, x, y, w, h, user, pw, o = {}) { q.fillStyle = '#F4F6FA'; q.fillRect(x, y, w, h); q.fillStyle = '#0B3C7D'; q.fillRect(x, y, w, 40);
+  U.T(q, '◆ MyBank', x + 16, y + 20, 17, '#fff', { w: 700 }); U.T(q, 'Online Banking', x + w - 16, y + 20, 13, '#CFE0FF', { align: 'right' });
+  const fx = x + w / 2 - 150; [['Username', user], ['Password', pw]].forEach(([lab, val], i) => { const fy = y + 54 + i * 50; q.beginPath(); q.roundRect?.(fx, fy, 300, 40, 6); rr(q, fx, fy, 300, 40, 6); q.fillStyle = '#fff'; q.fill(); q.lineWidth = 1.5; q.strokeStyle = o.focus === i ? '#1A73E8' : '#B8C2D3'; q.stroke();
+    U.T(q, lab, fx + 10, fy + 11, 10, '#5F6B7A'); U.T(q, val, fx + 10, fy + 27, 15, '#111', { w: 600, font: FONTS.mono }); });
+  rr(q, fx, y + 156, 300, 34, 6); q.fillStyle = o.press ? '#082C5C' : '#0B3C7D'; q.fill(); U.T(q, 'Sign in', x + w / 2, y + 173, 14, '#fff', { align: 'center', w: 700 }); }
+const bankOn = (q, x, y, w, h, user, pw, o = {}) => U.browser(q, x, y, w, h, { tabs: ['MyBank · Sign in'], favs: ['#0B3C7D'], url: 'mybank.com/login', content: (qq, cx, cy, cw, ch) => bankPage(qq, cx, cy, cw, ch, user, pw, o) });
+const hackLap = (g, cx, y, lines, t, k = 1) => U.laptop(g, cx, y, 300, U.zoomed((q, x, yy, w, h) => U.terminal(q, x - 2, yy - 2, w + 4, h + 4, lines, { title: 'C2 panel', size: 15, caret: true, t, caretX: 0 }), 1), { k, glowCol: 'rgba(255,60,80,.28)' });
 function laptop(g, x, y, s, scr) { g.save(); g.translate(x, y); g.scale(s, s); rr(g, -230, -300, 460, 300, 14); g.fillStyle = '#1A1D24'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke();
   g.save(); rr(g, -212, -282, 424, 264, 6); g.clip(); scr(g, -212, -282, 424, 264); g.restore(); g.beginPath(); g.moveTo(-270, 0); g.lineTo(270, 0); g.lineTo(240, 30); g.lineTo(-240, 30); g.closePath(); g.fillStyle = '#9AA3B2'; g.fill(); g.stroke(); g.restore(); }
 
@@ -21,46 +29,46 @@ export default {
       anass: false, fx: [[0.3, 'type'], [0.6, 'type'], [0.9, 'type'], [1.2, 'type'], [1.5, 'type'], ['حرف', 'glitch']],
       glitch: c => { const x = c.lt - c.W('حرف'); return x > 0 && x < .25 ? .5 : 0; },
       draw(c) { const { g, lt } = c; const n = Math.min(PW.length, Math.floor(lt / .22)); const pw = PW.slice(0, n);
-        laptop(g, 300, 760, .85, (q, x0, y0, w, h) => bankLogin(q, x0, y0, w, h, 'anass', '•'.repeat(n)));
-        c.anass({ x: 230, y: 1160, s: .62, face: 1, pose: 'type' });
+        U.laptop(g, 330, 540, 520, U.zoomed((q, x, y, w, h) => bankOn(q, x, y, w, h, 'anass', '•'.repeat(n), { focus: 1 }), 1.1), { k: clamp(lt / .4) });
+        c.anass({ x: 230, y: 1180, s: .62, face: 1, pose: 'type' });
         // the hacker, far away, gets the same letters
-        K.monitor(g, 720, 470, 340, 230, (q, x0, y0, w, h) => hackerScreen(q, x0, y0, w, h, [{ t: '[ MyBank ]', col: C.dim }, { t: 'user: anass' }, { t: 'pass: ' + pw, col: C.red }], c.t), { stand: false, bezel: 12 });
-        c.fig('hacker', { x: 720, y: 1150, s: .62, face: -1, mouth: 'smirk', arms: [[-20, -10], [-60, -110]] });
-        for (let i = 0; i < 6; i++) { const p = ((lt * 1.6 + i / 6) % 1); dot(g, lerp(430, 640, p), lerp(560, 520, p) - Math.sin(p * Math.PI) * 60, 7, C.red); }
-        K.text(g, 'another country', 720, 1200, 30, C.dim, { w: 700 });
+        hackLap(g, 830, 600, [{ t: '[ MyBank ] live', col: '#888' }, { t: 'user: anass', col: '#3CFF8A' }, { t: 'pass: ' + pw, col: '#FF5A6A' }], c.t, clamp((lt - .2) / .4));
+        c.fig('hacker', { x: 830, y: 1180, s: .6, face: -1, mouth: 'smirk', arms: [[-20, -10], [-60, -110]] });
+        for (let i = 0; i < 6; i++) { const p = ((lt * 1.6 + i / 6) % 1); dot(g, lerp(560, 700, p), lerp(700, 680, p) - Math.sin(p * Math.PI) * 70, 7, C.red); }
+        K.text(g, 'another country', 830, 1230, 30, C.dim, { w: 700 });
       } },
     { // 2 no locked PC, no message; you live normally… it only wants one thing: your money
       fx: [['message', 'pop'], ['عادي', 'tick'], ['الفلوس', 'coin']],
       draw(c) { const { g, lt, W, k } = c;
-        K.monitor(g, 470, 450, 760, 470, (q, x0, y0, w, h) => { const gr = q.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, '#2C6FD6'); gr.addColorStop(1, '#78B6F2'); q.fillStyle = gr; q.fillRect(x0, y0, w, h);
-          q.fillStyle = 'rgba(20,24,32,.85)'; q.fillRect(x0, y0 + h - 50, w, 50); for (let i = 0; i < 5; i++) { rr(q, x0 + 20 + i * 56, y0 + h - 42, 40, 34, 6); q.fillStyle = ['#4DA3FF', '#FFC93C', '#46C37B', '#FF6B8A', '#ccc'][i]; q.fill(); }
-          // tiny ghost icon in the tray
-          q.save(); q.translate(x0 + w - 60, y0 + h - 26); q.beginPath(); q.arc(0, -4, 12, Math.PI, 0); q.lineTo(12, 12); q.lineTo(6, 6); q.lineTo(0, 12); q.lineTo(-6, 6); q.lineTo(-12, 12); q.closePath(); q.fillStyle = '#fff'; q.fill(); dot(q, -4, -4, 2.5, '#111'); dot(q, 4, -4, 2.5, '#111'); q.restore();
-          for (let i = 0; i < 3; i++) { rr(q, x0 + 30, y0 + 30 + i * 90, 64, 64, 8); q.fillStyle = 'rgba(255,255,255,.85)'; q.fill(); } });
-        K.text(g, 'everything looks normal…', 470, 1000, 46, '#fff', { w: 800 });
+        U.laptop(g, 440, 470, 720, (q, x, y, w, h) => { U.desktop(q, x, y, w, h); U.winWindow(q, x + 60, y + 40, w - 200, h - 120, { title: 'YouTube - Google Chrome', content: (qq, cx, cy, cw, ch) => { qq.fillStyle = '#0F0F0F'; qq.fillRect(cx, cy, cw, ch); rr(qq, cx + 20, cy + 16, cw - 40, ch - 60, 8); qq.fillStyle = '#272727'; qq.fill(); qq.beginPath(); qq.moveTo(cx + cw / 2 - 14, cy + ch / 2 - 34); qq.lineTo(cx + cw / 2 + 18, cy + ch / 2 - 14); qq.lineTo(cx + cw / 2 - 14, cy + ch / 2 + 6); qq.fillStyle = '#fff'; qq.fill(); } });
+          q.save(); q.translate(x + w - 120, y + h - 20); q.beginPath(); q.arc(0, -4, 9, Math.PI, 0); q.lineTo(9, 9); q.lineTo(4, 5); q.lineTo(0, 9); q.lineTo(-4, 5); q.lineTo(-9, 9); q.closePath(); q.fillStyle = '#fff'; q.fill(); dot(q, -3, -4, 2, '#111'); dot(q, 3, -4, 2, '#111'); q.restore(); }, { k: clamp(lt / .4) });
+        K.text(g, 'everything looks normal…', 440, 1030, 46, '#fff', { w: 800 });
         // zoom ring on the tray ghost
-        g.save(); g.globalAlpha = .6 + .4 * Math.sin(c.t * 6); g.lineWidth = 6; g.strokeStyle = C.red; g.beginPath(); g.arc(470 + 380 - 60, 450 + 470 - 26, 34, 0, Math.PI * 2); g.stroke(); g.restore();
+        g.save(); g.globalAlpha = .6 + .4 * Math.sin(c.t * 6); g.lineWidth = 6; g.strokeStyle = C.red; g.beginPath(); g.arc(440 + 360 - 120, 470 + 450 - 24, 26, 0, Math.PI * 2); g.stroke(); g.restore();
         const mk2 = c.pop('الفلوس', .45); if (mk2 > 0) { g.save(); g.translate(470, 680); g.scale(mk2, mk2); K.moneyBag(g, 0, 0, 2.2); g.restore(); K.text(g, 'your money', 470, 900, 60, C.red, { w: 900, stroke: '#000' }); }
       } },
     { // 3 named Zeus, 2007: arrives in a normal email, you open it, click… it's in
-      fx: [['Zeus', 'pop'], ['email', 'pop'], ['click', 'click'], ['دخل', 'whoosh']],
+      noCuts: true, fx: [['Zeus', 'pop'], ['email', 'pop'], ['click', 'click'], ['دخل', 'whoosh']],
       draw(c) { const { g, lt, W, k } = c;
-        K.counter(g, 470, 470, 'ZEUS · 2007', 90, C.red, '', k('Zeus', .3));
-        const ek = c.pop('email', .4); if (ek > 0) { g.save(); g.translate(400, 760); g.scale(ek, ek); const op = k('click', .4); K.envelope(g, 0, 0, 2.6, '#FFF4D6');
-          if (op > 0) { g.fillStyle = '#FFF4D6'; g.beginPath(); g.moveTo(-156, -104); g.lineTo(0, -104 - 130 * op); g.lineTo(156, -104); g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(); }
-          g.restore(); }
-        const hk = clamp((lt - W('دخل', -.6)) / .8); if (k('click') > 0) { K.VIRUS.zeus(g, lerp(820, 420, hk), lerp(1000, 780, hk), .45 * (1 - .5 * hk), c.t, { walk: hk < 1, peek: 1 }); }
-        if (k('click') > 0) K.cursor(g, 480, 820, 1.6, k('click', .3) < 1 ? 1 : 0);
+        K.counter(g, 470, 1110, 'ZEUS · 2007', 80, C.red, '', k('Zeus', .3));
+        const tE = W('email', -.2, .3), tK = W('click', -.1, .6), op = lt > tK + .2;
+        const rows = [{ from: 'Delivery Service', subj: 'Your parcel could not be delivered', snip: 'See the attached invoice', clip: 1, unread: 1, col: '#C50F1F', time: '10:02' }, { from: 'Netflix-style Billing', subj: 'Payment update', snip: 'Update your card', time: '09:40', col: '#8764B8' }, { from: 'Mom', subj: 'Lunch on Sunday?', snip: 'Call me', time: 'Yesterday', col: '#038387' }];
+        U.laptop(g, 440, 470, 720, U.zoomed((q, x, y, w, h) => U.outlook(q, x, y, w, h, lt > tE ? rows : rows.slice(1), { sel: lt > tK - .5 ? 0 : -1, count: lt > tE ? 3 : 2, reading: op ? (qq, rx, ry, rw, rh) => { U.T(qq, 'Your parcel could not be delivered', rx + 14, ry + 22, 14, '#242424', { w: 700, maxW: rw - 28 }); U.T(qq, 'Delivery Service', rx + 14, ry + 46, 12, '#616161');
+            rr(qq, rx + 14, ry + 66, rw - 28, 44, 6); qq.fillStyle = '#fff'; qq.fill(); qq.lineWidth = 2; qq.strokeStyle = '#C50F1F'; qq.stroke(); rr(qq, rx + 22, ry + 76, 22, 24, 3); qq.fillStyle = '#F7C948'; qq.fill(); U.T(qq, 'invoice.zip', rx + 52, ry + 88, 13, '#242424', { w: 700 });
+            U.T(qq, 'Open the attached invoice to', rx + 14, ry + 132, 12, '#242424', { maxW: rw - 28 }); U.T(qq, 'schedule a new delivery.', rx + 14, ry + 150, 12, '#242424', { maxW: rw - 28 }); } : null }), 1.15), { k: clamp(lt / .4) });
+        const hk = clamp((lt - W('دخل', -.6)) / .8); if (k('click') > 0) { K.VIRUS.zeus(g, lerp(860, 600, hk), lerp(1120, 830, hk), .45 * (1 - .4 * hk), c.t, { walk: hk < 1, peek: 1 }); }
+        const ck = ease(clamp((lt - tE) / Math.max(.4, tK - tE))); K.cursor(g, lerp(760, op ? 600 : 400, ck), lerp(1040, op ? 680 : 650, ck), 1.4, (lt > tK - .1 && lt < tK + .2) ? 1 : 0);
       } },
     { // 4 it waits silently; when you log in to your bank, it sends the username and password to the hackers
-      mood: c => .4 * c.k('للـhackers', .4), anass: false, fx: [['ساكت', 'tick'], ['الـbank', 'pop'], ['الـusername', 'type'], ['الـpassword', 'type'], ['كيصيفطهم', 'whoosh'], ['للـhackers', 'alarm']],
+      mood: c => .4 * c.k('للـhackers', .4), anass: false, noCuts: true, fx: [['ساكت', 'tick'], ['الـbank', 'pop'], ['الـusername', 'type'], ['الـpassword', 'type'], ['كيصيفطهم', 'whoosh'], ['للـhackers', 'alarm']],
       draw(c) { const { g, lt, W, k } = c; const tU = W('الـusername'), tP = W('الـpassword');
         const u = 'anass'.slice(0, Math.floor(clamp((lt - tU) / .5) * 5)), p = PW.slice(0, Math.floor(clamp((lt - tP) / .8) * PW.length));
         if (lt < W('الـbank', -.2)) { K.VIRUS.zeus(g, 470, 700, .8, 0, { peek: 1 }); K.text(g, 'Shhh… waiting', 470, 1000, 54, C.dim, { w: 800 }); return; }
-        laptop(g, 300, 760, .85, (q, x0, y0, w, h) => bankLogin(q, x0, y0, w, h, u, '•'.repeat(p.length)));
-        const sent = k('كيصيفطهم', .3); K.monitor(g, 740, 480, 320, 230, (q, x0, y0, w, h) => hackerScreen(q, x0, y0, w, h, [{ t: 'chat · new login', col: C.dim }, { t: 'user: ' + (sent > 0 ? u : '') }, { t: 'pass: ' + (sent > 0 ? p : ''), col: C.red }], c.t), { stand: false, bezel: 12 });
-        if (sent > 0) for (let i = 0; i < 8; i++) { const pp = ((lt * 1.4 + i / 8) % 1); K.envelope(g, lerp(430, 640, pp), lerp(560, 560, pp) - Math.sin(pp * Math.PI) * 80, .25, '#FFF4D6'); }
-        c.fig('hacker', { x: 760, y: 1160, s: .6, face: -1, mouth: sent > 0 ? 'grin' : 0, arms: [[-20, -10], [-60, -110]] });
+        U.laptop(g, 330, 540, 520, U.zoomed((q, x, y, w, h) => bankOn(q, x, y, w, h, u, '•'.repeat(p.length), { focus: p.length ? 1 : 0 }), 1.1), { k: clamp((lt - W('الـbank', -.2)) / .4) });
+        const sent = k('كيصيفطهم', .3); hackLap(g, 830, 600, [{ t: 'new bot login', col: '#888' }, { t: 'site: mybank.com', col: '#3CFF8A' }, { t: 'user: ' + (sent > 0 ? u : ''), col: '#3CFF8A' }, { t: 'pass: ' + (sent > 0 ? p : ''), col: '#FF5A6A' }], c.t);
+        if (sent > 0) for (let i = 0; i < 8; i++) { const pp = ((lt * 1.4 + i / 8) % 1); K.envelope(g, lerp(560, 720, pp), lerp(700, 690, pp) - Math.sin(pp * Math.PI) * 80, .25, '#FFF4D6'); }
+        c.fig('hacker', { x: 830, y: 1180, s: .6, face: -1, mouth: sent > 0 ? 'grin' : 0, arms: [[-20, -10], [-60, -110]] });
+        K.VIRUS.zeus(g, 140, 1150, .35, c.t, { peek: 1 });
       } },
     { // 5 2010: the FBI took down a gang using Zeus: $70M stolen, they were aiming for $220M
       fx: [['الـFBI', 'stamp'], ['سبعين', 'count'], ['لميتين', 'count'], [['لميتين', 1], 'stamp']],
@@ -86,13 +94,17 @@ export default {
         if (k('مزورة') > 0) K.stamp(g, 470, 1110, 'FAKE NAMES', C.amber, k('مزورة', .4), .05, 56);
       } },
     { // 7 SAFE TIP: update the browser and Windows; turn on two-factor in the bank app → the stolen password isn't enough
-      mood: 'green', anass: c => c.lt < c.W('two-factor', -.3, .4) ? {} : false, fx: [[0.15, 'ding'], ['الـupdate', 'click', .2], ['two-factor', 'click', .3], ['الـcode', 'pop'], [['الـcode', .9], 'buzz']],
-      draw(c) { const { g, lt, W, k } = c; safeHeader(c); const t2 = W('two-factor', -.3, .4);
-        if (lt < t2) { const on = k('الـupdate', .4, .2); [['Browser', 'Update'], ['Windows', 'Update']].forEach(([a, b], i) => { const yy = 600 + i * 190; K.panel(g, 110, yy - 70, 720, 140, { fill: '#F4F6FA', edge: '#B8C2D3', r: 18, lw: 4 });
-            K.text(g, a, 150, yy, 44, '#111', { align: 'left', w: 800 }); const d2 = clamp(on - i * .3); rr(g, 560, yy - 40, 230, 80, 40); g.fillStyle = d2 >= 1 ? C.green2 : '#2A6FDB'; g.fill(); K.text(g, d2 >= 1 ? 'Updated' : b, 675, yy + 2, 34, '#fff', { w: 800 }); }); return; }
-        const code = k('الـcode', .3); K.phone(g, 330, 760, 1, (q, x0, y0, w, h) => { K.text(q, 'MyBank', x0 + w / 2, y0 + 70, 30, '#123E7C', { w: 900 }); rr(q, x0 + 16, y0 + 130, w - 32, 90, 14); q.fillStyle = '#fff'; q.fill();
-          K.text(q, '2-step login', x0 + 30, y0 + 175, 24, '#111', { align: 'left', w: 700 }); K.toggle(q, x0 + w - 60, y0 + 175, k('two-factor', .3, .3), .7);
-          if (code > 0) { K.text(q, 'Your code', x0 + w / 2, y0 + 290, 24, '#555', { w: 700 }); K.text(q, '482 913', x0 + w / 2, y0 + 345, 50, '#111', { w: 900, font: FONTS.mono }); } });
+      mood: 'green', tip: true, noCuts: true, anass: c => c.lt < c.W('two-factor', -.3, .4) ? {} : false, fx: [[0.15, 'ding'], ['الـupdate', 'click', .2], ['two-factor', 'click', .3], ['الـcode', 'pop'], [['الـcode', .9], 'buzz']],
+      draw(c) { const { g, lt, W, k } = c; const t2 = W('two-factor', -.3, .4); safeHeader(c);
+        if (lt < t2) { const on = k('الـupdate', .4, .2), d1 = clamp(on), d2 = clamp(on - .3);
+          U.laptop(g, 420, 500, 680, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h, { c1: '#0B5394', c2: '#4FC3F7' });
+            U.browser(q, x + 10, y + 8, w * .56, h - 56, { tabs: ['Settings - About Chrome'], url: 'chrome://settings/help', content: (qq, cx, cy, cw, ch) => { qq.fillStyle = '#F8F9FA'; qq.fillRect(cx, cy, cw, ch); U.T(qq, 'About Chrome', cx + 16, cy + 26, 16, '#202124', { w: 600 });
+              dot(qq, cx + 30, cy + 66, 12, d1 >= 1 ? '#1E8E3E' : '#1A73E8'); U.T(qq, d1 >= 1 ? '✓' : '⟳', cx + 30, cy + 67, 13, '#fff', { align: 'center', w: 800 }); U.T(qq, d1 >= 1 ? 'Chrome is up to date' : 'Updating Chrome… ' + Math.round(d1 * 100) + '%', cx + 52, cy + 66, 13, '#202124', { maxW: cw - 60 }); } });
+            U.settings(q, x + w * .56 + 16, y + 20, w * .44 - 26, h - 70, { crumb: 'Windows Update', status: d2 >= 1 ? 'Up to date' : 'Installing…', statusSub: '', statusCol: d2 >= 1 ? '#0F7B0F' : '#0078D4' }); }, 1.15), { k: clamp(lt / .4) });
+          return; }
+        const code = k('الـcode', .3), on2 = k('two-factor', .3, .3);
+        U.iphone(g, 330, 790, .62, q => { const P = U.iosSettings(q, 'Security', [{ label: 'Two-factor authentication', on: on2, hi: on2 > 0 && on2 < 1 }, { label: 'Login alerts', on: 1 }, { label: 'Trusted devices', value: '1' }], { back: 'MyBank', big: 'Security', header: ['Protect your account with a code'] });
+          U.iosBanner(q, code, { app: 'MyBank', icon: '◆', col: '#0B3C7D', title: 'Your login code: 482 913', body: 'Never share this code with anyone.' }); }, { k: clamp(lt / .4) });
         // the hacker tries the stolen password: bounced
         const bk = clamp((lt - W('الـcode', .6)) / .6); c.fig('hacker', { x: 760 + Math.sin(bk * Math.PI) * 40, y: 1100, s: .55, face: -1, eyes: bk > .5 ? 'wide' : 'n', mouth: bk > .5 ? 'o' : 'smirk', arms: [[-20, -10], [-60, -110]] });
         if (bk > 0) K.stamp(g, 760, 600, 'DENIED', C.red, bk * 2, .1, 54);

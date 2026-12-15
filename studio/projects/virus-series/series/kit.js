@@ -11,24 +11,24 @@ export const popK = (t, a, d = .35) => back(k01(t, a, d));
 let GRID = null;
 export function bg(g, mk, t, mode = 'green', shake = 0) {
   if (!GRID) { GRID = mk(1080, 1920); const q = GRID.getContext('2d');
-    const gr = q.createRadialGradient(540, 820, 100, 540, 900, 1250); gr.addColorStop(0, '#0D2216'); gr.addColorStop(1, '#030806'); q.fillStyle = gr; q.fillRect(0, 0, 1080, 1920);
+    const gr = q.createRadialGradient(540, 820, 100, 540, 900, 1250); gr.addColorStop(0, '#2A0B4F'); gr.addColorStop(1, '#06020E'); q.fillStyle = gr; q.fillRect(0, 0, 1080, 1920);
     q.strokeStyle = C.grid; q.lineWidth = 2; for (let x = 0; x <= 1080; x += 60) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, 1920); q.stroke(); } for (let y = 0; y <= 1920; y += 60) { q.beginPath(); q.moveTo(0, y); q.lineTo(1080, y); q.stroke(); }
-    q.fillStyle = 'rgba(57,255,136,.12)'; for (let x = 0; x <= 1080; x += 60) for (let y = 0; y <= 1920; y += 60) q.fillRect(x - 2, y - 2, 4, 4);
-    q.font = `400 22px ${FONTS.mono}`; q.fillStyle = 'rgba(57,255,136,.04)'; for (let i = 0; i < 40; i++) q.fillText(((rnd(i) * 0xffffffff) >>> 0).toString(16).padStart(8, '0'), rnd(i + 3) * 1000, rnd(i + 7) * 1900); }
+    q.fillStyle = 'rgba(214,110,255,.22)'; for (let x = 0; x <= 1080; x += 60) for (let y = 0; y <= 1920; y += 60) q.fillRect(x - 2, y - 2, 4, 4);
+    q.font = `400 22px ${FONTS.mono}`; q.fillStyle = 'rgba(214,110,255,.06)'; for (let i = 0; i < 40; i++) q.fillText(((rnd(i) * 0xffffffff) >>> 0).toString(16).padStart(8, '0'), rnd(i + 3) * 1000, rnd(i + 7) * 1900); }
   g.drawImage(GRID, 0, 0);
   if (mode === 'red' || mode > 0) { const a = typeof mode === 'number' ? mode : 1; g.save(); g.globalAlpha = .55 * a; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#FF2A3A'; g.fillRect(0, 0, 1080, 1920); g.restore();
     g.save(); g.globalAlpha = .25 * a; const r = g.createRadialGradient(540, 900, 200, 540, 900, 1100); r.addColorStop(0, 'rgba(255,40,60,0)'); r.addColorStop(1, 'rgba(255,40,60,.9)'); g.fillStyle = r; g.fillRect(0, 0, 1080, 1920); g.restore(); }
   // moving scanline
-  const sy = (t * 420) % 2200 - 140; const sl = g.createLinearGradient(0, sy, 0, sy + 140); sl.addColorStop(0, 'rgba(57,255,136,0)'); sl.addColorStop(.5, 'rgba(57,255,136,.05)'); sl.addColorStop(1, 'rgba(57,255,136,0)'); g.fillStyle = sl; g.fillRect(0, sy, 1080, 140);
+  const sy = (t * 420) % 2200 - 140; const sl = g.createLinearGradient(0, sy, 0, sy + 140); sl.addColorStop(0, 'rgba(191,64,255,0)'); sl.addColorStop(.5, 'rgba(191,64,255,.08)'); sl.addColorStop(1, 'rgba(191,64,255,0)'); g.fillStyle = sl; g.fillRect(0, sy, 1080, 140);
 }
 export function vignette(g) { const r = g.createRadialGradient(540, 900, 500, 540, 960, 1250); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = r; g.fillRect(0, 0, 1080, 1920); }
 
 export function titleCard(g, name, year, k = 1, n = 0) {
   g.save(); g.globalAlpha = clamp(k * 2); g.translate(-(1 - out(clamp(k))) * 300, 0);
   const txt = `${name} · ${year}`; g.font = `700 34px ${FONTS.mono}`; const w = g.measureText(txt).width + 92, x = 56, y = 236, h = 66;
-  rr(g, x, y, w, h, 14); g.fillStyle = 'rgba(6,16,9,.86)'; g.fill(); g.lineWidth = 3; g.strokeStyle = C.green; g.stroke();
+  rr(g, x, y, w, h, 14); g.fillStyle = 'rgba(16,5,34,.86)'; g.fill(); g.lineWidth = 3; g.shadowColor = '#C04BFF'; g.shadowBlur = 18; g.strokeStyle = '#C77DFF'; g.stroke();
   dot(g, x + 32, y + h / 2, 9, (n * 2 | 0) % 2 ? C.red : '#FF6B7A');
-  g.fillStyle = C.green; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, x + 56, y + h / 2 + 1);
+  g.shadowBlur = 0; g.fillStyle = '#E4C2FF'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, x + 56, y + h / 2 + 1);
   g.restore();
 }
 // big text with a dark outline, centred; returns its width. Mixed Arabic/Latin is fine in Cairo. A trailing ❤ is drawn as a heart.
@@ -362,4 +362,21 @@ export function laughFace(g, x, y, r, t = 0) {
   g.beginPath(); g.moveTo(-r * .6, r * .1); g.quadraticCurveTo(0, r * .95, r * .6, r * .1); g.closePath(); g.fillStyle = '#5A1020'; g.fill(); g.stroke();
   g.save(); g.clip(); g.fillStyle = '#fff'; g.fillRect(-r * .6, r * .05, r * 1.2, r * .16); dot(g, 0, r * .62, r * .25, '#E86A7A'); g.restore();
   g.restore();
+}
+// ---------- keep-watching cues ----------
+export function progressBar(g, p, t) {   // thin bar near the top that fills over the reel
+  const x = 56, y = 196, w = 968, h = 10; g.save(); rr(g, x, y, w, h, 5); g.fillStyle = 'rgba(255,255,255,.18)'; g.fill();
+  const pw = Math.max(h, w * clamp(p)); rr(g, x, y, pw, h, 5); const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, C.green); gr.addColorStop(1, C.yellow); g.fillStyle = gr; g.fill();
+  g.shadowColor = C.green; g.shadowBlur = 18 + 8 * Math.sin(t * 8); dot(g, x + pw - 4, y + h / 2, 9, '#fff'); g.restore();
+}
+export function pillNote(g, text, x, y, k, o = {}) {   // a pill with an icon dot, slides down and pulses
+  if (k <= 0) return; g.save(); g.globalAlpha = clamp(k * 3); g.translate(x, y - (1 - out(clamp(k))) * 60);
+  const pul = 1 + .035 * Math.sin((o.t ?? 0) * 7); g.scale(pul, pul);
+  g.font = `800 ${o.size ?? 38}px ${FONTS.ar}`; const w = Math.min(o.maxW ?? 900, g.measureText(text).width + 110), h = (o.size ?? 38) * 1.9;
+  g.shadowColor = o.glow ?? 'rgba(255,214,0,.7)'; g.shadowBlur = 26; rr(g, -w / 2, -h / 2, w, h, h / 2); g.fillStyle = o.bg ?? C.yellow; g.fill(); g.shadowBlur = 0;
+  g.lineWidth = 4; g.strokeStyle = '#1A1300'; g.stroke();
+  // icon: hourglass / eye
+  g.save(); g.translate(w / 2 - 44, 0); g.fillStyle = '#1A1300'; g.beginPath(); g.moveTo(-13, -18); g.lineTo(13, -18); g.lineTo(-13, 18); g.lineTo(13, 18); g.closePath(); g.fill(); g.restore();
+  g.fillStyle = o.ink ?? '#1A1300'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 1; const tw = g.measureText(text).width; if (tw > w - 110) s = (w - 110) / tw;
+  g.translate(-28, 2); g.scale(s, s); g.fillText(text, 0, 0); g.restore();
 }

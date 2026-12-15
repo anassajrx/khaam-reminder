@@ -4,7 +4,7 @@ export const C = {
   ink: '#22202A', paper: '#FFF8EC', skin: '#FFFFFF', under: '#E6E0F2', hair: '#17151C',
   anassSuit: '#2B3448', anassLapel: '#222A3B', anassTie: '#7A5CFF',
   hamzaShirt: '#FFC93C', hamzaHat: '#E23B3B', sellerVest: '#8B5A34', sellerShirt: '#F4F1EA',
-  bg: '#061009', bg2: '#0B1A12', grid: 'rgba(57,255,136,.075)', panel: '#0F2219', panelEdge: '#24543A',
+  bg: '#0B0418', bg2: '#160830', grid: 'rgba(191,64,255,.11)', panel: '#1A0B33', panelEdge: '#6A2FB8',
   green: '#39FF88', green2: '#1FCB64', red: '#FF3B4E', red2: '#C4142A', amber: '#FFC23D', blue: '#4DA3FF', purple: '#9B5CFF',
   white: '#F4FFF8', dim: '#8FB8A2', cap: '#FFFFFF', yellow: '#FFD23F', pink: '#FF6B8A',
 };

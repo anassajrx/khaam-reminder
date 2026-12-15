@@ -2,6 +2,7 @@
 import * as K from '../kit.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
+import * as U from '../ui.js';
 const { clamp, lerp, ease, out, back, rr, dot, line } = K;
 function plant(g, x, y, s, alarm = 0) { g.save(); g.translate(x, y); g.scale(s, s);
   for (const dx of [-170, 170]) { g.beginPath(); g.moveTo(dx - 90, 0); g.quadraticCurveTo(dx - 60, -150, dx - 70, -300); g.lineTo(dx + 70, -300); g.quadraticCurveTo(dx + 60, -150, dx + 90, 0); g.closePath(); g.fillStyle = '#C9CED9'; g.fill(); g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke();
@@ -59,9 +60,13 @@ export default {
     { // 4 it looked for the Siemens software that controls the centrifuges, machines spinning very fast
       fx: [['software', 'pop'], ['Siemens', 'type'], ['الـcentrifuges', 'whoosh'], ['بسرعة', 'spin']],
       draw(c) { const { g, lt, W, k } = c; const tC = W('الـcentrifuges', -.2, .5);
-        if (lt < tC) { K.monitor(g, 470, 480, 620, 360, (q, x0, y0, w, h) => { q.fillStyle = '#050A07'; q.fillRect(x0, y0, w, h); q.font = `400 26px ${FONTS.mono}`; q.textAlign = 'left'; q.textBaseline = 'top';
-            const L = ['> scanning…', '> looking for:', '  Siemens control software', k('Siemens') > 0 ? '> FOUND' : '']; L.forEach((s, i) => { q.fillStyle = i === 3 ? C.red : C.green; q.fillText(s, x0 + 24, y0 + 30 + i * 50); }); });
-          K.VIRUS.stuxnet(g, 760, 1000, .55, c.t); return; }
+        if (lt < tC) { const fd = k('Siemens') > 0, n = Math.floor(clamp(lt / 1.2) * 4);
+          U.laptop(g, 440, 480, 700, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h, { c1: '#245EDC', c2: '#3A9BDC' });
+            U.winWindow(q, x + 20, y + 16, w * .55, h - 80, { title: 'Plant Control - Cascade A26', content: (qq, cx, cy, cw, ch) => { qq.fillStyle = '#D4D0C8'; qq.fillRect(cx, cy, cw, ch);
+              for (let i = 0; i < 6; i++) { const ox = cx + 16 + (i % 3) * ((cw - 32) / 3), oy = cy + 14 + Math.floor(i / 3) * 74; rr(qq, ox, oy, (cw - 32) / 3 - 8, 64, 4); qq.fillStyle = '#F2F2F2'; qq.fill();
+                U.T(qq, 'IR-1 #' + (i + 1), ox + 8, oy + 16, 11, '#333', { w: 700 }); U.T(qq, '1064 Hz', ox + 8, oy + 40, 14, '#0A7A2F', { w: 700, font: FONTS.mono }); } } });
+            U.terminal(q, x + w * .45, y + h * .38, w * .52, h * .5, ['> scanning network…', '> looking for:', '  Siemens Step7 / PLC', ...(fd ? [{ t: '> FOUND: S7-315 PLC', col: '#FF5A6A' }] : [])].slice(0, fd ? 4 : Math.max(1, n)), { title: 's7otbxdx.dll', size: 14 }); }, 1.15), { k: clamp(lt / .4) });
+          K.VIRUS.stuxnet(g, 160, 1110, .45, c.t); return; }
         for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) centrifuge(g, 150 + i * 130, 700 + r * 280, .95 - r * .1, c.t * (2 + k('بسرعة') * 4) + i, 0);
         K.text(g, 'centrifuges', 470, 470, 60, C.green, { w: 900 });
       } },
@@ -80,9 +85,11 @@ export default {
         for (let i = 0; i < 4; i++) centrifuge(g, 180 + i * 190, 690, .9, c.t * 7 + i, 1);
         for (let i = 0; i < 14; i++) { const a = i * .9 + c.t * 4, x = 180 + (i % 4) * 190, rr2 = 30 + ((c.t * 260 + i * 41) % 90); line(g, [[x, 560], [x + Math.cos(a) * rr2, 560 - Math.abs(Math.sin(a)) * rr2]], 5, i % 2 ? C.amber : '#FF7A2A'); }
         g.fillStyle = '#2E3A33'; g.fillRect(60, 720, 820, 40);
-        K.monitor(g, 470, 800, 360, 200, (q, x0, y0, w, h) => { q.fillStyle = '#0E3A22'; q.fillRect(x0, y0, w, h); K.text(q, 'ALL OK', x0 + w / 2, y0 + 70, 50, C.green, { w: 900 });
-          q.strokeStyle = C.green; q.lineWidth = 4; q.beginPath(); for (let i = 0; i <= 30; i++) q.lineTo(x0 + 20 + i * (w - 40) / 30, y0 + 150 + Math.sin(i * .8) * 8); q.stroke(); }, { stand: false });
-        c.fig('guy', { x: 220, y: 1180, s: .55, face: 1, eyes: 'happy', mouth: 'grin', arms: [[-20, -10], [100, 160]] }); c.fig('boss', { x: 700, y: 1180, s: .55, face: -1, eyes: 'happy', mouth: 'grin', arms: [[-20, -10], [20, 10]] });
+        U.laptop(g, 470, 800, 390, (q, x, y, w, h) => { q.fillStyle = '#E9EDF2'; q.fillRect(x, y, w, h); q.fillStyle = '#1F3B57'; q.fillRect(x, y, w, 30); U.T(q, 'Centrifuge Monitoring - Hall A', x + 10, y + 15, 13, '#fff', { w: 700 });
+          rr(q, x + w - 92, y + 40, 80, 26, 13); q.fillStyle = '#1E9E4A'; q.fill(); U.T(q, '● ALL OK', x + w - 52, y + 53, 12, '#fff', { align: 'center', w: 800 });
+          for (let i = 0; i < 4; i++) { const yy = y + 48 + i * 28; U.T(q, 'Cascade ' + (i + 1), x + 12, yy + 8, 12, '#333', { w: 600 }); U.T(q, (1064 + (i % 2)) + ' Hz', x + 120, yy + 8, 12, '#0A7A2F', { w: 700, font: FONTS.mono }); U.T(q, '✓', x + 190, yy + 8, 13, '#1E9E4A', { w: 800 }); }
+          q.strokeStyle = '#1E9E4A'; q.lineWidth = 2.5; q.beginPath(); for (let i = 0; i <= 30; i++) q.lineTo(x + 220 + i * (w - 240) / 30, y + 150 + Math.sin(i * .9 + c.t * 3) * 6); q.stroke(); U.T(q, 'speed (24 h)', x + 220, y + 100, 11, '#555'); }, { glow: true, glowCol: 'rgba(60,255,140,.2)' });
+        c.fig('guy', { x: 140, y: 1180, s: .55, face: 1, eyes: 'happy', mouth: 'grin', arms: [[-20, -10], [100, 160]] }); c.fig('boss', { x: 810, y: 1180, s: .55, face: -1, eyes: 'happy', mouth: 'grin', arms: [[-20, -10], [20, 10]] });
       }, anass: false },
     { // 7 experts: about 1,000 centrifuges replaced, about 10% of Natanz's machines
       mood: .3, anass: false, fx: [['ألف', 'count'], ['عشرة', 'pop']],

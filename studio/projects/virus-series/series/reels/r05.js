@@ -1,5 +1,6 @@
 // Reel 5 · MEMZ · 2016
 import * as K from '../kit.js';
+import * as U from '../ui.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
 const { clamp, lerp, ease, out, back, rr, dot, line, rnd } = K;
@@ -15,6 +16,26 @@ function drive(g, x, y, s, redK) { g.save(); g.translate(x, y); g.scale(s, s); g
   if (redK > 0) { g.beginPath(); g.moveTo(Math.cos(-1.57) * 60, Math.sin(-1.57) * 60); g.arc(0, 0, 200, -1.57, -1.57 + .5236); g.arc(0, 0, 60, -1.57 + .5236, -1.57, true); g.closePath(); g.globalAlpha = redK; g.fillStyle = C.red; g.fill(); g.globalAlpha = 1; g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); }
   dot(g, 0, 0, 40, '#8A93A6'); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(); g.restore(); }
 
+// Windows Notepad with monospace lines
+function notepad(q, x, y, w, h, lines, o = {}) { U.winWindow(q, x, y, w, h, { title: o.title ?? 'note.txt - Notepad', icon: (g2, ix, iy) => { g2.fillStyle = '#7FB2E5'; g2.fillRect(ix - 7, iy - 8, 14, 16); },
+  content: (g2, cx, cy, cw, ch) => { g2.fillStyle = '#F3F3F3'; g2.fillRect(cx, cy, cw, 26); ['File', 'Edit', 'View'].forEach((m, i) => U.T(g2, m, cx + 14 + i * 50, cy + 13, 13, '#1C1C1C'));
+    lines.forEach((l, i) => U.T(g2, l.t ?? l, cx + 14, cy + 50 + i * (o.lh ?? 26), o.size ?? 17, l.col ?? '#111', { font: FONTS.mono, w: l.w ?? 400, maxW: cw - 28 }));
+    if (o.caret) { const L = lines.length - 1, lt = lines[L].t ?? lines[L]; if (Math.floor(o.caret * 2) % 2 === 0) { g2.fillStyle = '#111'; g2.font = `400 ${o.size ?? 17}px ${FONTS.mono}`; g2.fillRect(cx + 14 + g2.measureText(lt).width + 2, cy + 40 + L * (o.lh ?? 26), 2, 20); } } } }); }
+// Windows 10 User Account Control prompt, centred in the virtual screen; returns [yes, no] centres
+function uac(q, x, y, w, h, o = {}) { q.save(); q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(x, y, w, h);
+  const bw = Math.min(470, w - 40), bh = 270, bx = x + (w - bw) / 2, by = y + (h - bh) / 2 - 8;
+  q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = 30; q.fillStyle = '#1F1F1F'; q.fillRect(bx, by, bw, bh); q.shadowBlur = 0;
+  q.fillStyle = '#2B2B2B'; q.fillRect(bx, by, bw, 34); U.T(q, 'User Account Control', bx + 16, by + 17, 14, '#fff');
+  U.T(q, 'Do you want to allow this app to make', bx + 16, by + 58, 18, '#fff', { w: 600 }); U.T(q, 'changes to your device?', bx + 16, by + 82, 18, '#fff', { w: 600 });
+  q.fillStyle = '#E3E3E3'; q.fillRect(bx + 16, by + 104, 30, 30); q.fillStyle = '#8A8A8A'; q.fillRect(bx + 21, by + 109, 20, 3); q.fillRect(bx + 21, by + 116, 14, 3);
+  U.T(q, o.app ?? 'unknown.exe', bx + 56, by + 119, 16, '#fff', { w: 700 });
+  U.T(q, 'Verified publisher: Unknown', bx + 16, by + 156, 14, '#D0D0D0'); U.T(q, 'File origin: Downloaded from the Internet', bx + 16, by + 178, 14, '#D0D0D0');
+  U.T(q, 'Show more details', bx + 16, by + 204, 13, '#5DB2FF');
+  const yw = (bw - 48) / 2, yb = by + bh - 46; const P = [];
+  [['Yes', o.yesHi], ['No', o.noHi]].forEach(([t2, hi], i) => { const xx = bx + 16 + i * (yw + 16); q.fillStyle = i ? '#3A3A3A' : '#3A3A3A'; q.fillRect(xx, yb, yw, 32); if (hi) { q.lineWidth = 2; q.strokeStyle = i ? '#5DB2FF' : '#fff'; q.strokeRect(xx + 1, yb + 1, yw - 2, 30); }
+    U.T(q, t2, xx + yw / 2, yb + 16, 15, '#fff', { align: 'center' }); P.push([xx + yw / 2, yb + 16]); });
+  q.restore(); return P; }
+
 export default {
   KEY: ['MEMZ', 'Leurak', 'YouTube', 'joke', 'cursor', 'searches', 'Google', 'programs', 'MBR', 'Windows', 'Nyan', 'Cat', 'meme', 'warning', 'admin', 'access', 'Yes', 'SAFE', 'checklist', 'follow'],
   RED: ['نخسر', 'مشا', 'الحماق'], GREEN: ['ما'],
@@ -22,11 +43,14 @@ export default {
     { // 1 hook: popup "This will destroy your PC. Continue?" → Yes → screen cracks
       mood: c => .6 * c.k('وكليكيتي', .3), fx: [['كتب', 'pop'], ['نخسر', 'alarm'], ['وكليكيتي', 'click'], [['وكليكيتي', .15], 'crash']],
       glitch: c => { const x = c.lt - c.W('وكليكيتي', .15); return x > 0 && x < .4 ? .8 : 0; },
-      draw(c) { const { g, lt, W, k } = c; const tY = W('وكليكيتي', 0, 1.2);
-        K.monitor(g, 470, 470, 760, 520, (q, x0, y0, w, h) => { q.fillStyle = '#1A64C8'; q.fillRect(x0, y0, w, h);
-          const [yes] = warn(q, x0 + w / 2, y0 + h / 2, .95, { lines: [{ t: 'This will destroy your PC.', size: 34, w: 800 }, { t: 'Continue?', size: 34, col: C.red2, w: 800 }], hiYes: lt > tY - .6 });
-          const ck = ease(clamp(lt / Math.max(.5, tY))); K.cursor(q, lerp(x0 + w - 60, yes[0], ck), lerp(y0 + h - 30, yes[1], ck), 1.4, lt > tY ? clamp(1 - (lt - tY) / .3) : 0);
-          if (lt > tY + .15) { q.fillStyle = 'rgba(0,0,0,' + clamp((lt - tY - .15) * 1.5) * .7 + ')'; q.fillRect(x0, y0, w, h); cracks(q, x0 + w * .55, y0 + h * .45, clamp((lt - tY - .15) / .4)); } });
+      noCuts: true,
+      draw(c) { const { g, lt, W, k } = c; const tY = W('وكليكيتي', 0, 1.2); const Z = 1.25, X0 = 120, Y0 = 470; let B = [[0, 0], [0, 0]];
+        U.laptop(g, 470, Y0, 700, (q, x, y, w, h) => { U.zoomed((q2, vx, vy, vw, vh) => { U.desktop(q2, vx, vy, vw, vh);
+            B = U.msgBox(q2, vx + 50, vy + 80, vw - 100, 190, { title: 'MEMZ', icon: 'warn', boldFirst: true, size: 18, lines: ['This will destroy your PC.', 'Continue?'], buttons: [{ t: 'Yes', hi: lt > tY - .6 }, { t: 'No' }] }); }, Z)(q, x, y, w, h);
+          if (lt > tY + .15) { q.fillStyle = 'rgba(0,0,0,' + clamp((lt - tY - .15) * 1.5) * .7 + ')'; q.fillRect(x, y, w, h); cracks(q, x + w * .55, y + h * .45, clamp((lt - tY - .15) / .4)); } }, { k: clamp(lt / .4) });
+        const bx = X0 + B[0][0] * Z, by = Y0 + B[0][1] * Z, ck = ease(clamp(lt / Math.max(.5, tY)));
+        K.cursor(g, lerp(780, bx, ck), lerp(1050, by, ck), 1.4, lt > tY ? clamp(1 - (lt - tY) / .3) : 0);
+        if (lt > tY + .4) K.stamp(g, 470, 1080, 'PC BROKEN', C.red, clamp((lt - tY - .4) / .4), -.08, 64);
       } },
     { // 2 called MEMZ, written in 2016 by Leurak for a YouTube series of joke viruses
       fx: [['MEMZ', 'pop'], ['ألفين', 'flip'], ['Leurak', 'type'], ['السلسلة', 'whoosh'], ['joke', 'pop']],
@@ -42,26 +66,39 @@ export default {
       } },
     { // 3 before running, it warns clearly: your PC won't start again. And people? They continue.
       fx: [['واضح', 'pop'], ['يشعل', 'alarm'], ['كيكملو', 'click']],
-      draw(c) { const { g, lt, W, k } = c; const tY = W('كيكملو', 0, 1.2);
-        // Notepad window with the warning
-        K.dialog(g, 90, 470, 760, 400, { title: 'note.txt - Notepad', lines: [{ t: 'YOUR COMPUTER WILL', size: 34, font: FONTS.mono, w: 700 }, { t: 'NOT BOOT AGAIN.', size: 34, font: FONTS.mono, w: 700, col: C.red2 }, { t: 'Continue?', size: 30, font: FONTS.mono, col: '#555' }] });
-        const [yes] = warn(g, 470, 1080, .8, { title: 'Last warning', lines: [{ t: 'Are you sure?', size: 36, w: 800 }], hiYes: lt > tY - .5 });
-        const ck = ease(clamp((lt - W('يشعل')) / Math.max(.4, tY - W('يشعل')))); K.cursor(g, lerp(760, yes[0], ck), lerp(1280, yes[1], ck), 1.5, lt > tY ? clamp(1 - (lt - tY) / .3) : 0);
-        if (lt > tY) c.fig('guy', { x: 130, y: 1320, s: .4, face: 1, eyes: 'happy', mouth: 'grin' });
+      noCuts: true,
+      draw(c) { const { g, lt, W, k } = c; const tY = W('كيكملو', 0, 1.2), tW = W('يشعل', -.3); const Z = 1.2, X0 = 90, Y0 = 470; let B = [[0, 0], [0, 0]];
+        U.laptop(g, 440, Y0, 700, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h);
+          notepad(q, x + 24, y + 22, w - 48, h - 100, [{ t: 'YOUR COMPUTER WILL', w: 700 }, { t: 'NOT BOOT AGAIN.', col: '#C42B1C', w: 700 }, '', 'Use it as long as you can.'].slice(0, 1 + Math.floor(clamp(lt / 1.2) * 3)), { caret: lt, size: 18, lh: 28 });
+          const pk = back(clamp((lt - tW) / .35)); if (pk > 0) { q.save(); q.translate(x + w / 2, y + h / 2); q.scale(pk, pk); q.translate(-(x + w / 2), -(y + h / 2));
+            B = U.msgBox(q, x + 60, y + 80, w - 120, 180, { title: 'MEMZ - LAST WARNING', icon: 'err', boldFirst: true, size: 17, lines: ['Are you really sure?', 'This is your LAST chance.'], buttons: [{ t: 'Yes', hi: lt > tY - .5 }, { t: 'No' }] }); q.restore(); } }, Z), { k: clamp(lt / .4) });
+        if (lt > tW) { const bx = X0 + B[0][0] * Z, by = Y0 + B[0][1] * Z, ck = ease(clamp((lt - tW) / Math.max(.4, tY - tW))); K.cursor(g, lerp(760, bx, ck), lerp(1060, by, ck), 1.4, lt > tY ? clamp(1 - (lt - tY) / .3) : 0); }
+        if (lt > tY) { c.fig('guy', { x: 160, y: 1320, s: .4, face: 1, eyes: 'happy', mouth: 'grin' }); K.stamp(g, 470, 1080, 'CLICKED YES', C.red, clamp((lt - tY - .2) / .4), -.08, 56); }
       }, anass: { x: 880, y: 1330, s: .5, pose: 'shrug' } },
     { // 4 the madness: cursor moves alone, weird searches, text turns upside down, programs open by themselves
       mood: .35, anass: false, noCuts: true, fx: [['الحماق', 'glitch'], ['الـcursor', 'whoosh'], ['searches', 'type'], ['مقلوبة', 'flip'], ['الـprograms', 'pop'], [['الـprograms', .3], 'pop'], [['الـprograms', .6], 'pop']],
       glitch: c => (Math.sin(c.lt * 23) > .93 ? .5 : 0),
       draw(c) { const { g, lt, W, k } = c; const s1 = W('الـcursor', -.1), s2 = W('searches', -.1), s3 = W('مقلوبة', -.4), s4 = W('الـprograms', -.2);
-        K.monitor(g, 470, 450, 820, 680, (q, x0, y0, w, h) => { q.fillStyle = '#1A64C8'; q.fillRect(x0, y0, w, h);
-          if (lt >= s4) { for (let i = 0; i < 9; i++) { const pk = back(clamp((lt - s4 - i * .18) / .3)); if (pk <= 0) continue; q.save(); q.translate(x0 + 120 + rnd(i) * (w - 300), y0 + 80 + rnd(i + 3) * (h - 260)); q.scale(pk, pk);
-            K.dialog(q, 0, 0, 260, 170, { title: i % 2 ? 'Calculator' : 'Paint', lines: [{ t: i % 2 ? '1+1 = ?' : '…', size: 28 }] }); q.restore(); } }
-          else if (lt >= s3) { q.save(); q.translate(x0 + w / 2, y0 + h / 2); q.scale(-1, -1); K.text(q, 'HELLO WORLD', 0, -60, 64, '#fff', { w: 900 }); K.text(q, 'abc 123', 0, 40, 52, C.amber, { w: 800 }); q.restore(); }
-          else if (lt >= s2) { rr(q, x0 + 60, y0 + 90, w - 120, 90, 45); q.fillStyle = '#fff'; q.fill(); const qs = ['how to remove virus', 'is it bad if my PC', 'why is my cursor'];
-            const qq = qs[Math.floor((lt - s2) * 1.5) % 3]; K.text(q, qq.slice(0, Math.floor(((lt - s2) * 18) % (qq.length + 6))), x0 + 100, y0 + 136, 34, '#222', { align: 'left', w: 500 });
-            for (let i = 0; i < 4; i++) { rr(q, x0 + 80, y0 + 240 + i * 90, w - 260 - i * 60, 26, 13); q.fillStyle = 'rgba(255,255,255,.5)'; q.fill(); } }
-          const sh = lt >= s1 ? 1 : 0; K.cursor(q, x0 + w / 2 + Math.sin(lt * 9) * 140 * sh + Math.sin(lt * 23) * 20 * sh, y0 + h * .7 + Math.cos(lt * 7) * 90 * sh, 1.5); });
-        const lab = lt >= s4 ? 'programs open' : lt >= s3 ? 'text flips' : lt >= s2 ? 'weird searches' : 'cursor moves alone'; K.text(g, lab, 470, 1230, 52, C.red, { w: 900, stroke: '#000' });
+        const Z = 1.2;
+        U.laptop(g, 470, 450, 820, U.zoomed((q, x0, y0, w, h) => { U.desktop(q, x0, y0, w, h);
+          if (lt >= s4) { const apps = ['Calculator', 'Paint', 'Notepad', 'Task Manager', 'Registry Editor', 'cmd.exe', 'Calculator', 'Paint', 'Notepad'];
+            for (let i = 0; i < 9; i++) { const pk = back(clamp((lt - s4 - i * .18) / .3)); if (pk <= 0) continue; const wx = x0 + 20 + rnd(i) * (w - 260), wy = y0 + 14 + rnd(i + 3) * (h - 190);
+              q.save(); q.translate(wx + 110, wy + 70); q.scale(pk, pk); q.translate(-(wx + 110), -(wy + 70));
+              U.winWindow(q, wx, wy, 220, 140, { title: apps[i], bar: i === 5 ? '#000' : '#fff', barText: i === 5 ? '#fff' : '#1C1C1C', bg: i === 5 ? '#0C0C0C' : '#fff', content: (g2, cx, cy, cw, ch) => {
+                if (i % 3 === 0) { U.T(g2, '0', cx + cw - 12, cy + 22, 24, '#111', { align: 'right' }); for (let j = 0; j < 8; j++) { g2.fillStyle = '#E6E6E6'; g2.fillRect(cx + 8 + (j % 4) * 51, cy + 44 + Math.floor(j / 4) * 30, 47, 26); } }
+                else if (i === 5) U.T(g2, 'C:\\> _', cx + 8, cy + 18, 13, '#CCC', { font: FONTS.mono });
+                else { g2.fillStyle = '#F3F3F3'; g2.fillRect(cx, cy, cw, 18); g2.strokeStyle = ['#E81123', '#0078D4', '#16C60C'][i % 3]; g2.lineWidth = 4; g2.beginPath(); g2.moveTo(cx + 20, cy + 80); g2.quadraticCurveTo(cx + 90, cy + 20, cx + 180, cy + 70); g2.stroke(); } } }); q.restore(); } }
+          else if (lt >= s3) { q.save(); q.translate(x0 + w / 2, y0 + h / 2); q.scale(-1, -1); q.translate(-(x0 + w / 2), -(y0 + h / 2));
+            notepad(q, x0 + 60, y0 + 50, w - 120, h - 140, [{ t: 'HELLO WORLD', w: 700 }, 'abc 123', 'why is everything', 'upside down???'], { size: 22, lh: 34 }); q.restore(); }
+          else if (lt >= s2) { const qs = ['how to remove a virus', 'is it bad if my PC talks', 'why is my cursor moving'];
+            const qq = qs[Math.floor((lt - s2) * 1.5) % 3], typed = qq.slice(0, Math.floor(((lt - s2) * 18) % (qq.length + 6)));
+            U.browser(q, x0 + 20, y0 + 16, w - 40, h - 70, { tabs: [typed || 'New Tab'], url: 'search?q=' + typed.replace(/ /g, '+'), content: (g2, cx, cy, cw, ch) => {
+              U.T(g2, 'Search', cx + cw / 2, cy + 50, 34, '#4285F4', { align: 'center', w: 700 });
+              g2.save(); g2.lineWidth = 1.5; g2.strokeStyle = '#DFE1E5'; rr(g2, cx + 60, cy + 84, cw - 120, 42, 21); g2.fillStyle = '#fff'; g2.fill(); g2.stroke(); g2.restore();
+              U.T(g2, typed, cx + 86, cy + 105, 17, '#202124'); if (Math.floor(lt * 3) % 2) { g2.fillStyle = '#202124'; g2.font = '17px Inter'; g2.fillRect(cx + 88 + g2.measureText(typed).width, cy + 94, 2, 22); }
+              for (let i = 0; i < 3; i++) { U.T(g2, ['How to remove a virus - 10 steps', 'My PC is talking to me?? - forum', 'Cursor moves by itself - fix'][i], cx + 60, cy + 160 + i * 52, 16, '#1A0DAB'); g2.fillStyle = '#DADCE0'; g2.fillRect(cx + 60, cy + 176 + i * 52, cw - 200 - i * 40, 6); } } }); }
+          const sh = lt >= s1 ? 1 : 0; K.cursor(q, x0 + w / 2 + Math.sin(lt * 9) * 140 * sh + Math.sin(lt * 23) * 20 * sh, y0 + h * .6 + Math.cos(lt * 7) * 80 * sh, 1.2); }, Z), { glowCol: 'rgba(255,40,60,.25)' });
+        const lab = lt >= s4 ? 'programs open by themselves' : lt >= s3 ? 'text flips upside down' : lt >= s2 ? 'weird searches' : 'cursor moves alone'; K.text(g, lab, 470, 1110, 52, C.red, { w: 900, stroke: '#000' });
       } },
     { // 5 the real hit: it overwrites the MBR, the part that starts the PC
       mood: c => .5 * c.k('كيكتب', .4), fx: [['الحقيقية', 'pop'], ['كيكتب', 'type'], ['الـMBR', 'alarm'], ['كيشعل', 'buzz']],
@@ -81,16 +118,22 @@ export default {
       } },
     { // 7 SAFE TIP: a warning or admin access → don't say Yes out of curiosity; prank files from friends → don't open
       mood: 'green', fx: [[0.15, 'ding'], ['warning', 'pop'], ['Yes', 'whoosh'], ['بالفضول', 'click'], ['المقالب', 'pop'], ['تحلهمش', 'stamp']],
-      draw(c) { const { g, lt, W, k } = c; safeHeader(c); const tP = W('المقالب', -.2, 9);
-        if (lt < tP) { const [yes, no] = (() => { g.save(); const B = K.dialog(g, 110, 520, 720, 430, { title: 'User Account Control', lines: [{ t: 'Do you want to allow this', size: 34, w: 700 }, { t: 'app to make changes?', size: 34, w: 700 }, { t: 'unknown.exe', size: 30, col: '#555', font: FONTS.mono }],
-            buttons: [{ t: 'Yes', primary: true }, { t: 'No', hi: lt > W('بالفضول', -.2) }], bw: 200 }); g.restore(); return B; })();
-          const mv = ease(clamp((lt - W('Yes', 0)) / .7)); const fx2 = lerp(yes[0], no[0], mv); K.finger(g, fx2, yes[1] + 6, 1.1, lt > W('بالفضول') ? clamp(1 - (lt - W('بالفضول')) / .3) : 0, -.1);
-          if (mv > .5) K.text(g, 'say NO', 470, 1120, 64, C.green, { w: 900, stroke: '#000' }); return; }
-        // prank file from a friend → crossed out
-        K.panel(g, 140, 560, 660, 360, { fill: '#F4F6FA', edge: '#B8C2D3', r: 20 }); K.text(g, 'From: friend', 180, 620, 34, '#555', { align: 'left', w: 700 });
-        K.text(g, 'lol open this', 180, 680, 40, '#111', { align: 'left', w: 800 });
-        rr(g, 180, 740, 440, 110, 14); g.fillStyle = '#E3E6EC'; g.fill(); K.text(g, 'prank.exe', 400, 795, 44, C.red2, { w: 800, font: FONTS.mono });
-        const xk = k('تحلهمش', .3); if (xk > 0) { g.save(); g.globalAlpha = xk; line(g, [[160, 580], [780, 900]], 22, C.red); line(g, [[780, 580], [160, 900]], 22, C.red); g.restore(); K.text(g, "DON'T OPEN", 470, 1060, 64, C.red, { w: 900, stroke: '#000' }); }
+      noCuts: true, tip: true,
+      draw(c) { const { g, lt, W, k } = c; const tP = W('المقالب', -.2, 9);
+        if (lt < tP) { const Z = 1.15, X0 = 80, Y0 = 520; let P = [[0, 0], [0, 0]]; const tN = W('بالفضول', -.2), mv = ease(clamp((lt - W('Yes', 0)) / .7));
+          U.laptop(g, 420, Y0, 680, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h); P = uac(q, x, y, w, h, { app: 'unknown.exe', yesHi: mv < .5, noHi: lt > tN }); }, Z), { k: clamp(lt / .4) });
+          const px = X0 + lerp(P[0][0], P[1][0], mv) * Z, py = Y0 + P[0][1] * Z; K.cursor(g, lt < .5 ? lerp(760, px, ease(lt / .5)) : px, lt < .5 ? lerp(1000, py, ease(lt / .5)) : py, 1.4, lt > W('بالفضول') ? clamp(1 - (lt - W('بالفضول')) / .3) : 0);
+          if (mv > .5) K.text(g, 'say NO', 470, 1120, 64, C.green, { w: 900, stroke: '#000' }); safeHeader(c); return; }
+        // prank file from a friend in a chat → crossed out
+        U.iphone(g, 450, 790, .6, (q) => { q.fillStyle = '#fff'; q.fillRect(0, 0, 390, 844); U.statusBar(q); q.fillStyle = '#F6F6F6'; q.fillRect(0, 50, 390, 70);
+          U.T(q, '‹', 18, 86, 34, '#007AFF'); U.avatar(q, 70, 86, 20, '#FF9500', 'F'); U.T(q, 'Friend', 100, 86, 19, '#000', { w: 700 });
+          const m1 = back(clamp((lt - tP) / .3)), m2 = back(clamp((lt - tP - .5) / .3));
+          if (m1 > 0) { q.save(); q.globalAlpha = clamp(m1); rr(q, 18, 160, 230, 52, 20); q.fillStyle = '#E9E9EB'; q.fill(); U.T(q, 'lol open this', 36, 186, 19, '#000'); q.restore(); }
+          if (m2 > 0) { q.save(); q.globalAlpha = clamp(m2); rr(q, 18, 226, 270, 86, 20); q.fillStyle = '#E9E9EB'; q.fill(); rr(q, 32, 240, 50, 58, 8); q.fillStyle = '#C42B1C'; q.fill(); U.T(q, 'EXE', 57, 270, 13, '#fff', { align: 'center', w: 800 });
+            U.T(q, 'prank.exe', 96, 258, 19, '#000', { w: 700 }); U.T(q, '2.1 MB · Tap to open', 96, 284, 14, '#8E8E93'); q.restore(); }
+          rr(q, 14, 770, 362, 44, 22); q.strokeStyle = '#D1D1D6'; q.lineWidth = 1.5; q.stroke(); U.T(q, 'Message', 32, 792, 17, '#C7C7CC'); });
+        const xk = k('تحلهمش', .3); if (xk > 0) { g.save(); g.globalAlpha = xk; line(g, [[250, 560], [650, 1020]], 22, C.red); line(g, [[650, 560], [250, 1020]], 22, C.red); g.restore(); K.text(g, "DON'T OPEN", 450, 1150, 64, C.red, { w: 900, stroke: '#000' }); }
+        safeHeader(c);
       } },
     COMMON.comment, COMMON.follow,
   ],

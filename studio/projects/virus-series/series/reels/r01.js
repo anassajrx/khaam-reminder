@@ -2,6 +2,7 @@
 import * as K from '../kit.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
+import * as U from '../ui.js';
 const { clamp, lerp, ease, out, back, rr, dot, line } = K;
 
 function updateDialog(g, x, y, s, hiRemind, press) {
@@ -43,8 +44,11 @@ export default {
       anass: c => ({ x: 860, y: 1330, s: .55, pose: c.k('سبيطارات') > 0 ? 'shock' : 'point' }),
       glitch: c => { const x = c.lt - c.W('سبيطارات') - .3; return x > 0 && x < .25 ? .9 : 0; },
       draw(c) { const { g, lt, W } = c; const tR = W('Remind', .25), tH = W('سبيطارات');
-        if (lt < tH) { const press = clamp((lt - tR) / .25) * (lt < tR + .3 ? 1 : 0); updateDialog(g, 470, 580, 1, lt > tR - .6, press);
-          const fk = ease(clamp(lt / Math.max(.4, tR))); K.finger(g, lerp(760, 640, fk), lerp(560, 730, fk), 1.2, lt > tR ? clamp(1 - (lt - tR) / .3) : 0, -.15);
+        if (lt < tH) { const press = clamp((lt - tR) / .25) * (lt < tR + .3 ? 1 : 0); let B = [[0, 0], [0, 0]]; const Z = 1.25, X0 = 120, Y0 = 470;
+          U.laptop(g, 470, Y0, 700, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h); B = U.msgBox(q, x + 40, y + 70, w - 80, 200, { title: 'Windows Update', icon: 'info', boldFirst: true, size: 17,
+            lines: ['Updates are ready to install', 'Your PC needs to restart to finish.', 'Restart now?'], buttons: [{ t: 'Restart now', primary: true }, { t: 'Remind me later', hi: lt > tR - .6 }] });}, Z), { k: clamp(lt / .4) });
+          const bx = X0 + B[1][0] * Z, by = Y0 + B[1][1] * Z, fk = ease(clamp(lt / Math.max(.4, tR)));
+          K.cursor(g, lerp(780, bx, fk), lerp(1060, by, fk), 1.4, press);
           if (lt > tR) { const zk = clamp((lt - tR) / .4); g.save(); g.globalAlpha = .5 * (1 - zk); g.fillStyle = '#fff'; g.fillRect(0, 0, 1080, 1920); g.restore(); } }
         else { const dk = clamp((lt - tH - .1) / .25); hospital(g, 470, 800, 1.05 + .05 * (1 - out(dk)), dk, c.t);
           K.stamp(g, 470, 1080, 'HOSPITALS DOWN', C.red, clamp((lt - tH - .6) / .4), -.08, 60); }
@@ -61,7 +65,8 @@ export default {
     { // 3 the ransom window: $300 in bitcoin, countdown
       mood: 'red', fx: [[0.05, 'alarm'], ['encrypted', 'glitch'], ['تلتمية', 'pop'], ['bitcoin', 'coin']],
       glitch: c => { const x = c.lt - c.W('encrypted'); return x > 0 && x < .3 ? .7 : 0; },
-      draw(c) { const { g, lt } = c; const pk = back(clamp(lt / .35)); g.save(); g.translate(470, 700); g.scale(.45 + .45 * pk, .45 + .45 * pk); ransom(g, 0, 0, 1, c.t, lt); g.restore();
+      noCuts: true, draw(c) { const { g, lt } = c; const pk = back(clamp(lt / .35));
+        U.laptop(g, 450, 470, 720, (q, x, y, w, h) => { U.desktop(q, x, y, w, h, { c1: '#2A0006', c2: '#7A0010' }); q.save(); q.translate(x + w / 2, y + h / 2 - 18); q.scale(.6 * pk, .6 * pk); ransom(q, 0, 0, 1, c.t, lt); q.restore(); }, { glowCol: 'rgba(255,40,60,.3)' });
         for (let i = 0; i < 3; i++) { const a = clamp((lt - .4 - i * .25) / .3); if (a > 0) { g.save(); g.globalAlpha = a; K.text(g, ['IMG_2017.jpg', 'report.docx', 'patients.xlsx'][i] + ' 🔒'.slice(0, 0), 150 + i * 250, 1080, 28, '#FFB3BC', { w: 700, font: FONTS.mono }); K.lock(g, 150 + i * 250, 1160, .5, 1); g.restore(); } }
       } },
     { // 4 hospitals in Britain stopped, big companies paralysed
@@ -104,8 +109,9 @@ export default {
           K.stamp(g, 330, 650, 'PATCH', C.green, k('قبل', .4), -.18, 70);
           if (toMay > .5) { K.arrow(g, 520, 540, 760, 540, C.amber, clamp((toMay - .5) * 2), -.3, 8); K.text(g, '2 months', 640, 450, 44, C.amber, { w: 900 }); K.VIRUS.wannacry(g, 780, 700, .6, c.t, { walk: 1 }); }
         } else { // updated PC with a shield: safe
-          K.monitor(g, 470, 420, 520, 330, (q, x0, y0, w, h) => { q.fillStyle = '#0E3A22'; q.fillRect(x0, y0, w, h); K.shield(q, x0 + w / 2, y0 + h / 2 - 20, 100, C.green, C.ink); K.text(q, 'Up to date', x0 + w / 2, y0 + h - 40, 40, '#fff', { w: 800 }); });
-          K.VIRUS.wannacry(g, 800 + Math.sin(c.t * 12) * 8 * k('سلك'), 620, .55, c.t);
+          U.laptop(g, 420, 470, 680, U.zoomed((q, x, y, w, h) => U.settings(q, x, y, w, h, { crumb: 'Windows Update', status: "You're up to date", statusSub: 'Last checked: Today, 9:02 AM', btn: 'Check for updates',
+            items: [{ label: '2017-03 Security Update (MS17-010)', sub: 'Successfully installed on 3/14/2017' }] }), 1.3), { k: clamp((lt - tS) / .4) });
+          K.VIRUS.wannacry(g, 150 + Math.sin(c.t * 12) * 8 * k('سلك'), 1120, .45, c.t);
           K.stamp(g, 470, 1020, 'SAFE', C.green, k('سلك', .4), -.08, 90);
         }
       } },
@@ -129,16 +135,17 @@ export default {
           g.save(); g.globalAlpha = 1 - .5 * fk; K.VIRUS.wannacry(g, 840, 520, .45, fk >= 1 ? 0 : c.t); g.restore(); }
       } },
     { // 8 SAFE TIP: don't delay updates; turn on automatic updates on PC and phone
-      mood: 'green', fx: [[0.15, 'ding'], ['automatic', 'click', .3], ['phone', 'click', .2]],
-      draw(c) { const { g, lt, W, k } = c; safeHeader(c);
+      mood: 'green', noCuts: true, tip: true, fx: [[0.15, 'ding'], ['automatic', 'click', .3], ['phone', 'click', .2]],
+      draw(c) { const { g, lt, W, k } = c;
         const on1 = k('automatic', .3, .3), on2 = k('phone', .3, .2);
-        K.monitor(g, 330, 520, 470, 330, (q, x0, y0, w, h) => { q.fillStyle = '#F3F5F8'; q.fillRect(x0, y0, w, h); K.text(q, 'Settings › Windows Update', x0 + 20, y0 + 36, 24, '#333', { align: 'left', w: 700 });
-          rr(q, x0 + 20, y0 + 120, w - 40, 110, 12); q.fillStyle = '#fff'; q.fill(); K.text(q, 'Automatic updates', x0 + 40, y0 + 175, 30, '#111', { align: 'left', w: 700 }); K.toggle(q, x0 + w - 90, y0 + 175, on1, 1);
-          if (on1 > .9) K.text(q, "You're up to date", x0 + 40, y0 + 280, 26, C.green2, { align: 'left', w: 700 }); });
-        K.phone(g, 760, 770, .85, (q, x0, y0, w, h) => { K.text(q, 'Software update', x0 + w / 2, y0 + 80, 26, '#111', { w: 800 }); rr(q, x0 + 16, y0 + 150, w - 32, 100, 14); q.fillStyle = '#fff'; q.fill();
-          K.text(q, 'Auto updates', x0 + 30, y0 + 200, 24, '#111', { align: 'left', w: 700 }); K.toggle(q, x0 + w - 70, y0 + 200, on2, .8); });
-        const tgt = on1 < 1 ? [330 + 145, 520 + 175] : [760 + 62, 770 - 255 + 200 * .85 - 30]; const fk = ease(clamp(lt / Math.max(.5, W('automatic', .3))));
+        let P2 = []; const Z = 1.1;
+        U.laptop(g, 345, 520, 520, U.zoomed((q, x, y, w, h) => { U.settings(q, x, y, w, h, { crumb: 'Windows Update', status: on1 > .9 ? "You're up to date" : 'Updates paused', statusCol: on1 > .9 ? '#0F7B0F' : '#C42B1C', statusSub: on1 > .9 ? 'Updates install automatically' : 'Resume to stay protected',
+          items: [{ label: 'Automatic updates', on: on1, hi: on1 > 0 && on1 < 1 }] }); }, Z), { k: clamp(lt / .4) });
+        U.iphone(g, 845, 760, .5, q => { P2 = U.iosSettings(q, 'Software Update', [{ label: 'Automatic Updates', on: on2, hi: on2 > 0 && on2 < 1 }, { label: 'Beta Updates', value: 'Off' }], { header: ['iOS is up to date'] }); }, { k: clamp((lt - .3) / .4), rot: .04 });
+        const t1 = [85 + (520 / Z - 88) * Z, 520 + 241 * Z], t2 = [845 + (331 - 195) * .5, 760 + ((P2[0]?.[1] ?? 198) - 422) * .5];
+        const tgt = on1 < 1 ? t1 : t2; const fk = ease(clamp(lt / Math.max(.5, W('automatic', .3))));
         K.finger(g, lerp(560, tgt[0], fk), lerp(1150, tgt[1] + 10, fk), 1, (on1 > 0 && on1 < 1) || (on2 > 0 && on2 < 1) ? 1 : 0, -.2);
+        safeHeader(c);
       } },
     COMMON.comment, COMMON.follow,
   ],

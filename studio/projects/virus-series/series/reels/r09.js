@@ -1,5 +1,6 @@
 // Reel 9 · Creeper & Reaper · 1971
 import * as K from '../kit.js';
+import * as U from '../ui.js';
 import { COMMON, safeHeader } from '../common.js';
 import { C, FONTS } from '../config.js';
 const { clamp, lerp, ease, out, back, rr, dot, line, rnd } = K;
@@ -72,12 +73,23 @@ export default {
       }, anass: false },
     { // 7 SAFE TIP: any program that spreads machine to machine on its own is dangerous, even as a joke; keep your antivirus on and updated
       mood: 'green', fx: [[0.15, 'ding'], ['خطير', 'pop'], ['شاعل', 'switch'], ['update', 'ding']],
-      draw(c) { const { g, lt, W, k } = c; safeHeader(c); const tA = W('خلي', -.3, 9);
-        if (lt < tA) { K.pcIcon(g, 250, 700, 1.2); K.pcIcon(g, 690, 700, 1.2); const p = (lt * .8) % 1; K.VIRUS.creeper(g, lerp(330, 630, p), 640 - Math.sin(p * Math.PI) * 120, .4, c.t);
-          if (k('خطير') > 0) K.text(g, 'DANGEROUS', 470, 940, 70, C.red, { w: 900, stroke: '#000' }); return; }
-        K.panel(g, 110, 500, 720, 600, { fill: '#F4F6FA', edge: '#B8C2D3', r: 22 }); K.shield(g, 470, 680, 100); K.text(g, 'You are protected', 470, 840, 44, '#111', { w: 800 });
-        K.text(g, 'Real-time protection', 160, 940, 34, '#333', { align: 'left', w: 700 }); K.toggle(g, 740, 940, k('شاعل', .3), 1.1);
-        K.text(g, 'Definitions', 160, 1030, 34, '#333', { align: 'left', w: 700 }); K.text(g, k('update') > 0 ? 'Up to date' : 'Checking…', 780, 1030, 32, k('update') > 0 ? C.green2 : '#777', { align: 'right', w: 800 });
+      noCuts: true, tip: true,
+      draw(c) { const { g, lt, W, k } = c; const tA = W('خلي', -.3, 9);
+        if (lt < tA) { U.laptop(g, 230, 560, 320, (q, x, y, w, h) => U.desktop(q, x, y, w, h, { taskbar: false })); U.laptop(g, 690, 560, 320, (q, x, y, w, h) => U.desktop(q, x, y, w, h, { taskbar: false, c1: '#3A0B5C', c2: '#7A2EB8' }));
+          const p = (lt * .8) % 1; K.VIRUS.creeper(g, lerp(230, 690, p), 660 - Math.sin(p * Math.PI) * 110, .45, c.t);
+          if (k('خطير') > 0) K.text(g, 'DANGEROUS', 470, 940, 70, C.red, { w: 900, stroke: '#000' }); safeHeader(c); return; }
+        const on = k('شاعل', .3), up = k('update') > 0;
+        U.laptop(g, 420, 500, 680, U.zoomed((q, x, y, w, h) => { U.desktop(q, x, y, w, h); U.winWindow(q, x + 10, y + 8, w - 20, h - 56, { title: 'Windows Security', content: (g2, cx, cy, cw, ch) => {
+            g2.fillStyle = '#F3F3F3'; g2.fillRect(cx, cy, 130, ch); ['Home', 'Virus & threat', 'Account', 'Firewall', 'App & browser'].forEach((n2, i) => { if (i === 1) { g2.fillStyle = '#E0E0E0'; g2.fillRect(cx, cy + 12 + i * 30, 130, 28); g2.fillStyle = '#0078D4'; g2.fillRect(cx, cy + 16 + i * 30, 3, 20); } U.T(g2, n2, cx + 14, cy + 26 + i * 30, 12, '#1C1C1C', { w: i === 1 ? 700 : 400 }); });
+            const rx = cx + 146; U.T(g2, 'Virus & threat protection', rx, cy + 28, 19, '#000', { w: 600 });
+            dot(g2, rx + 16, cy + 70, 14, on > .5 ? '#0F7B0F' : '#C42B1C'); U.T(g2, on > .5 ? '✓' : '!', rx + 16, cy + 71, 14, '#fff', { align: 'center', w: 800 });
+            U.T(g2, on > .5 ? 'No current threats' : 'Real-time protection is off', rx + 40, cy + 64, 14, '#000', { w: 600 }); U.T(g2, on > .5 ? 'Your device is protected' : 'Your device may be vulnerable', rx + 40, cy + 82, 12, '#5D5D5D');
+            g2.fillStyle = '#fff'; g2.fillRect(rx, cy + 104, cw - 160, 52); U.T(g2, 'Real-time protection', rx + 14, cy + 122, 13, '#000', { w: 600 }); U.T(g2, 'Finds and stops malware', rx + 14, cy + 141, 11, '#5D5D5D');
+            const oo = clamp(on); U.T(g2, oo > .5 ? 'On' : 'Off', cx + cw - 72, cy + 130, 12, '#000', { align: 'right' }); g2.fillStyle = oo > .5 ? '#0078D4' : '#fff'; g2.strokeStyle = oo > .5 ? '#0078D4' : '#5D5D5D'; g2.lineWidth = 1.5; rr(g2, cx + cw - 64, cy + 118, 42, 22, 11); g2.fill(); g2.stroke(); dot(g2, cx + cw - 53 + 20 * ease(oo), cy + 129, 6, oo > .5 ? '#fff' : '#5D5D5D');
+            g2.fillStyle = '#fff'; g2.fillRect(rx, cy + 166, cw - 160, 60); U.T(g2, 'Protection updates', rx + 14, cy + 184, 13, '#000', { w: 600 }); U.T(g2, up ? 'Security intelligence is up to date' : 'Checking for updates...', rx + 14, cy + 204, 11, up ? '#0F7B0F' : '#5D5D5D', { w: up ? 700 : 400 });
+            g2.fillStyle = '#0078D4'; g2.fillRect(cx + cw - 150, cy + 182, 126, 28); U.T(g2, 'Check for updates', cx + cw - 87, cy + 196, 11, '#fff', { align: 'center', w: 600 }); } }); }, 1.15), { k: clamp((lt - tA) / .4) });
+        if (up) K.text(g, 'ON + UPDATED', 420, 1110, 60, C.green, { w: 900, stroke: '#000' });
+        safeHeader(c);
       }, anass: { x: 920, y: 1330, s: .45 } },
     COMMON.comment, COMMON.follow,
   ],

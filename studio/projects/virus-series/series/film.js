@@ -45,6 +45,7 @@ export async function init(canvas, opt = {}) {
   const events = [{ t: .04, type: 'boom' }, { t: .3, type: 'whoosh' }];
   SC.forEach((s, j) => { if (j) events.push({ t: s.t0, type: 'whoosh' }); s.cuts.slice(1).forEach(c => events.push({ t: c, type: 'tick' }));
     const W = Wfor(s); for (const [q, type, off = 0] of s.def.fx ?? []) { const lt = Array.isArray(q) ? W(q[0], q[1]) : W(q); events.push({ t: s.t0 + lt + off, type }); } });
+  { const tip = SC.find(x => x.i > 1 && (x.def.tip || String(x.def.draw).includes('safeHeader'))); if (tip) events.push({ t: tip.t0 - 1.5, type: 'ding' }); events.push({ t: 2.8, type: 'pop' }); }
   events.push({ t: 0, type: 'cue', v: 'start' }, { t: END, type: 'cue', v: 'end' });
   events.sort((a, b) => a.t - b.t);
 
@@ -90,6 +91,9 @@ export async function init(canvas, opt = {}) {
     K.caption(g, chunks[j].map(w => ({ w: capText(w.w), on: clamp((t - w.t + .05) / .18) })), isKey);
   }
   const HOOK_END = 2.3;
+  // keep-watching cues: the scene with the SAFE TIP badge gets a 'wait for it' cue just before it; a teaser right after the hook
+  const tipScene = SC.find(x => x.i > 1 && (x.def.tip || String(x.def.draw).includes('safeHeader')));
+  const WAIT_T = tipScene ? tipScene.t0 - 1.5 : -9, TEASE = (await import(`./reels/r${String(n).padStart(2, '0')}.js`)).default.TEASE ?? 'تسنّا حتى للخر: كيفاش تحمي راسك';
   async function renderAt(t) {
     t = clamp(t, 0, END - 1e-3);
     const s = SC.find(x => t >= x.t0 && t < x.t1) || SC.at(-1), lt = t - s.t0, d = s.t1 - s.t0, def = s.def;
@@ -97,7 +101,7 @@ export async function init(canvas, opt = {}) {
     const c = { g, mk, t, lt, d, s, i: s.i, R, W, k, pop: (q, dur = .35, off = 0) => back(k(q, dur, off)), anass: o => anass(t, o), fig: (who, P) => fig(who, P, t), halo, mouth: mouth(t), blink: blink(t), K, C, FONTS };
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1080, 1920);
     const mood = typeof def.mood === 'function' ? def.mood(c) : def.mood ?? 0; K.bg(g, mk, t, mood === 'red' ? 1 : typeof mood === 'number' ? mood : 0);
-    if (mood === 'green') { g.save(); g.globalAlpha = .16; g.fillStyle = C.green; g.globalCompositeOperation = 'screen'; g.fillRect(0, 0, 1080, 1920); g.restore(); }
+    if (mood === 'green') { g.save(); g.globalAlpha = .14; g.fillStyle = '#B44CFF'; g.globalCompositeOperation = 'screen'; g.fillRect(0, 0, 1080, 1920); g.restore(); }
     g.save();
     let ci = 0; s.cuts.forEach((cc, i) => { if (t >= cc) ci = i; }); let [z, ox, oy] = SHOTS[ci % SHOTS.length];
     const settle = Math.max(0, 1 - (t - s.cuts[ci]) / .16);
@@ -112,6 +116,9 @@ export async function init(canvas, opt = {}) {
     if (t < HOOK_END + .4) { const hk = t < HOOK_END ? clamp(t / .4) : 1 - clamp((t - HOOK_END) / .4); g.save(); g.fillStyle = `rgba(0,0,0,${.62 * hk})`; g.fillRect(0, 0, 1080, 1920); g.restore();
       g.save(); g.globalAlpha = t < HOOK_END ? 1 : 1 - clamp((t - HOOK_END) / .3); const lift = t < HOOK_END ? 0 : out(clamp((t - HOOK_END) / .4)) * -200; g.translate(0, lift); K.hookText(g, R.hook, clamp(t / .45), t); g.restore(); }
     K.titleCard(g, R.name, R.year, clamp((t - HOOK_END + .1) / .5), t);
+    K.progressBar(g, t / END, t);
+    { const a = t - (HOOK_END + .5); if (a > 0 && a < 3.6) K.pillNote(g, TEASE, 540, 360, Math.min(clamp(a / .35), clamp((3.6 - a) / .3)), { t, size: 34 }); }
+    { const a = t - WAIT_T; if (a > 0 && a < 1.55) K.pillNote(g, 'تسنّا… هادي مهمة', 540, 360, Math.min(clamp(a / .25), clamp((1.55 - a) / .2)), { t, size: 40, bg: '#39FF88', glow: 'rgba(57,255,136,.8)' }); }
     captions(t);
     return true;
   }
