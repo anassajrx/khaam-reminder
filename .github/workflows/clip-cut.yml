@@ -36,6 +36,9 @@ jobs:
           rm -f "$CK"
           grep -E "ERROR|WARNING|Merging|Destination" /tmp/y.log | grep -v -i cookie | tail -15 | tee "$OUT/run.log"
           [ -s /tmp/src.mp4 ] || { echo "DOWNLOAD FAILED" | tee -a "$OUT/run.log"; exit 0; }
+          # scan mode: {"scan":4} → small contact sheets, one frame every N s (find moments without committing the video)
+          SC=$(jq -r '.scan // empty' $D/request.json)
+          if [ -n "$SC" ]; then ffmpeg -nostdin -v error -i /tmp/src.mp4 -vf "fps=1/$SC,scale=240:-1,drawtext=text='%{pts\\:hms}':x=4:y=4:fontsize=16:fontcolor=yellow:box=1:boxcolor=black,tile=8x8" "$OUT/scan-%02d.jpg"; ls -la "$OUT"; exit 0; fi
           n=0
           jq -c '.windows[]' $D/request.json | while read -r w; do
             n=$((n+1)); A=$(echo "$w" | jq -r '.[0]'); B=$(echo "$w" | jq -r '.[1]')
