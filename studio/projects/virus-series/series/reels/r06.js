@@ -43,7 +43,7 @@ export default {
         if (lt > tM) { const mk2 = back(clamp((lt - tM) / .4)); g.save(); g.translate(470, 740); g.scale(mk2, mk2); K.gear(g, 0, 0, 90, c.t * 3, C.red); K.text(g, 'MACRO', 0, 150, 60, C.red, { w: 900, stroke: '#000' }); g.restore(); }
       } },
     { // 4 when opened, it enters your Outlook and sends itself to the first 50 contacts: "Here is the document you requested… don't show anyone else"
-      fx: [['الـOutlook', 'pop'], ['كيصيفط', 'whoosh'], ['لأول', 'count'], ['Here', 'type'], ["don't", 'pop']],
+      fx: [['Outlook', 'pop'], ['كيصيفط', 'whoosh'], ['لأول', 'count'], ['Here', 'type'], ["don't", 'pop']],
       draw(c) { const { g, lt, W, k } = c; const tS = W('كيصيفط', -.1, 1), tH = W('Here', -.2, 3);
         K.panel(g, 110, 450, 720, 560, { fill: '#F4F6FA', edge: '#9AA3B2', r: 14 }); g.fillStyle = '#0F5DB0'; g.fillRect(110, 450, 720, 66); K.text(g, 'Outlook · Contacts', 140, 484, 32, '#fff', { align: 'left', w: 800 });
         const n = clamp((lt - tS) / 1.4) * 10; for (let i = 0; i < 10; i++) { const yy = 545 + i * 46, on = i < n; rr(g, 130, yy, 680, 40, 8); g.fillStyle = on ? '#FFE3E6' : '#fff'; g.fill();
@@ -52,9 +52,9 @@ export default {
           K.text(g, 'Here is the document', 0, -30, 40, '#fff', { w: 800 }); K.text(g, "you requested… don't show", 0, 20, 34, C.amber, { w: 700 }); K.text(g, 'anyone else ;)', 0, 58, 28, C.dim, { w: 600 }); g.restore(); }
       }, anass: c => c.lt > c.W('Here', -.2, 3) ? false : {} },
     { // 5 imagine this email reaching your boss, your mom, your coworkers… from you
-      fx: [['الـboss', 'pop'], ['للواليدة', 'pop'], ['للزملاء', 'pop'], ['ومنك', 'slam']],
+      fx: [['boss', 'pop'], ['للواليدة', 'pop'], ['للزملاء', 'pop'], ['ومنك', 'slam']],
       draw(c) { const { g, lt, W, k } = c;
-        [['boss', 'الـboss', 190], ['mom', 'للواليدة', 410], ['girl', 'للزملاء', 630]].forEach(([who, q, x]) => { const a = c.pop(q, .4); if (a <= 0) return; g.save(); g.translate(x, 0); g.globalAlpha = clamp(a);
+        [['boss', 'boss', 190], ['mom', 'للواليدة', 410], ['girl', 'للزملاء', 630]].forEach(([who, q, x]) => { const a = c.pop(q, .4); if (a <= 0) return; g.save(); g.translate(x, 0); g.globalAlpha = clamp(a);
           K.panel(g, -95, 470, 190, 120, { fill: '#F4F6FA', edge: '#B8C2D3', r: 14 }); K.envelope(g, 0, 530, .6); g.restore(); c.fig(who, { x, y: 940, s: .5, face: 1, eyes: k('ومنك') > 0 ? 'wide' : 'n', mouth: k('ومنك') > 0 ? 'o' : 0 }); });
         const fk = c.pop('ومنك', .4); if (fk > 0) { g.save(); g.translate(440, 1090); g.scale(fk, fk); rr(g, -250, -60, 500, 120, 18); g.fillStyle = C.red; g.fill(); K.text(g, 'From: YOU', 0, 2, 60, '#fff', { w: 900 }); g.restore(); }
       } },

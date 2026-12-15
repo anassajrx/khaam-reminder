@@ -29,7 +29,7 @@ export async function init(canvas, opt = {}) {
   SC.forEach((s, j) => s.t1 = j < SC.length - 1 ? SC[j + 1].t0 : END);
   // local time of a word of the scene's line: W('domain') = start of the first word containing "domain"; fb = fallback fraction of the scene
   const Wfor = s => (q, off = 0, fb = .5) => { if (typeof q === 'number') return q + off; const ws = lineWords(s.i); const qq = strip(q);
-    const w = ws.find(x => strip(x.w).includes(qq)); return (w ? w.t - s.t0 : (s.t1 - s.t0) * fb) + off; };
+    const w = ws.find(x => strip(x.w).includes(qq)); if (!w && globalThis.WMISS) globalThis.WMISS.add(`L${s.i} ${q}`); return (w ? w.t - s.t0 : (s.t1 - s.t0) * fb) + off; };
   // punch-in cuts so the framing changes at least every ~1.9 s, snapped to word starts
   const SHOTS = [[1, 0, 0], [1.08, -34, 14], [1.05, 40, 26], [1.1, 14, -6]];
   SC.forEach(s => { s.cuts = [s.t0]; if (s.def.noCuts) return; const d = s.t1 - s.t0, k = Math.ceil(d / 1.85);
