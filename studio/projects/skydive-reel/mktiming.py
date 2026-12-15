@@ -1,4 +1,4 @@
-# Aligns the script's exact words (config.js LINES) to Whisper's word stamps → timing.json, and the voice loudness per frame → env.json (mouth shapes).
+# Skydive reel. Aligns the script's exact words (config.js LINES) to Whisper's word stamps → timing.json, and the voice loudness per frame → env.json (mouth shapes).
 #   python3 -I mktiming.py [model]     (reads asr/pieces-<model>.json, default whisper-medium; needs voice.mp3 and ffmpeg)
 import json, re, os, sys, subprocess, struct
 here = os.path.dirname(os.path.abspath(__file__))
@@ -7,7 +7,7 @@ blk = src[src.index('export const LINES'):src.index('];', src.index('export cons
 LINES = [(m.group(1), m.group(2)) for m in re.finditer(r"sp: '(\w+)',\s*text: '([^']*)'", blk)]
 model = sys.argv[1] if len(sys.argv) > 1 else 'whisper-medium'
 P = json.load(open(os.path.join(here, 'asr', f'pieces-{model}.json'), encoding='utf8'))
-TR = {'jamais': 'جامي', 'الـpassword': 'الباسورد', 'password': 'باسورد', 'فـzoom': 'فالزوم', 'zoom': 'زوم', 'meeting': 'ميتينج', 'فـmeeting': 'فميتينج', 'mute': 'ميوت', 'mute،': 'ميوت', 'الـkeyboard': 'الكيبورد', 'keyboard': 'كيبورد', 'الـboss': 'البوس', 'الـbudget': 'البودجت', 'simo': 'سيمو', 'الـsession': 'السيشن', 'anass2024': 'اناس 2024', 'الـlaptop': 'اللابتوب', 'ai': 'اي', 'الـai': 'الاي', 'click': 'كليك', 'والـmic': 'والمايك', 'spectrogram': 'spectrogram', 'e': 'ي', 'r': 'r', 'الـpc': 'الباسي', 'الـweather': 'الوضع', 'follow': 'فاولو', 'tech': 'التك', 'business': 'بزنس'}
+TR = {'fifa': 'فيفا', 'لـchatgpt': 'لتشارجي', 'chatgpt': 'الشات', 'openai': 'openai', 'skydive': 'skydive', 'الـscreen': 'سكريين', 'الـmouse': 'الماوس', 'peter': 'بيتر', 'yang': 'يانج', 'فـstarcraft': 'ستاركرافت', 'send': 'أرسل', 'all': 'كل', 'the': 'ال', 'marines': 'المريين', 'الـkeyboard': 'الكيبورد', 'الـtweets': 'التويت', 'فـgoogle': 'جوجل', 'doc': 'داك', 'فالـcomments': 'كومنت', 'follow': 'افالو', 'فالـai': 'الاي'}
 def norm(w):
   w = re.sub(r'[ً-ْـ،.…؟?:!,"«»$]', '', w).lower()
   for k, v in TR.items():
