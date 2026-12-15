@@ -1,7 +1,7 @@
 # Download a YouTube video on GitHub's machines (YouTube blocks the studio container) and cut windows from it.
 # A push that changes studio/clips/request.json starts it:
 #   {"id":"short-name","url":"https://youtube...","windows":[["0:55","1:15"],...]}
-# The windows (720p, with audio) and info.json are committed back to studio/clips/out/<id>/.
+# The windows (720p, with audio) and a short log are committed back (no info.json: it can hold the cookies) to studio/clips/out/<id>/.
 name: clip-cut
 on:
   push:
@@ -28,10 +28,9 @@ jobs:
           # the account's cookies (repo secret) go to a temp file outside the repo, never printed or committed
           CK=$(mktemp); printf '%s\n' "$YT_COOKIES" > "$CK"; CA=(); [ -s "$CK" ] && CA=(--cookies "$CK")
           yt-dlp "${CA[@]}" -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b' --merge-output-format mp4 \
-            -o /tmp/src.mp4 --write-info-json "$URL" > /tmp/y.log 2>&1 || true
+            -o /tmp/src.mp4 "$URL" > /tmp/y.log 2>&1 || true
           rm -f "$CK"
           grep -E "ERROR|WARNING|Merging|Destination" /tmp/y.log | grep -v -i cookie | tail -15 | tee "$OUT/run.log"
-          cp /tmp/src.info.json "$OUT/info.json" || true
           [ -s /tmp/src.mp4 ] || { echo "DOWNLOAD FAILED" | tee -a "$OUT/run.log"; exit 0; }
           n=0
           jq -c '.windows[]' $D/request.json | while read -r w; do
