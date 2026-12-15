@@ -120,7 +120,7 @@ export function dialog(g, x, y, w, h, o = {}) {
   g.lineWidth = 2; g.strokeStyle = o.edge ?? (dark ? '#3A3A44' : '#C9CDD6'); g.stroke();
   // title bar
   g.save(); rr(g, x, y, w, h, r); g.clip(); g.fillStyle = o.bar ?? (dark ? '#2A2A30' : '#FFFFFF'); g.fillRect(x, y, w, 62); g.restore();
-  g.font = `600 28px ${FONTS.ui}`; g.fillStyle = dark ? '#EEE' : '#1C1C1C'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = `600 28px ${FONTS.ui}`; g.fillStyle = o.titleCol ?? (dark ? '#EEE' : '#1C1C1C'); g.textAlign = 'left'; g.textBaseline = 'middle';
   if (o.icon) o.icon(g, x + 34, y + 31); g.fillText(o.title ?? '', x + (o.icon ? 62 : 24), y + 32);
   // close X
   const xb = x + w - 34; g.strokeStyle = dark ? '#ddd' : '#333'; g.lineWidth = 3; g.beginPath(); g.moveTo(xb - 10, y + 21); g.lineTo(xb + 10, y + 41); g.moveTo(xb + 10, y + 21); g.lineTo(xb - 10, y + 41); g.stroke();

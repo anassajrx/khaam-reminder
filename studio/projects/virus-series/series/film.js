@@ -104,7 +104,7 @@ export async function init(canvas, opt = {}) {
     if (s.i === 1 && t < .55) { const kk = ease(clamp(t / .55)); z = lerp(1.32, 1, kk); }
     const zz = z * (1 + .025 * settle); g.translate(540, 900); g.scale(zz, zz); g.translate(-540 + ox, -900 + oy);
     def.draw(c);
-    if (def.anass !== false) anass(t, typeof def.anass === 'function' ? def.anass(c) : def.anass ?? {});
+    { const ao = typeof def.anass === 'function' ? def.anass(c) : def.anass; if (ao !== false) anass(t, ao ?? {}); }
     g.restore();
     // glitch slices on virus moments
     const gl = def.glitch ? def.glitch(c) : 0; if (gl > 0) glitch(gl, t);

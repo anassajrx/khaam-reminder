@@ -5,7 +5,7 @@ import { C, FONTS } from '../config.js';
 const { clamp, lerp, ease, out, back, rr, dot, line } = K;
 
 function inbox(g, x, y, w, h, rows, sel, open) {   // a 2000-era mail client
-  K.dialog(g, x, y, w, h, { title: 'Inbox - Mail', bar: '#0A246A', bgc: '#ECE9D8', edge: '#0A246A', dark: false, r: 6 });
+  K.dialog(g, x, y, w, h, { title: 'Inbox - Mail', titleCol: '#fff', bar: '#0A246A', bgc: '#ECE9D8', edge: '#0A246A', dark: false, r: 6 });
   g.save(); g.font = `600 26px ${FONTS.ui}`;
   rr(g, x + 16, y + 76, w - 32, 44, 4); g.fillStyle = '#D4D0C8'; g.fill(); K.text(g, 'From', x + 40, y + 98, 22, '#222', { align: 'left', w: 700 }); K.text(g, 'Subject', x + 300, y + 98, 22, '#222', { align: 'left', w: 700 });
   rows.forEach((r, i) => { const ry = y + 128 + i * 64; rr(g, x + 16, ry, w - 32, 58, 4); g.fillStyle = i === sel ? '#316AC5' : '#fff'; g.fill();
