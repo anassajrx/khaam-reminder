@@ -35,7 +35,7 @@ jobs:
           n=0
           jq -c '.windows[]' $D/request.json | while read -r w; do
             n=$((n+1)); A=$(echo "$w" | jq -r '.[0]'); B=$(echo "$w" | jq -r '.[1]')
-            ffmpeg -v error -y -ss "$A" -to "$B" -i /tmp/src.mp4 -c:v libx264 -crf 23 -preset veryfast -c:a aac -b:a 128k \
+            ffmpeg -nostdin -v error -y -ss "$A" -to "$B" -i /tmp/src.mp4 -c:v libx264 -crf 23 -preset veryfast -c:a aac -b:a 128k \
               "$OUT/w$n-${A/:/m}.mp4"
           done
           ls -la "$OUT"
