@@ -19,6 +19,7 @@ export async function init(canvas, opt = {}) {
   const imgLoad = opt.img || (f => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = './' + f; }));
   let timing; try { timing = await load('timing.json'); } catch { timing = fakeTiming(); }
   let env = null; try { env = await load('env.json'); } catch { }
+  let LOGO = null; try { LOGO = await imgLoad('assets/skydive-icon.png'); } catch { }
 
   const SP = VOICE.speed, words = timing.words.map(w => ({ ...w, t: w.s / SP, te: w.e / SP }));
   const END = words.at(-1).te + LOOP.tail;
@@ -123,13 +124,17 @@ export async function init(canvas, opt = {}) {
     dot(gg, 32, -8, 6, '#46C37B'); dot(gg, 44, 2, 6, '#FF4040'); dot(gg, 20, 2, 6, '#4DA3FF'); dot(gg, 32, 12, 6, '#FFD23F'); gg.restore(); }
   function glass(gg, x, y, s, fill = .7) { gg.save(); gg.translate(x, y); gg.scale(s, s); gg.beginPath(); gg.moveTo(-18, -40); gg.lineTo(18, -40); gg.lineTo(14, 30); gg.lineTo(-14, 30); gg.closePath();
     gg.fillStyle = 'rgba(220,240,255,.55)'; gg.fill(); gg.save(); gg.clip(); gg.fillStyle = '#7CC8FF'; gg.fillRect(-20, 30 - 70 * fill, 40, 70); gg.restore(); ink(gg, 4); gg.restore(); }
-  // generic AI assistant icon (no real logo): green rounded square with a white spark
-  function aiIcon(gg, x, y, r) { gg.save(); gg.translate(x, y); rr(gg, -r, -r, 2 * r, 2 * r, r * .45); gg.fillStyle = C.gpt; gg.fill(); ink(gg, 4);
-    gg.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr2 = i % 2 ? r * .22 : r * .62; gg.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } gg.closePath(); gg.fillStyle = '#fff'; gg.fill(); gg.restore(); }
+  // the real Skydive app icon (OpenAI launch page), clipped to its rounded-square tile
+  function aiIcon(gg, x, y, r) { gg.save(); gg.translate(x, y);
+    if (LOGO) { gg.shadowColor = 'rgba(0,0,0,.25)'; gg.shadowBlur = r * .3; gg.shadowOffsetY = r * .08; rr(gg, -r * .93, -r * .93, 1.86 * r, 1.86 * r, r * .45); gg.fillStyle = '#E8ECF8'; gg.fill(); gg.shadowColor = 'transparent';
+      gg.clip(); gg.drawImage(LOGO, -r, -r, 2 * r, 2 * r); }
+    else { rr(gg, -r, -r, 2 * r, 2 * r, r * .45); gg.fillStyle = C.gpt; gg.fill(); }
+    gg.restore(); }
   function bubble(x, y, w, h, k, tailX, draw) { if (k <= 0) return; g.save(); g.translate(x, y); const s = back(k); g.scale(s, s);
     rr(g, -w / 2, -h / 2, w, h, 30); g.fillStyle = '#fff'; g.fill(); ink(g, 6);
     g.beginPath(); g.moveTo(tailX - 20, h / 2 - 2); g.lineTo(tailX + 30, h / 2 + 50); g.lineTo(tailX + 30, h / 2 - 2); g.closePath(); g.fillStyle = '#fff'; g.fill();
     line(g, [[tailX - 20, h / 2], [tailX + 30, h / 2 + 50], [tailX + 30, h / 2]], 6); draw(); g.restore(); }
+  const gameClock = t => { const n = Math.floor(12 * 60 + 10 + t * 7.5); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
   function scorebug(a, b, clock, k = 1) { // our score banner over the TV corner (team codes from config)
     g.save(); g.globalAlpha = clamp(k); const x = TV.x + 24, y = TV.y + 22; rr(g, x, y, 330, 54, 8); g.fillStyle = 'rgba(10,14,30,.9)'; g.fill();
     g.font = `800 30px ${FONTS.ui}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(TEXT.teams[0], x + 14, y + 28);
@@ -142,7 +147,7 @@ export async function init(canvas, opt = {}) {
     const fg = g.createLinearGradient(0, 1760, 0, 1920); fg.addColorStop(0, '#E2BC92'); fg.addColorStop(1, '#C89A6C'); g.fillStyle = fg; g.fillRect(0, 1760, 1080, 160); line(g, [[0, 1760], [1080, 1760]], 5, 'rgba(90,60,40,.5)'); }
   async function topClip(name, lt, opt = {}) {
     g.fillStyle = '#0B0C10'; g.fillRect(0, 0, 1080, SPLIT); const im = await frame(name, lt);
-    if (im) { g.save(); g.filter = 'blur(18px) brightness(.45)'; cover(im, 0, 0, 1080, SPLIT, 1.05); g.restore(); const z = opt.z ?? 1.18, w = 1080 * z, h = w * im.height / im.width, x = (1080 - w) * (opt.fx ?? .5), y = (SPLIT - h) / 2;
+    if (im) { g.save(); g.filter = 'blur(18px) brightness(.45)'; cover(im, 0, 0, 1080, SPLIT, 1.05); g.restore(); const w = 1080, h = w * im.height / im.width, x = 0, y = (SPLIT - h) / 2; // whole frame: face cam + screen
       g.save(); g.beginPath(); g.rect(0, 0, 1080, SPLIT); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); }
     else placeholder(0, 0, 1080, SPLIT, name);
     line(g, [[0, SPLIT], [1080, SPLIT]], 8, C.ink); credit(24, SPLIT - 62);
@@ -156,7 +161,7 @@ export async function init(canvas, opt = {}) {
   SCN.hook = async (t, s) => {
     g.drawImage(ROOM, 0, 0); tvFrame();
     const kAsk = K(t, 'L1/لـChatGPT', .35), kGo = K(t, 'L1/غادي', 1.1), away = kGo > 0;
-    await tvScreen('fifa1', t, () => { if (!opt.realHud) scorebug(0, 0, `${12 + Math.floor(t)}:${String(Math.floor(t * 7) % 60).padStart(2, '0')}`); });
+    await tvScreen('fifa1', t, () => { if (!opt.realHud) scorebug(0, 0, gameClock(t)); });
     sofa();
     const walk = kGo > 0 && kGo < 1 ? Math.sin(t * 16) : 0;
     if (!away) D.person(g, 'anass', { x: 760, y: 1490, s: 1, face: -1, legs: [[-90, 0], [-80, 0]], arms: [[-55, -120], [-45, -110]], mouth: mouth(t), blink: blink(t), eyes: 'n', look: [-3, -2],
@@ -172,7 +177,7 @@ export async function init(canvas, opt = {}) {
     g.drawImage(ROOM, 0, 0); tvFrame();
     const g1 = at('L1/سجل'), g2 = at('L1/أهداف'), score = t >= g2 ? 2 : t >= g1 ? 1 : 0, kIn = seg(t, s.t0, s.t0 + .7);
     const clipName = t < g2 - .25 ? 'goal1' : 'goal2', lt = clipName === 'goal1' ? t - (g1 - 1.6) : t - (g2 - .6);
-    await tvScreen(clipName, lt, () => { if (!opt.realHud) scorebug(score, 0, '78:12');
+    await tvScreen(clipName, lt, () => { if (!opt.realHud) scorebug(score, 0, gameClock(t));
       const kg = Math.max(K(t, 'L1/سجل', .4) * (t < g2 - .25 ? 1 : 0), K(t, 'L1/أهداف', .4));
       if (kg > 0) { g.save(); g.translate(TV.x + TV.w / 2, TV.y + TV.h / 2); const sc = back(kg) * 1.0; g.scale(sc, sc); g.font = `900 150px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 18; g.strokeStyle = '#0A0E1E'; g.strokeText('GOAL!', 0, 0); const gr = g.createLinearGradient(0, -70, 0, 70); gr.addColorStop(0, '#FFF27A'); gr.addColorStop(1, '#FF9E1B'); g.fillStyle = gr; g.fillText('GOAL!', 0, 0); g.restore(); } });
@@ -189,11 +194,10 @@ export async function init(canvas, opt = {}) {
     const lt = t - s.t0, kZ = seg(lt, 0, .55), kTitle = seg(lt, .75, 1.1);
     if (kTitle <= 0) { g.save(); const e = ease(kZ), z = 1 + e * 1.3, cx = TV.x + TV.w / 2, cy = TV.y + TV.h / 2; g.translate(540, 960); g.scale(z, z); g.translate(-lerp(540, cx, e), -lerp(960, cy, e));
       g.drawImage(ROOM, 0, 0); tvFrame(); await tvScreen('goal2', 4 + lt); g.restore(); }
-    else { const gr = g.createRadialGradient(540, 860, 50, 540, 900, 1100); gr.addColorStop(0, '#16352C'); gr.addColorStop(1, '#07090C'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
-      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(70,240,160,${.05 + rnd(i) * .08})`; g.fillRect(rnd(i * 3) * 1080, ((rnd(i * 7) * 1920) + lt * 200 * (1 + rnd(i))) % 1920, 3, 40); }
-      g.save(); g.translate(540, 800); const k = back(kTitle); g.scale(k, k); aiIcon(g, 0, -230, 70);
-      g.font = `900 170px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#46F0A0'; g.shadowBlur = 50; g.fillStyle = '#fff'; g.fillText(TEXT.title, 0, 0); g.shadowBlur = 0;
-      g.font = `700 64px ${FONTS.ui}`; g.fillStyle = '#8FF5C4'; g.fillText(TEXT.sub, 0, 130); g.restore();
+    else { g.fillStyle = '#F2F2F4'; g.fillRect(0, 0, 1080, 1920);
+      g.save(); g.translate(540, 800); const k = back(kTitle); g.scale(k, k); aiIcon(g, 0, -250, 95);
+      g.font = `900 170px ${FONTS.ui}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#111216'; g.fillText(TEXT.title, 0, 0);
+      g.font = `600 60px ${FONTS.ui}`; g.fillStyle = '#7A7D88'; g.fillText(TEXT.sub, 0, 130); g.restore();
       if (K(t, 'L2/حقيقة') > 0) D.label(g, 540, 1180, 'حقيقة ✅', C.ink, C.yellow, 56, 1, pop(t, 'L2/حقيقة')); }
     // glitch around the switch
     const gk = 1 - Math.abs(lt - .7) / .25; if (gk > 0) { bg2.clearRect(0, 0, 1080, 1920); bg2.drawImage(canvas, 0, 0);
@@ -202,41 +206,31 @@ export async function init(canvas, opt = {}) {
   };
   // 3 · what Skydive does: drawn demo on top, Anass explaining below
   SCN.explain = async (t, s) => {
-    // top: a desktop with the assistant panel
-    g.fillStyle = '#12141B'; g.fillRect(0, 0, 1080, SPLIT); const kV = K(t, 'L3/كتهضر', .35), kS = K(t, 'L3/كيشوف', .35), kM = K(t, 'L3/كيحرك', .9), kT = K(t, 'L3/وكيكتب', .9);
-    rr(g, 40, 60, 640, 740, 18); g.fillStyle = '#1F2230'; g.fill(); ink(g, 4, '#000'); rr(g, 40, 60, 640, 50, 18); g.fillStyle = '#2A2E40'; g.fill(); [0, 1, 2].forEach(i => dot(g, 70 + i * 26, 85, 8, ['#FF5F57', '#FEBC2E', '#28C840'][i]));
-    for (let i = 0; i < 6; i++) { rr(g, 80, 150 + i * 90, 560 - (i % 3) * 90, 40, 8); g.fillStyle = '#2C3144'; g.fill(); }
-    rr(g, 80, 700, 560, 70, 14); g.fillStyle = '#fff'; g.fill(); ink(g, 3);
-    const typed = 'Book the cheapest flight'.slice(0, Math.round(24 * kT)); g.font = `600 34px ${FONTS.ui}`; g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(typed || '', 100, 736);
-    if (kT > 0 && Math.floor(t * 4) % 2) { const cw = g.measureText(typed).width; line(g, [[104 + cw, 712], [104 + cw, 760]], 4, C.gpt); }
-    // assistant side panel
-    rr(g, 710, 60, 330, 740, 18); g.fillStyle = '#0F2A22'; g.fill(); ink(g, 4, '#000'); aiIcon(g, 875, 150, 46); g.font = `800 36px ${FONTS.ui}`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(TEXT.title, 875, 240);
-    if (kV > 0) { for (let i = 0; i < 9; i++) { const h = 20 + Math.abs(Math.sin(t * 9 + i * 1.3)) * 70 * (talking(t) ? 1 : .2); rr(g, 760 + i * 30, 380 - h / 2, 16, h, 8); g.fillStyle = '#46F0A0'; g.fill(); } }
-    if (kS > 0) { g.save(); g.globalAlpha = .9; g.setLineDash([22, 14]); g.lineDashOffset = -t * 60; rr(g, 30, 50, 660, 760, 22); g.lineWidth = 7; g.strokeStyle = '#46F0A0'; g.stroke(); g.restore();
-      const sy = 60 + ((t - at('L3/كيشوف')) * 600) % 740; g.fillStyle = 'rgba(70,240,160,.25)'; g.fillRect(40, sy, 640, 14); }
-    if (kM > 0) { const p = ease(clamp(kM * 1.3)); const cx = lerp(560, 300, p), cy = lerp(300, 425, p); if (kM > .75) dot(g, 300, 425, 30 * (1 - (kM - .75) * 4), 'rgba(70,240,160,.6)'); D.cursorArrow?.(g, cx, cy); g.save(); g.translate(cx, cy); g.scale(.9, .9); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 64); g.lineTo(16, 50); g.lineTo(28, 76); g.lineTo(40, 70); g.lineTo(28, 46); g.lineTo(48, 46); g.closePath(); g.fillStyle = '#fff'; g.fill(); ink(g, 5); g.restore(); }
-    line(g, [[0, SPLIT], [1080, SPLIT]], 8, C.ink);
+    // top: live footage from Peter Yang's test: talking to it, it reads the screen, it moves the cursor and paints
+    const kV = K(t, 'L3/كتهضر', .35), kS = K(t, 'L3/كيشوف', .35), kM = K(t, 'L3/كيحرك', .9), kT = K(t, 'L3/وكيكتب', .9);
+    const tS = at('L3/وهو'), tM = at('L3/كيحرك') - .15;
+    if (t < tS) await topClip('talk', t - s.t0); else if (t < tM) await topClip('xnav', t - tS); else await topClip('paint', t - tM);
     // bottom
     lowerStage(); anassUp(t);
     chip(330, 960, 'OpenAI → Skydive', K(t, 'L3/Skydive', .35), '#fff', '#0F2A22', 46);
     chip(200, 1100, '🎙️ voice', kV, C.ink, '#BDF5DA', 44); chip(470, 1100, '👀 screen', kS, C.ink, '#BDF5DA', 44);
     chip(200, 1240, '👆 click', kM, C.ink, '#BDF5DA', 44); chip(470, 1240, '✍️ type', kT, C.ink, '#BDF5DA', 44);
   };
-  SCN.ask = async (t, s) => { await topClip('ask', t - s.t0, { z: 1.12 }); lowerStage(); anassUp(t);
+  SCN.ask = async (t, s) => { await topClip('ask', t - s.t0); lowerStage(); anassUp(t);
     chip(330, 1000, 'Peter Yang', K(t, 'L4/Peter', .35), '#fff', C.ink, 48); chip(330, 1160, 'StarCraft 🎮', K(t, 'L4/فـStarCraft', .35), C.ink, C.yellow, 54); };
-  SCN.marines = async (t, s) => { await topClip('marines', t - s.t0, { z: 1.12 }); lowerStage(); anassUp(t, { arms: [[-14, -8], [-150, -170]] });
+  SCN.marines = async (t, s) => { await topClip('marines', t - s.t0); lowerStage(); anassUp(t, { arms: [[-14, -8], [-150, -170]] });
     bubble(380, 1060, 600, 130, K(t, 'L4/send', .35), 180, () => { g.font = `800 44px ${FONTS.ui}`; g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🎙 send all the marines', 0, 2); });
     chip(330, 1260, '🤖 auto', K(t, 'L4/تحرك', .35), '#fff', C.gpt, 50); };
   SCN.win = async (t, s) => { const lt = t - s.t0, full = lt < 1.5;
-    if (full) { g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920); const im = await frame('win', lt); if (im) cover(im, 0, 0, 1080, 1920, 1.0, .5, .5); else placeholder(0, 0, 1080, 1920, 'win'); credit(24, 1500);
+    if (full) { g.fillStyle = '#000'; g.fillRect(0, 0, 1080, 1920); const im = await frame('win', lt); if (im) { g.save(); g.filter = 'blur(22px) brightness(.4)'; cover(im, 0, 0, 1080, 1920, 1.05); g.restore(); const h = 1080 * im.height / im.width; g.drawImage(im, 0, 960 - h / 2, 1080, h); } else placeholder(0, 0, 1080, 1920, 'win'); credit(24, 1500);
       D.label(g, 540, 1280, 'WIN 🏆', C.ink, C.yellow, 90, 1, back(seg(lt, .1, .45))); return { punch: 1 + (1 - out(seg(lt, 0, .4))) * .1 }; }
-    await topClip('win', lt, { z: 1.15 }); lowerStage(); anassUp(t, { eyes: 'wide', mouth: mouth(t) || 'o' });
+    await topClip('win', lt); lowerStage(); anassUp(t, { eyes: 'wide', mouth: mouth(t) || 'o' });
     chip(330, 1000, 'WIN 🏆', 1, C.ink, C.yellow, 54); chip(330, 1160, '🙌 hands-free', K(t, 'L5/يقيس', .35), '#fff', '#E5383B', 50); };
   SCN.doc = async (t, s) => { const tW = at('L6/الخدمة') - .1, tD = at('L6/ودارهم') - .9;
     if (t < tW) { g.fillStyle = '#12141B'; g.fillRect(0, 0, 1080, SPLIT); pad(g, 540, 420, 2.6); const kX = K(t, 'L6/ماشي', .3);
       if (kX > 0) { line(g, [[340, 240], [lerp(340, 740, kX), lerp(240, 600, kX)]], 34, '#E5383B'); line(g, [[740, 240], [lerp(740, 340, kX), lerp(240, 600, kX)]], 34, '#E5383B'); }
       line(g, [[0, SPLIT], [1080, SPLIT]], 8, C.ink); }
-    else if (t < tD) await topClip('charts', t - tW, { z: 1.25, fx: .35 }); else await topClip('gdoc', t - tD, { z: 1.25, fx: .4 });
+    else if (t < tD) await topClip('charts', t - tW); else await topClip('gdoc', t - tD);
     lowerStage(); anassUp(t);
     if (t >= tW) chip(330, 960, 'الخدمة 💼', 1, '#fff', C.gpt, 50); else chip(330, 960, 'ماشي اللعب', K(t, 'L6/ماشي', .3), '#fff', '#E5383B', 50);
     chip(260, 1110, '⏱ < 1 min', K(t, 'L6/دقيقة', .35), C.ink, C.yellow, 50); chip(330, 1250, '14 days of tweets', K(t, 'L6/ربعتاش', .35), '#fff', C.ink, 44); chip(330, 1370, '→ Google Doc 📄', K(t, 'L6/فـGoogle', .35), '#fff', '#4D7CFE', 48); };
