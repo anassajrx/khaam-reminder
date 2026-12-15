@@ -37,33 +37,45 @@ ws = []
 for f in sorted(glob.glob(os.path.join(here, 'asr', 'pieces-*.json'))):
   for p in json.load(open(f, encoding='utf8')):
     pw = [w for w in (p['words'] or []) if norm(w['w']) and p['from'] - .05 <= w['s'] <= p['to'] + .05]
-    if len(pw) > 3 and len(set(w['s'] for w in pw)) < len(pw) / 2: pw = []   # Whisper looped on this piece
+    from collections import Counter
+    rep = Counter(w['s'] for w in pw); pw = [w for w in pw if rep[w['s']] < 3]   # Whisper's stuck words share one time
+    if len(pw) > 3 and (len(set(w['s'] for w in pw)) < len(pw) / 2 or len(pw) / max(.3, p['to'] - p['from']) > 7): pw = []   # Whisper looped on this piece
     ws += pw
 ws.sort(key=lambda w: w['s'])
 dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voice], capture_output=True, text=True).stdout)
 n, m = len(mine), len(ws); print('script words', n, 'whisper words', m, 'voice', round(dur, 1), 's')
-# banded DP (the two sequences run in the same order)
-INF = 1e9; band = 240
-D = [dict() for _ in range(n + 1)]; B = [dict() for _ in range(n + 1)]; D[0][0] = 0
-for i in range(n + 1):
-  c0 = i * m / max(1, n)
-  for j in range(max(0, int(c0 - band)), min(m, int(c0 + band)) + 1):
-    v = D[i].get(j)
-    if v is None: continue
-    if i < n and j < m:
-      c = v + (1 - sim(mine[i][2], ws[j]['w']))
-      if c < D[i + 1].get(j + 1, INF): D[i + 1][j + 1] = c; B[i + 1][j + 1] = (i, j, 'm')
-    if i < n:
-      c = v + .75
-      if c < D[i + 1].get(j, INF): D[i + 1][j] = c; B[i + 1][j] = (i, j, 'i')
-    if j < m:
-      c = v + .55
-      if c < D[i].get(j + 1, INF): D[i][j + 1] = c; B[i][j + 1] = (i, j, 'd')
-i, j, match = n, m, [None] * n
-while i > 0 or j > 0:
-  pi_, pj, op = B[i][j]
-  if op == 'm' and sim(mine[i - 1][2], ws[j - 1]['w']) > .3: match[i - 1] = pj
-  i, j = pi_, pj
+# hard reel edges: every reel ends on "…الـvirus الجاي"; the next one opens with the "Reel N  Name  Year" announcement
+ENDS = [j for j in range(1, m) if re.fullmatch(r'(ال)?(جاي|جي|جديد)', norm(ws[j]['w'])) and 'فيروس' in norm(ws[j - 1]['w'])]
+nre = len(set(x[0] for x in mine))
+if len(ENDS) != nre: sys.exit(f'found {len(ENDS)} reel endings, expected {nre}: ' + ', '.join(f"{ws[j]['s']:.1f}" for j in ENDS))
+WIN, ANN = [], []
+for r in range(nre):
+  j0 = ENDS[r - 1] + 1 if r else 0
+  yr = [j for j in range(j0, min(j0 + 9, m)) if re.search(r'(19|20)\d\d', ws[j]['w'])]
+  ja = yr[0] + 1 if yr else j0
+  ANN.append(ws[ja - 1]['e'] + .05 if ja > j0 else 0); WIN.append((ja, ENDS[r] + 1))
+def align(mi, wj0, wj1):
+  sub = ws[wj0:wj1]; n_, m_ = len(mi), len(sub); INF = 1e9
+  D = [[INF] * (m_ + 1) for _ in range(n_ + 1)]; B = [[None] * (m_ + 1) for _ in range(n_ + 1)]; D[0][0] = 0
+  for i in range(n_ + 1):
+    for j in range(m_ + 1):
+      v = D[i][j]
+      if v >= INF: continue
+      if i < n_ and j < m_:
+        c = v + (1 - sim(mine[mi[i]][2], sub[j]['w']))
+        if c < D[i + 1][j + 1]: D[i + 1][j + 1] = c; B[i + 1][j + 1] = (i, j, 'm')
+      if i < n_ and v + .75 < D[i + 1][j]: D[i + 1][j] = v + .75; B[i + 1][j] = (i, j, 'i')
+      if j < m_ and v + .55 < D[i][j + 1]: D[i][j + 1] = v + .55; B[i][j + 1] = (i, j, 'd')
+  i, j, res = n_, m_, {}
+  while i > 0 or j > 0:
+    pi_, pj, op = B[i][j]
+    if op == 'm' and sim(mine[mi[i - 1]][2], sub[j - 1]['w']) > .3: res[mi[i - 1]] = wj0 + pj
+    i, j = pi_, pj
+  return res
+match = [None] * n
+for r in range(nre):
+  mi = [k for k in range(n) if mine[k][0] == r + 1]
+  for k, jj in align(mi, *WIN[r]).items(): match[k] = jj
 st = [ws[match[k]]['s'] if match[k] is not None else None for k in range(n)]
 for k in range(1, n):
   if st[k] is not None:
@@ -78,8 +90,10 @@ for (k0, t0), (k1, t1) in zip(anchors, anchors[1:]):
 for rn in sorted(set(x[0] for x in mine)):
   ks = [k for k in range(n) if mine[k][0] == rn]; mk = [k for k in ks if match[k] is not None]
   if not mk: continue
-  for k in range(mk[0] - 1, ks[0] - 1, -1): st[k] = st[k + 1] - (.06 + .075 * L[k])
-  for k in range(mk[-1] + 1, ks[-1] + 1): st[k] = st[k - 1] + (.06 + .075 * L[k - 1])
+  t0 = max(ANN[rn - 1], st[mk[0]] - sum(.06 + .075 * L[k] for k in range(ks[0], mk[0])) - .3)
+  for k in range(ks[0], mk[0]): st[k] = t0 + (st[mk[0]] - t0) * sum(L[ks[0]:k]) / (sum(L[ks[0]:mk[0]]) or 1)
+  t1 = ws[ENDS[rn - 1]]['e']
+  for k in range(mk[-1] + 1, ks[-1] + 1): st[k] = st[mk[-1]] + (t1 - .25 - st[mk[-1]]) * sum(L[mk[-1]:k]) / (sum(L[mk[-1]:ks[-1] + 1]) or 1)
 en = []
 for k in range(n):
   e = st[k + 1] if k + 1 < n and mine[k + 1][0] == mine[k][0] else min(dur, st[k] + .06 + .075 * L[k])
@@ -89,7 +103,7 @@ sil = json.load(open(os.path.join(here, 'asr', 'silences.json')))['sil'] if os.p
 report = []
 for r in R:
   ks = [k for k in range(n) if mine[k][0] == r['n']]
-  a, b = max(0, st[ks[0]] - .2), min(dur, en[ks[-1]] + .25)
+  a, b = max(0, ANN[r['n'] - 1] - .02, st[ks[0]] - .2), min(dur, ws[ENDS[r['n'] - 1]]['e'] + .25)
   # keep segments: shorten pauses > .7 s inside the piece to .45 s
   segs, cur = [], a
   for s0, s1 in sil:
