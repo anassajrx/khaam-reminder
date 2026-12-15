@@ -1,0 +1,39 @@
+# Download a YouTube video on GitHub's machines (YouTube blocks the studio container) and cut windows from it.
+# A push that changes studio/clips/request.json starts it:
+#   {"id":"short-name","url":"https://youtube...","windows":[["0:55","1:15"],...]}
+# The windows (720p, with audio) and info.json are committed back to studio/clips/out/<id>/.
+name: clip-cut
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/clips/request.json']
+  workflow_dispatch:
+permissions: { contents: write }
+env: { BR: video-studio, D: studio/clips }
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q -U yt-dlp
+      - name: Download and cut
+        run: |
+          ID=$(jq -r .id $D/request.json); URL=$(jq -r .url $D/request.json)
+          OUT=$D/out/$ID; rm -rf "$OUT"; mkdir -p "$OUT"
+          yt-dlp -f 'bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]' --merge-output-format mp4 \
+            -o /tmp/src.mp4 --write-info-json "$URL" 2>&1 | tail -20 | tee "$OUT/run.log"
+          cp /tmp/src.info.json "$OUT/info.json" || true
+          n=0
+          jq -c '.windows[]' $D/request.json | while read -r w; do
+            n=$((n+1)); A=$(echo "$w" | jq -r '.[0]'); B=$(echo "$w" | jq -r '.[1]')
+            ffmpeg -v error -y -ss "$A" -to "$B" -i /tmp/src.mp4 -c:v libx264 -crf 23 -preset veryfast -c:a aac -b:a 128k \
+              "$OUT/w$n-${A/:/m}.mp4"
+          done
+          ls -la "$OUT"
+      - name: Commit back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/out
+          git commit -m "Clip windows [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q origin $BR && git push origin HEAD:$BR && break; sleep 5; done
