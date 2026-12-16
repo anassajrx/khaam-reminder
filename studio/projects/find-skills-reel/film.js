@@ -8,10 +8,12 @@ const { clamp, lerp, ease, out, back, rnd, rr, dot, line } = K;
 const TAU = Math.PI * 2;
 export const strip = w => w.replace(/[ً-ْـ،.…؟?:!,"«»'’]/g, '').toLowerCase();
 const PANEL = { x: 46, y: 168, w: 988, h: 684 };
-const CAP = { y: 908, size: 66 };
+const CAP = { y: 926, size: 58 };
 const GOLD = '#FFC94A';
 // minimalist background: one flat muted purple with a very soft lift in the middle (no grid, no glow, no vignette)
-let BGC = null; function bgMin(g, mk) { if (!BGC) { BGC = mk(1080, 1920); const q = BGC.getContext('2d'); const gr = q.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#2A1D45'); gr.addColorStop(1, '#1E1433'); q.fillStyle = gr; q.fillRect(0, 0, 1080, 1920); } g.drawImage(BGC, 0, 0); }
+let BGC = null; function bgMin(g, mk) { if (!BGC) { BGC = mk(1080, 1920); const q = BGC.getContext('2d'); const gr = q.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#F6F1E8'); gr.addColorStop(1, '#EDE5D8'); q.fillStyle = gr; q.fillRect(0, 0, 1080, 1920);
+  q.strokeStyle = 'rgba(120,95,70,.07)'; q.lineWidth = 1.5; for (let x = 0; x <= 1080; x += 54) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, 1920); q.stroke(); } for (let y = 0; y <= 1920; y += 54) { q.beginPath(); q.moveTo(0, y); q.lineTo(1080, y); q.stroke(); } }
+  g.drawImage(BGC, 0, 0); }
 const Z = (g, x, y, w, h, z, fn) => { g.save(); g.translate(x, y); g.scale(z, z); fn(0, 0, w / z, h / z); g.restore(); };
 
 // ---------------------------------------------------------------- Morocco (stylised outline, lon/lat)
@@ -20,9 +22,9 @@ const MA = [[-5.8, 35.8], [-4.4, 35.2], [-2.9, 35.3], [-2.2, 35.1], [-1.75, 34.7
 function morocco(g, cx, cy, sc, k, t) {
   const P = ([lo, la]) => [cx + (lo + 9.1) * sc, cy - (la - 28.6) * sc * 1.1];
   g.save(); g.globalAlpha = clamp(k * 2); g.beginPath(); MA.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
-  g.fillStyle = '#1A0B33'; g.fill(); g.shadowColor = '#B44CFF'; g.shadowBlur = 30; g.lineWidth = 5; g.strokeStyle = '#C77DFF'; g.stroke(); g.shadowBlur = 0;
+  g.fillStyle = '#26242A'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#D97757'; g.stroke();
   // faint dots inside
-  g.save(); g.clip(); g.fillStyle = 'rgba(199,125,255,.16)'; for (let x = cx - 10 * sc; x < cx + 10 * sc; x += 22) for (let y = cy - 9 * sc; y < cy + 9 * sc; y += 22) g.fillRect(x, y, 4, 4); g.restore();
+  g.save(); g.clip(); g.fillStyle = 'rgba(217,119,87,.16)'; for (let x = cx - 10 * sc; x < cx + 10 * sc; x += 22) for (let y = cy - 9 * sc; y < cy + 9 * sc; y += 22) g.fillRect(x, y, 4, 4); g.restore();
   // only three lights
   [[-7.6, 33.6, 0], [-8.0, 31.6, .25], [-5.8, 35.7, .5]].forEach(([lo, la, d]) => { const [x, y] = P([lo, la]); const kk = back(clamp((k - .25 - d) / .3)); if (kk <= 0) return;
     const pul = .7 + .3 * Math.sin(t * 7 + d * 9); g.save(); g.globalAlpha = clamp(kk); const gr = g.createRadialGradient(x, y, 0, x, y, 30 * kk); gr.addColorStop(0, `rgba(255,214,90,${pul})`); gr.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = gr; g.fillRect(x - 40, y - 40, 80, 80);
@@ -34,14 +36,14 @@ function morocco(g, cx, cy, sc, k, t) {
 function phoneProp(g, x, y, s, rot = 0, glow = 1, scr = null) {
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
   rr(g, -28, -52, 56, 104, 11); g.fillStyle = '#121216'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
-  rr(g, -23, -46, 46, 92, 7); const gr = g.createLinearGradient(0, -46, 0, 46); gr.addColorStop(0, `rgba(170,110,255,${.5 + .5 * glow})`); gr.addColorStop(1, `rgba(90,40,200,${.6 + .4 * glow})`); g.fillStyle = gr; g.fill();
+  rr(g, -23, -46, 46, 92, 7); const gr = g.createLinearGradient(0, -46, 0, 46); gr.addColorStop(0, `rgba(240,180,143,${.6 + .4 * glow})`); gr.addColorStop(1, `rgba(217,119,87,${.7 + .3 * glow})`); g.fillStyle = gr; g.fill();
   if (scr) scr(g); else { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-20 + j * 14, -38 + i * 22, 12, 19); } }
   g.restore();
 }
 function couch(g, cx, y, w) {
-  g.save(); const h = 170; rr(g, cx - w / 2, y - h, w, h, 34); g.fillStyle = '#5B3E8E'; g.fill(); g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke();
-  rr(g, cx - w / 2 + 50, y - 40, w - 100, 70, 18); g.fillStyle = '#6E4FA6'; g.fill(); g.stroke();
-  for (const d of [-1, 1]) { rr(g, cx + d * (w / 2 - 30) - 45, y - 110, 90, 150, 30); g.fillStyle = '#4A3178'; g.fill(); g.stroke(); }
+  g.save(); const h = 170; rr(g, cx - w / 2, y - h, w, h, 34); g.fillStyle = '#C98F6E'; g.fill(); g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke();
+  rr(g, cx - w / 2 + 50, y - 40, w - 100, 70, 18); g.fillStyle = '#D9A587'; g.fill(); g.stroke();
+  for (const d of [-1, 1]) { rr(g, cx + d * (w / 2 - 30) - 45, y - 110, 90, 150, 30); g.fillStyle = '#B87C5C'; g.fill(); g.stroke(); }
   g.fillStyle = C.ink; g.fillRect(cx - w / 2 + 60, y + 30, 18, 30); g.fillRect(cx + w / 2 - 78, y + 30, 18, 30);
   g.restore();
 }
@@ -94,7 +96,7 @@ const SCENES = [
       // the IG screen at the top, as a big phone screen
       const sx = 170, sy = 190, sw = 740, sh = 650, ent = out(clamp(lt / .35));
       g.save(); g.translate(0, (1 - ent) * -120); g.globalAlpha = clamp(ent * 2);
-      g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; rr(g, sx - 14, sy - 14, sw + 28, sh + 28, 46); g.fillStyle = '#0C0C10'; g.fill(); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = '#4B4458'; g.stroke();
+      g.shadowColor = 'rgba(60,40,20,.3)'; g.shadowBlur = 50; g.shadowOffsetY = 20; rr(g, sx - 14, sy - 14, sw + 28, sh + 28, 46); g.fillStyle = '#0C0C10'; g.fill(); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = '#4B4458'; g.stroke();
       g.save(); A.clipBox(g, sx, sy, sw, sh, 34);
       if (lt < tCom) { const n = 3 + Math.floor(clamp((lt - .1) / (tCom - .3)) * 12), frac = ((lt - .1) / (tCom - .3) * 12) % 1; Z(g, sx, sy, sw, sh, 1.3, (a, b, ww, hh) => A.igSaved(g, a, b, ww, hh, { n, pop: clamp(frac * 2.5), scroll: Math.max(0, (Math.ceil(n / 3) - 2) * 286) }));
         // bookmark tap toast
@@ -134,7 +136,7 @@ const SCENES = [
       c.anass({ x: ax, y: 1505 + shakeY * 0, s: .98, face: -1, legs: [[-stepA * .6 - 6, -stepA * .3], [stepA * .6 + 6, stepA * .3]], lean: laugh ? -8 : 4,
         arms: patting ? [[-20, 40], [-118, -96 + Math.sin(lt * 30) * 10]] : grabbed ? [[-20, 40], [-150, -175]] : [[-30, 60], [30, 120]], eyes: laugh ? 'happy' : 'n', mouth: laugh ? 'grin' : c.mouthA, bob: -shakeY,
         phone: grabbed ? 'hand' : null });
-      if (laugh && lt > .1) { g.save(); g.globalAlpha = clamp((lt - .1) / .15) * clamp((tPat + .3 - lt) / .2); K.bigText(g, 'هههه', 860, 990, 70, '#FFD23F', { maxW: 300 }); g.restore(); }
+      if (laugh && lt > .1) { g.save(); g.globalAlpha = clamp((lt - .1) / .15) * clamp((tPat + .3 - lt) / .2); K.bigText(g, 'هههه', 860, 990, 70, '#D97757', { maxW: 300, stroke: '#FFFFFF' }); g.restore(); }
     } },
   // 3 — a gold skill card rises from the phone; then Morocco with only three lights
   { fx: [['كاين', 'rise'], ['أقوى', 'sparkle'], ['لـClaude', 'pop'], ['شفتها', 'sparkle', .1], ['والمشكل', 'whoosh', -.05], ['والمشكل', 'pop', .2], ['قليل', 'ding', .1], ['عارفينها', 'ding', .1], ['فالمغرب', 'ding']],
@@ -149,7 +151,7 @@ const SCENES = [
         g.save(); g.translate(x + w / 2, y + h / 2); g.scale(lerp(1.4, 1, out(mk)), lerp(1.4, 1, out(mk))); g.translate(-x - w / 2, -y - h / 2);
         morocco(g, x + w * .52, y + h * .52, 38, clamp((lt - tMap) / 1.6), c.t); g.restore();
         if (qk > 0 && lt < W('قليل') + .1) { g.save(); g.translate(x + w / 2, y + h / 2); g.scale(qk, qk); K.bigText(g, '؟', 0, 0, 300, '#FFD23F', { glow: '#FFD23F' }); g.restore(); }
-        const nk = c.pop('عارفينها', .4); if (nk > 0) { g.save(); g.translate(x + w - 170, y + 130); g.scale(nk, nk); rr(g, -120, -48, 240, 96, 20); g.fillStyle = '#1A0B33'; g.fill(); g.lineWidth = 4; g.strokeStyle = GOLD; g.stroke(); A.T(g, 'only 3', 0, 2, 42, GOLD, { align: 'center', w: 800 }); g.restore(); }
+        const nk = c.pop('عارفينها', .4); if (nk > 0) { g.save(); g.translate(x + w - 170, y + 130); g.scale(nk, nk); rr(g, -120, -48, 240, 96, 20); g.fillStyle = '#26242A'; g.fill(); g.lineWidth = 4; g.strokeStyle = GOLD; g.stroke(); A.T(g, 'only 3', 0, 2, 42, GOLD, { align: 'center', w: 800 }); g.restore(); }
       } },
     chars(c) { const { lt, W } = c; const shrug = lt > W('والمشكل') && lt < W('قليل') + .4;
       c.anass({ pose: lt > W('قليل') ? 'point' : 'talk' }); c.simo({ eyes: lt > W('أقوى') && lt < W('والمشكل') ? 'wide' : 'half', arms: shrug ? [[-60, -150], [60, 150]] : null, mouth: shrug ? 'o' : 0 }); } },
@@ -158,7 +160,7 @@ const SCENES = [
     screen(c, x, y, w, h) { const { g, lt, W } = c; const tWall = W('وكتلقى') - .05;
       if (lt < tWall) { const z = lerp(1.0, 1.12, lt / tWall); g.save(); g.translate(x + w / 2, y + h * .6); g.scale(z, z); g.translate(-x - w / 2, -y - h * .6);
         // desk + laptop + engineer
-        g.fillStyle = '#2A1650'; g.fillRect(x, y + h * .78, w, h * .22); rr(g, x + 120, y + h * .66, w - 240, 26, 8); g.fillStyle = '#6B4B2E'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
+        g.fillStyle = '#26242A'; g.fillRect(x, y + h * .78, w, h * .22); rr(g, x + 120, y + h * .66, w - 240, 26, 8); g.fillStyle = '#6B4B2E'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
         c.fig('engineer', { x: x + w * .34, y: y + h * .95, s: .62, face: 1, arms: [[-60 + Math.sin(c.t * 22) * 6, -110], [60 - Math.sin(c.t * 19) * 6, 105]], eyes: 'n', mouth: 'smirk', look: [8, 6] });
         // laptop (from behind, glowing)
         g.save(); g.translate(x + w * .62, y + h * .66); rr(g, -150, -190, 300, 190, 12); g.fillStyle = '#C9CDD4'; g.fill(); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke(); dot(g, 0, -95, 16, '#fff'); g.restore();
@@ -168,8 +170,8 @@ const SCENES = [
       else { const lk = lt - tWall; const cols = 4, cw = (w - 100) / cols, ch = 118;
         SKILLS_WALL.forEach((n, i) => { const r = Math.floor(i / cols), cc = i % cols, bx = x + 50 + cc * cw, by = y + 70 + r * (ch + 24); const kk = back(clamp((lk - i * .03) / .3)); if (kk <= 0) return;
           const hit = n === 'stripe-payments' && lt > W('محتاجها'); g.save(); g.translate(bx + cw / 2, by + ch / 2); g.scale(kk * (hit ? 1.12 : 1), kk * (hit ? 1.12 : 1));
-          rr(g, -cw / 2 + 8, -ch / 2, cw - 16, ch, 16); g.fillStyle = hit ? '#123D25' : '#1B1030'; g.fill(); g.lineWidth = hit ? 6 : 3; g.strokeStyle = hit ? '#39FF88' : '#6A2FB8'; g.stroke();
-          A.T(g, 'SKILL', -cw / 2 + 30, -26, 16, hit ? '#39FF88' : '#B07CFF', { w: 800, font: FONTS.mono }); A.T(g, n, -cw / 2 + 30, 14, 22, '#fff', { w: 700, font: FONTS.mono, maxW: cw - 56 }); g.restore(); });
+          rr(g, -cw / 2 + 8, -ch / 2, cw - 16, ch, 16); g.fillStyle = hit ? '#123D25' : '#2A2830'; g.fill(); g.lineWidth = hit ? 6 : 3; g.strokeStyle = hit ? '#39FF88' : '#4A4650'; g.stroke();
+          A.T(g, 'SKILL', -cw / 2 + 30, -26, 16, hit ? '#39FF88' : '#D97757', { w: 800, font: FONTS.mono }); A.T(g, n, -cw / 2 + 30, 14, 22, '#fff', { w: 700, font: FONTS.mono, maxW: cw - 56 }); g.restore(); });
         // magnifier path: sweeps left-right across rows, ends on the stripe card (index 0)
         const p = clamp(lk / (W('محتاجها') - tWall + .1)); const pts = [[x + w * .85, y + 470], [x + w * .2, y + 470], [x + w * .8, y + 330], [x + w * .25, y + 190], [x + 50 + cw / 2, y + 70 + ch / 2]];
         const seg = Math.min(3, Math.floor(p * 4)), u = ease(p * 4 - seg); const mx = lerp(pts[seg][0], pts[seg + 1][0], u), my = lerp(pts[seg][1], pts[seg + 1][1], u);
@@ -206,7 +208,7 @@ const SCENES = [
         const scroll = pk < 1.2 ? 400 * Math.sin(Math.PI * clamp(pk / 1.2)) * (1 - pk / 1.2 * .3) + 250 * ease(clamp(pk / 1.2)) : 250 * (1 - ease(clamp((pk - 1.2) / .35))) + 0;
         Z(g, x + 10, y + 10, w - 20, h - 20, 1.4, (a, b, ww, hh) => A.skillsPage(g, a, b, ww, hh, RESULTS, { query: 'stripe payments', scroll, hi }));
         // motion streaks while it scrolls fast
-        if (pk < 1.2) { g.save(); g.globalAlpha = .25 * Math.sin(Math.PI * clamp(pk / 1.2)); for (let i = 0; i < 6; i++) { g.fillStyle = '#B07CFF'; g.fillRect(x + 40 + i * 160, y + 80, 6, h - 120); } g.restore(); }
+        if (pk < 1.2) { g.save(); g.globalAlpha = .18 * Math.sin(Math.PI * clamp(pk / 1.2)); for (let i = 0; i < 6; i++) { g.fillStyle = '#D97757'; g.fillRect(x + 40 + i * 160, y + 80, 6, h - 120); } g.restore(); }
       } },
     chars(c) { const chill = c.lt > c.W('وكيدير'); c.anass(chill ? { arms: [[-150, 112], [150, -112]], lean: -6, mouth: c.mouthA, eyes: c.lt > c.W('بوحدو') ? 'happy' : 'n' } : { pose: 'point' });
       c.simo({ eyes: chill ? 'wide' : 'half', look: [0, -10] }); } },
@@ -296,7 +298,7 @@ export async function init(canvas, opt = {}) {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); for (let a = 0; a < 8; a++) { const dx = Math.cos(a * Math.PI / 4) * r, dy = Math.sin(a * Math.PI / 4) * r; g.drawImage(HS, bx, by, bw, bh, bx + dx, by + dy, bw, bh); }
     g.drawImage(HB, bx, by, bw, bh, bx, by, bw, bh); g.restore();
   }
-  const fig = (who, P, t) => { const s = P.s ?? 1; halo(q => K.stick(q, who, { blink: blink(t, P.x * .01), ...P }), [P.x - 360 * s, P.y - 700 * s, 720 * s, 760 * s]); };
+  const fig = (who, P, t) => { K.stick(g, who, { blink: blink(t, P.x * .01), ...P }); };
   const SPLIT = { anass: { x: 330, y: 1505, s: .8, face: 1 }, simo: { x: 760, y: 1505, s: .78, face: -1 } };
   function anassFig(t, o = {}, split = true) {
     const B = split ? SPLIT.anass : {}; const x = o.x ?? B.x, y = o.y ?? B.y, s = o.s ?? B.s, face = o.face ?? B.face, pose = o.pose;
@@ -328,9 +330,9 @@ export async function init(canvas, opt = {}) {
     let tot = list.reduce((a, o) => a + o.wd, 0) + sp * (list.length - 1); const sc0 = Math.min(1, 960 / tot); const order = []; let run = [];
     for (const o of list) { if (/^[A-Za-z0-9.$,'’\-]+$/.test(o.txt)) run.push(o); else { order.push(...run.reverse()); run = []; order.push(o); } } order.push(...run.reverse());
     const ent = back(clamp((t - ws[0].t + .08) / .2)); g.translate(540, CAP.y); g.scale(sc0 * (.8 + .2 * ent), sc0 * (.8 + .2 * ent)); let x = tot / 2;
+    g.save(); g.shadowColor = 'rgba(40,25,10,.3)'; g.shadowBlur = 24; g.shadowOffsetY = 8; rr(g, -tot / 2 - 40, -CAP.size * .78, tot + 80, CAP.size * 1.56, CAP.size * .5); g.fillStyle = '#141414'; g.fill(); g.restore();
     for (const o of order) { const cur = t >= o.t - .04 && t < (o.te + .06) || (t >= o.t && o === ws.at(-1)); const cx = x - o.wd / 2; const sc = cur ? 1.08 : 1;
-      g.save(); g.font = FW(o); g.translate(cx, 0); g.scale(sc, sc); g.textAlign = 'center'; g.direction = /[\u0600-\u06FF]/.test(o.txt) ? 'rtl' : 'ltr'; g.lineWidth = CAP.size * .22; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,4,20,.96)'; g.strokeText(o.txt, 0, 0);
-      g.fillStyle = cur ? C.yellow : t < o.t ? 'rgba(255,255,255,.62)' : '#fff'; g.fillText(o.txt, 0, 0); g.restore(); x -= o.wd + sp; }
+      g.save(); g.font = FW(o); g.translate(cx, 0); g.scale(sc, sc); g.textAlign = 'center'; g.direction = /[\u0600-\u06FF]/.test(o.txt) ? 'rtl' : 'ltr'; g.fillStyle = cur ? '#FFD23F' : t < o.t ? 'rgba(255,255,255,.55)' : '#fff'; g.fillText(o.txt, 0, 0); g.restore(); x -= o.wd + sp; }
     g.restore();
   }
 
@@ -352,12 +354,12 @@ export async function init(canvas, opt = {}) {
     } else {
       // split: screen panel on top (its own punch-ins), characters below
       const P = PANEL; g.save(); g.translate(0, (1 - out(ent)) * -40);
-      rr(g, P.x, P.y, P.w, P.h, 30); g.fillStyle = '#140C24'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.14)'; g.stroke();
+      g.shadowColor = 'rgba(60,40,20,.28)'; g.shadowBlur = 60; g.shadowOffsetY = 24; rr(g, P.x, P.y, P.w, P.h, 34); g.fillStyle = '#1B1A1F'; g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0;
       g.save(); A.clipBox(g, P.x + 3, P.y + 3, P.w - 6, P.h - 6, 27); const zz = z * (1 + .03 * settle) * lerp(1.08, 1, out(ent));
       g.translate(540, P.y + P.h / 2); g.scale(zz, zz); g.translate(-540 + ox * .4, -(P.y + P.h / 2) + oy * .4); def.screen(c, P.x + 14, P.y + 14, P.w - 28, P.h - 28); g.restore();
       g.restore();
       // floor glow under the characters
-      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(120, 1508, 840, 3);
+      
       def.chars(c);
     }
     if (SHAKE > 0) { const sx = (rnd(t * 97) - .5) * SHAKE * 2, sy = (rnd(t * 53 + 1) - .5) * SHAKE * 2; const tmp = mk(1080, 1920); tmp.getContext('2d').drawImage(canvas, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); bgMin(g, mk); g.drawImage(tmp, sx, sy); }
