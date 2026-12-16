@@ -7,3 +7,5 @@ GlobalFonts.registerFromPath(F + 'readex-pro/files/readex-pro-latin-700-normal.w
 for (const w of [500, 600, 700]) GlobalFonts.registerFromPath(F + `inter/files/inter-latin-${w}-normal.woff2`, 'Inter');
 GlobalFonts.registerFromPath('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 'DejaVu Sans Mono');
 GlobalFonts.registerFromPath('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 'DejaVu Sans');
+GlobalFonts.registerFromPath(F + 'instrument-serif/files/instrument-serif-latin-400-normal.woff2', 'Instrument Serif');
+GlobalFonts.registerFromPath(F + 'instrument-serif/files/instrument-serif-latin-400-italic.woff2', 'Instrument Serif Italic');

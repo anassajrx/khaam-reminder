@@ -150,3 +150,44 @@ export function skillsPage(g, x, y, w, h, rows, o = {}) {
     T(g, r.installs, x + w - 34, ry + rh / 2, 17, '#D4D4D4', { align: 'right', font: MONO }); g.restore(); });
   g.restore(); g.restore();
 }
+
+// ---------------------------------------------------------------- the Vercel logomark (official path, vercel.com/design/brands via simple-icons)
+const VERCEL_PATH = 'M24 22.525H0l12-21.05 12 21.05z';
+export function vercelMark(g, x, y, size, col = '#fff') { g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24); g.fillStyle = col; g.beginPath(); g.moveTo(24, 22.525); g.lineTo(0, 22.525); g.lineTo(12, 1.475); g.closePath(); g.fill(); g.restore(); }
+export function vercelChip(g, x, y, s = 1, k = 1) { if (k <= 0) return; g.save(); g.globalAlpha = clamp(k * 1.5); g.translate(x, y); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+  box(g, -92, -30, 184, 60, 30, '#000'); g.shadowBlur = 0; g.shadowOffsetY = 0; vercelMark(g, -52, -1, 26, '#fff'); T(g, 'Vercel', -30, 1, 26, '#fff', { w: 700 }); g.restore(); }
+
+// ---------------------------------------------------------------- skills.sh, as the live site lays it out (dark, mono block logo, leaderboard)
+const PIX = { S: ['01111', '10000', '01110', '00001', '11110'], K: ['10001', '10010', '11100', '10010', '10001'], I: ['11111', '00100', '00100', '00100', '11111'], L: ['10000', '10000', '10000', '10000', '11111'] };
+const TOP = [['find-skills', 'vercel-labs/skills', '4.8M'], ['agent-browser', 'vercel-labs/agent-browser', '2.1M'], ['design-mobile-apps', 'designed-by-ai/skills', '2.0M'], ['hyperframes-cli', 'heygen-com/hyperframes', '2.0M'], ['hyperframes', 'heygen-com/hyperframes', '1.9M'], ['media-use', 'heygen-com/hyperframes', '1.8M'], ['reddit-automation', 'flowkit-labs/skills', '1.7M'], ['grill-me', 'mattpocock/skills', '1.7M']];
+function spark(g, x, y, w, h, seed, col) { g.beginPath(); for (let i = 0; i <= 16; i++) { const v = .3 + .5 * rnd(seed * 31 + i) + i / 40; const px = x + i / 16 * w, py = y + h - v * h; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.lineWidth = 1.8; g.strokeStyle = col; g.stroke(); }
+export function skillsReal(g, x, y, w, h, o = {}) {
+  g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 14; box(g, x, y, w, h, 14, '#000'); g.shadowBlur = 0; g.shadowOffsetY = 0; clipBox(g, x, y, w, h, 14);
+  // browser chrome (one tab + address bar)
+  g.fillStyle = '#161616'; g.fillRect(x, y, w, 84); [['#FF5F57', 0], ['#FEBC2E', 1], ['#28C840', 2]].forEach(([c, i]) => dot(g, x + 20 + i * 19, y + 21, 6, c));
+  box(g, x + 84, y + 6, 200, 34, 9, '#000'); vercelMark(g, x + 104, y + 23, 12, '#fff'); T(g, 'Skills', x + 120, y + 23, 13, '#EDEDED', { w: 500 }); T(g, '×', x + 266, y + 23, 15, '#777');
+  box(g, x + 14, y + 48, w - 28, 28, 14, '#0B0B0B', '#2A2A2A', 1); T(g, 'skills.sh' + (o.query ? '/?q=' + o.query.replace(/ /g, '+') : ''), x + 34, y + 62, 13, '#A1A1A1', { maxW: w - 80 });
+  g.save(); clipBox(g, x, y + 84, w, h - 84); g.translate(0, -(o.scroll ?? 0)); let cy = y + 84;
+  // site header
+  vercelMark(g, x + 30, cy + 30, 16, '#fff'); T(g, '/', x + 46, cy + 30, 16, '#555'); T(g, 'Skills', x + 60, cy + 30, 15, '#EDEDED', { w: 600 });
+  ['Packs', 'Topics', 'Official', 'Audits', 'Docs'].forEach((n, i) => T(g, n, x + w - 26 - (4 - i) * 64, cy + 30, 12.5, '#A1A1A1', { align: 'right' }));
+  g.fillStyle = '#1F1F1F'; g.fillRect(x, cy + 58, w, 1); cy += 84;
+  // block letters SKILLS
+  const ps = 7.5; let lx = x + 28; for (const ch of 'SKILLS') { PIX[ch].forEach((row, r) => [...row].forEach((b, cc) => { if (b === '1') { g.fillStyle = '#EDEDED'; g.fillRect(lx + cc * ps, cy + r * ps, ps - 1, ps - 1); } })); lx += 6 * ps; }
+  cy += 5 * ps + 34; T(g, 'The Open Agent Skills Ecosystem', x + 28, cy, 23, '#EDEDED', { w: 700, maxW: w - 56 }); cy += 30;
+  T(g, 'Skills are reusable capabilities for AI agents.', x + 28, cy, 13.5, '#A1A1A1', { maxW: w - 56 }); cy += 34;
+  T(g, 'TRY IT NOW', x + 28, cy, 11, '#777', { w: 600 }); cy += 22; box(g, x + 28, cy - 2, Math.min(330, w - 56), 36, 8, '#0B0B0B', '#2A2A2A', 1); T(g, '$ npx skills add <owner/repo>', x + 42, cy + 16, 14, '#EDEDED', { font: MONO }); cy += 64;
+  T(g, 'Skills Leaderboard', x + 28, cy, 19, '#EDEDED', { w: 700 }); cy += 30;
+  box(g, x + 28, cy - 2, w - 56, 36, 8, '#0B0B0B', o.query ? '#555' : '#2A2A2A', 1); T(g, o.query || 'Search skills...', x + 44, cy + 16, 14, o.query ? '#fff' : '#666', { font: o.query ? MONO : UI });
+  if (o.query && o.caret) { g.fillStyle = '#fff'; g.fillRect(x + 46 + tw(g, o.query, 14, 500, MONO), cy + 6, 2, 20); }
+  box(g, x + w - 52, cy + 6, 18, 20, 4, null, '#444', 1); T(g, '/', x + w - 43, cy + 16, 12, '#888', { align: 'center' }); cy += 52;
+  [o.query ? `Results (${(o.rows ?? []).length})` : 'All Time (1,739,734)', 'Trending (24h)', 'Hot'].forEach((t, i) => { const tx = x + 28 + [0, o.query ? 120 : 170, o.query ? 250 : 300][i]; T(g, t, tx, cy, 13, i ? '#777' : '#EDEDED', { w: i ? 500 : 600 }); if (!i) { g.fillStyle = '#EDEDED'; g.fillRect(tx, cy + 13, tw(g, t, 13, 600), 2); } });
+  cy += 34; T(g, '#', x + 30, cy, 11, '#777'); T(g, 'SKILL', x + 60, cy, 11, '#777', { w: 600 }); T(g, '8W ACTIVITY', x + w - 210, cy, 11, '#777', { w: 600 }); T(g, 'INSTALLS', x + w - 28, cy, 11, '#777', { align: 'right', w: 600 }); cy += 16;
+  const rows = o.rows ?? TOP;
+  rows.forEach((r, i) => { const ry = cy + i * 54, hk = (o.hi ?? [])[i] ?? 0; g.save();
+    if (hk > 0) { g.translate(0, -5 * hk); g.shadowColor = `rgba(217,119,87,${.5 * hk})`; g.shadowBlur = 24 * hk; box(g, x + 18, ry + 2, w - 36, 50, 10, `rgba(28,20,16,${hk})`, `rgba(217,119,87,${hk})`, 2); g.shadowBlur = 0; }
+    else { g.fillStyle = '#1A1A1A'; g.fillRect(x + 28, ry + 53, w - 56, 1); }
+    T(g, String(i + 1), x + 30, ry + 27, 13, '#777', { font: MONO }); T(g, r[0], x + 60, ry + 19, 15, '#EDEDED', { w: 700, maxW: w - 330 }); T(g, r[1], x + 60, ry + 37, 11.5, '#777', { maxW: w - 330 });
+    spark(g, x + w - 210, ry + 14, 90, 24, i + (o.query ? 50 : 0), hk > 0 ? '#D97757' : '#555'); T(g, r[2], x + w - 28, ry + 27, 14, '#EDEDED', { align: 'right', font: MONO }); g.restore(); });
+  g.restore(); g.restore();
+}
