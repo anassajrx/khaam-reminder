@@ -219,7 +219,7 @@ const SCENES = [
       times.forEach((t0, i) => { const k = clamp((lt - t0 + .05) / .35); if (k <= 0) return; const a = i / 5 * TAU - .6, sx2 = bx + Math.cos(a) * 520, sy2 = by + Math.sin(a) * 300;
         const tx2 = bx + Math.cos(a) * 140, ty2 = by + Math.sin(a) * 85; const e = ease(k); puzzle(g, lerp(sx2, tx2, e), lerp(sy2, ty2, e), k >= 1 ? .95 : 1.1, cols[i], labels[i]);
         if (k >= 1 && lt - t0 < .6) { g.save(); g.globalAlpha = 1 - (lt - t0 - .3) / .3; g.beginPath(); g.arc(tx2, ty2, 40 + 80 * (lt - t0 - .3), 0, TAU); g.lineWidth = 6; g.strokeStyle = cols[i]; g.stroke(); g.restore(); } });
-      const nk = c.pop('جداد', .35); if (nk > 0) { g.save(); g.translate(x + w - 150, y + 110); g.scale(nk, nk); rr(g, -110, -36, 220, 72, 36); g.fillStyle = '#39FF88'; g.fill(); A.T(g, '+5 skills', 0, 2, 32, '#062A14', { align: 'center', w: 900 }); g.restore(); } },
+      const nk = c.pop('جداد', .35); if (nk > 0) { g.save(); g.translate(x + w - 150, y + 200); g.scale(nk, nk); rr(g, -110, -36, 220, 72, 36); g.fillStyle = '#39FF88'; g.fill(); A.T(g, '+5 skills', 0, 2, 32, '#062A14', { align: 'center', w: 900 }); g.restore(); } },
     chars(c) { const drop = c.lt > c.W('كيتعلم') - .05; c.anass({ pose: 'talk' }); c.simo({ eyes: drop ? 'wide' : 'half', mouth: drop ? 3 : 0, headY: drop ? 6 : 0, brows: drop ? [-12, -12] : [0, 0], phoneDrop: drop ? clamp((c.lt - c.W('كيتعلم')) / .3) : 0 }); } },
   // 9 — FREE stamp, no account, one command (blurred)
   { fx: [['والزوين', 'pop'], ['فابور', 'stamp'], ['بلا', 'buzz', .05], ['account', 'pop', .2], ['وcommand', 'whoosh', -.05], ['وحدة', 'pop'], ['تبدا', 'sparkle']],
@@ -241,7 +241,7 @@ const SCENES = [
           for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(200,200,200,${.12 + .1 * rnd(i)})`; rr(g, -340 + i * 78, -16, 64, 32, 10); g.fill(); }
           g.restore();
         const ok = c.pop('وحدة', .35); if (ok > 0) { g.save(); g.translate(x + w / 2, y + h * .36); g.scale(ok, ok); rr(g, -200, -55, 400, 110, 55); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke(); A.T(g, '1 command', 0, 3, 52, '#1A1300', { align: 'center', w: 900 }); g.restore(); }
-        const lk = c.pop('تبدا', .35); if (lk > 0) { g.save(); g.translate(x + w / 2 + 330, y + h * .66 - 70); g.scale(lk, lk); K.lock(g, 0, 0, .9, 1, '#FFC23D'); g.restore(); }
+        const lk = c.pop('تبدا', .35); if (lk > 0) { g.save(); g.translate(x + w / 2 + 330, y + h * .66 - 150); g.scale(lk, lk); K.lock(g, 0, 0, .9, 1, '#FFC23D'); g.restore(); }
       } },
     chars(c) { const free = c.lt > c.W('فابور'); c.anass({ pose: c.lt > c.W('وcommand') ? 'point' : free ? 'thumb' : 'talk' }); c.simo({ eyes: free ? 'wide' : 'half', mouth: free ? 'grin' : 0 }); } },
   // 10 — comment "skills", the DM pops; Simo deletes his saved reels in one swipe and smiles; Anass points at the camera

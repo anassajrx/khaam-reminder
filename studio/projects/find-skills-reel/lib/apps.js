@@ -108,10 +108,10 @@ export function ccTerm(g, x, y, w, h, lines, o = {}) {
   T(g, o.title ?? 'my-app — claude', x + w / 2, y + 20, 15, '#B8B5AE', { align: 'center', w: 500 });
   const fs = o.size ?? 21, lh = fs * 1.55, px = x + 22; let ly = y + 40 + 26;
   if (o.welcome !== false) { // welcome box
-    box(g, px, ly, w - 44, 92, 10, null, CC.orange, 2); T(g, '✻', px + 22, ly + 30, 24, CC.orange, { w: 700, font: 'DejaVu Sans' }); T(g, 'Welcome to Claude Code!', px + 50, ly + 30, fs, CC.fg, { font: MONO, w: 700 });
+    box(g, px, ly, w - 44, 100, 10, null, CC.orange, 2); T(g, '✻', px + 22, ly + 30, 24, CC.orange, { w: 700, font: 'DejaVu Sans' }); T(g, 'Welcome to Claude Code!', px + 50, ly + 30, fs, CC.fg, { font: MONO, w: 700 });
     T(g, '/help for help, /status for your current setup', px + 50, ly + 62, fs * .72, CC.dim, { font: MONO });
-    T(g, 'cwd: ~/projects/my-app', px + 50, ly + 82, fs * .62, CC.dim, { font: MONO }); ly += 112; }
-  g.save(); clipBox(g, x, ly - 6, w, y + h - 92 - ly); g.translate(0, -(o.scroll ?? 0));
+    T(g, 'cwd: ~/projects/my-app', px + 50, ly + 84, fs * .62, CC.dim, { font: MONO }); ly += 122; }
+  ly += lh * .2; g.save(); clipBox(g, x, ly - lh * .6, w, y + h - 92 - ly + lh * .6); g.translate(0, -(o.scroll ?? 0));
   for (const L of lines) { const k = L.k ?? 1; if (k <= 0) { ly += lh * (L.gap ?? 1); continue; } g.save(); g.globalAlpha = clamp(k * 3); const txt = L.type != null ? typed(L.t, L.type) : L.t;
     if (L.kind === 'prompt') { T(g, '>', px, ly, fs, CC.dim, { font: MONO, w: 700 }); T(g, txt, px + fs * 1.1, ly, fs, CC.fg, { font: MONO, maxW: w - 80 }); }
     else if (L.kind === 'tool') { dot(g, px + 7, ly, 7, L.dot ?? CC.green); g.save(); const head = txt.split('(')[0]; T(g, head, px + 24, ly, fs, CC.fg, { font: MONO, w: 700 }); const rest = txt.slice(head.length); T(g, rest, px + 24 + tw(g, head, fs, 700, MONO), ly, fs, CC.fg, { font: MONO, maxW: w - 80 - tw(g, head, fs, 700, MONO) }); g.restore(); }
