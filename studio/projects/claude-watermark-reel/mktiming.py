@@ -1,4 +1,4 @@
-# Skydive reel. Aligns the script's exact words (config.js LINES) to Whisper's word stamps → timing.json, and the voice loudness per frame → env.json (mouth shapes).
+# Claude watermark reel. Aligns the script's exact words (config.js LINES) to Whisper's word stamps → timing.json, and the voice loudness per frame → env.json (mouth shapes).
 #   python3 -I mktiming.py [model]     (reads asr/pieces-<model>.json, default whisper-medium; needs voice.mp3 and ffmpeg)
 import json, re, os, sys, subprocess, struct
 here = os.path.dirname(os.path.abspath(__file__))
@@ -7,7 +7,7 @@ blk = src[src.index('export const LINES'):src.index('];', src.index('export cons
 LINES = [(m.group(1), m.group(2)) for m in re.finditer(r"sp: '(\w+)',\s*text: '([^']*)'", blk)]
 model = sys.argv[1] if len(sys.argv) > 1 else 'whisper-medium'
 P = json.load(open(os.path.join(here, 'asr', f'pieces-{model}.json'), encoding='utf8'))
-TR = {'fifa': 'فيفا', 'لـchatgpt': 'لتشارجي', 'chatgpt': 'الشات', 'openai': 'openai', 'skydive': 'skydive', 'الـscreen': 'سكريين', 'الـmouse': 'الماوس', 'peter': 'بيتر', 'yang': 'يانج', 'فـstarcraft': 'ستاركرافت', 'send': 'أرسل', 'all': 'كل', 'the': 'ال', 'marines': 'المريين', 'الـkeyboard': 'الكيبورد', 'الـtweets': 'التويت', 'فـgoogle': 'جوجل', 'doc': 'داك', 'فالـcomments': 'كومنت', 'follow': 'افالو', 'فالـai': 'الاي'}
+TR = {'claude!': 'كلود', 'claude': 'كلود', 'anthropic': 'انتروبيك', 'watermark': 'وارمارك', 'text': 'تكست', 'llm': 'llm', 'ai': 'ai', 'autocomplete': 'autocomplete', 'telephone': 'التلفون', 'random': 'راندوم', 'paragraphs': 'باراغرافس', 'key': 'الكي', 'repository': 'الربازيطوري', 'guide': 'القايد', 'comments': 'الكممات'}
 def norm(w):
   w = re.sub(r'[ً-ْـ،.…؟?:!,"«»$]', '', w).lower()
   for k, v in TR.items():
@@ -36,7 +36,7 @@ for p in P:
   if len(pw) > 3 and len(set(w['s'] for w in pw)) < len(pw) / 2: pw = []
   ws += pw
 # pieces Whisper could not read: their line starts where the piece starts (pause map)
-FIXSTART = {}
+FIXSTART = {8: 34.3, 11: 49.83}  # Whisper failed (34.1-36.9) / looped (48.7-52.4): line starts from the pause map
 n, m = len(mine), len(ws)
 INF = 1e9; D = [[INF] * (m + 1) for _ in range(n + 1)]; B = [[None] * (m + 1) for _ in range(n + 1)]; D[0][0] = 0
 for i in range(n + 1):
@@ -77,6 +77,14 @@ for k in range(n):
   e = st[k + 1] if k + 1 < n else min(dur, st[k] + .25 + .06 * L[k])
   if match[k] is not None: e = min(e, ws[match[k]]['e'] + .05) if ws[match[k]]['e'] > st[k] else e
   words.append({'w': mine[k][1], 's': round(st[k], 3), 'e': round(max(st[k] + .1, e - .02), 3), 'line': mine[k][0]})
+# hand-fixed starts where Whisper failed (line 8: the voice's own pauses 34.24-34.96 / 35.21-35.95 / 36.25-36.80 / 37.03-)
+MANUAL = {8: [34.24, 34.45, 34.58, 35.21, 35.55, 36.25, 37.03, 37.25]}
+for li, ts in MANUAL.items():
+  idx = [k for k, w in enumerate(words) if w['line'] == li]
+  for j, tt in enumerate(ts): words[idx[j]]['s'] = tt
+  for j in range(len(idx)):
+    k = idx[j]; nxt = words[k + 1]['s'] if k + 1 < len(words) else words[k]['e']
+    words[k]['e'] = round(max(words[k]['s'] + .1, min(words[k]['e'], nxt - .02) if words[k]['e'] > words[k]['s'] else nxt - .02), 3)
 json.dump({'note': f'script words aligned to Whisper ({model}); times in the voice', 'words': words}, open(os.path.join(here, 'timing.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=0)
 print('matched', sum(1 for x in match if x is not None), 'of', n, 'whisper words', m)
 for l in range(1, len(LINES) + 1):
