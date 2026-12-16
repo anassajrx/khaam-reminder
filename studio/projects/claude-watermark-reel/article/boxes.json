@@ -1,0 +1,46 @@
+{
+ "h1": {
+  "x": 381.5,
+  "y": 202.015625,
+  "w": 302,
+  "h": 19.203125
+ },
+ "date": {
+  "x": 48,
+  "y": 362.234375,
+  "w": 82.5625,
+  "h": 20.015625
+ },
+ "b": {
+  "x": 212.15625,
+  "y": 490.28125,
+  "w": 640.671875,
+  "h": 97.9375
+ },
+ "bText": "Future Claude models will generate text that contains a watermark. This is a way of determining the likelihood that Claude was involved in writing the text, and we, along with several other major AI providers, are implementing this change to comply with the EU AI Act.",
+ "ai": {
+  "x": 212.15625,
+  "y": 490.28125,
+  "w": 640.671875,
+  "h": 97.9375
+ },
+ "aiText": "Future Claude models will generate text that contains a watermark. This is a way of determining the likelihood that Claude was involved in writing the text, and we, along with several other major AI providers, are implementing this change to comply with the EU AI Act.",
+ "c1": {
+  "x": 212.15625,
+  "y": 5465,
+  "w": 640.671875,
+  "h": 97.9375
+ },
+ "c1Text": "To some extent, yes. Light editing probably won’t remove the watermark completely; a complete rewrite where every word is replaced will. In the latter case, of course, it’s arguable whether the text can any longer be described as AI-generated.",
+ "c2": {
+  "x": 212.15625,
+  "y": 5820.390625,
+  "w": 640.671875,
+  "h": 48.96875
+ },
+ "c2Text": "Yes. A translation produced by Claude carries a watermark, because in this case every word is chosen by Claude.",
+ "page": {
+  "w": 1065,
+  "h": 7776
+ }
+}
