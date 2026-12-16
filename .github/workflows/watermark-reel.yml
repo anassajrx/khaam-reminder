@@ -40,9 +40,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save --prefix /tmp/pw playwright@1.49.1 && cd /tmp/pw && npx playwright install --with-deps chromium
+      - run: mkdir -p /tmp/pw && echo {} > /tmp/pw/package.json && npm i --prefix /tmp/pw playwright@1.49.1 && cd /tmp/pw && npx playwright install --with-deps chromium
       - name: Screenshot the article
-        run: NODE_PATH=/tmp/pw/node_modules node $D/capture.mjs "$(jq -r .article $D/ci.json)" $D/article 2>&1 | tee /tmp/cap.log
+        run: PW_DIR=/tmp/pw node $D/capture.mjs "$(jq -r .article $D/ci.json)" $D/article 2>&1 | tee /tmp/cap.log
       - name: Commit back
         if: always()
         run: |

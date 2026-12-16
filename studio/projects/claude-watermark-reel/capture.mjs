@@ -2,7 +2,8 @@
 //   node capture.mjs <url> <outDir>  → page.png (full page, 1080 px wide), crop-a/b/c.png, boxes.json, article.txt
 // The page's text is never changed: crops are plain clips of the rendered page.
 import fs from 'node:fs'; import path from 'node:path';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(process.env.PW_DIR + '/package.json')('playwright');
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 const r = await p.goto(url, { waitUntil: 'networkidle', timeout: 90000 }).catch(e => { console.log('goto', e.message); return null; });
