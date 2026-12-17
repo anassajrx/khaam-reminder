@@ -1,0 +1,31 @@
+# Cyber reels (vaccine + window): Whisper medium word stamps, cut at every pause, 3 shards per reel.
+# A push that changes studio/projects/cyber-*-reel/ci.json starts it. Commits back asr/pieces-<shard>.json + asr/silences.json.
+name: cyber-reels
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/cyber-vaccine-reel/ci.json', 'studio/projects/cyber-window-reel/ci.json']
+  workflow_dispatch:
+permissions: { contents: write }
+env: { BR: video-studio }
+jobs:
+  asr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        proj: [cyber-vaccine-reel, cyber-window-reel]
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Whisper medium
+        run: D=studio/projects/${{ matrix.proj }}; SHARD=${{ matrix.shard }} NSHARD=3 node $D/asr.mjs "$PWD/$D/voice/voice.mp3"
+      - name: Commit back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f studio/projects/${{ matrix.proj }}/asr
+          git commit -m "${{ matrix.proj }}: Whisper shard ${{ matrix.shard }} [skip ci]" && for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q origin $BR && git push origin HEAD:$BR && break; sleep $((RANDOM%10+3)); done
