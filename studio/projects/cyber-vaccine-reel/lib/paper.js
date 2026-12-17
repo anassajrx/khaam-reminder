@@ -3,7 +3,7 @@
 import { C, FONTS } from './config.js';
 import * as K from './kit.js';
 const { clamp, lerp, ease, out, back, rnd, rr, dot } = K;
-export const ORANGE = '#D97757', INK = '#141414', HI = '#FFE15A', GREEN = '#22A55B', RED = '#E5484D', BLUE = '#2F6FEB', HAIR = 'rgba(31,30,29,.12)', GREY = '#6E6A64';
+export const ORANGE = '#8B5CF6', INK = '#141414', HI = '#FFE15A', GREEN = '#22A55B', RED = '#E5484D', BLUE = '#2F6FEB', HAIR = 'rgba(31,30,29,.12)', GREY = '#6E6A64';
 export const AR = 'Cairo, sans-serif', UI = 'Inter, Cairo, sans-serif', HAND = 'Caveat, cursive';
 export const AREA = { x: 60, y: 360, w: 960, h: 640, cx: 540, cy: 680 };   // the UI card zone
 export const CAPY = 1088;                                                   // caption pill centre
@@ -24,7 +24,7 @@ export function paperFade(g, y0, y1, x0 = 0, x1 = 1080) { if (!BG) return; const
 // ---------------------------------------------------------------- cards / chips / pills
 export function card(g, x, y, w, h, o = {}) {
   g.save(); g.shadowColor = 'rgba(60,40,20,.18)'; g.shadowBlur = o.blur ?? 46; g.shadowOffsetY = o.dy ?? 16; rr(g, x, y, w, h, o.r ?? 32);
-  if (o.grad) { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#FBDCC6'); g.fillStyle = gr; } else g.fillStyle = o.fill ?? '#FCFAF6';
+  if (o.grad) { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#E6DCFF'); g.fillStyle = gr; } else g.fillStyle = o.fill ?? '#FCFAF6';
   g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0; if (o.edge !== false) { g.lineWidth = 1.5; g.strokeStyle = o.edge ?? HAIR; g.stroke(); } g.restore();
 }
 export function pill(g, text, x, y, o = {}) {   // black (or o.bg) rounded pill, centred
@@ -62,7 +62,7 @@ export function mascot(g, x, y, s, prop = 'none', t = 0, k = 1) {
   g.save(); g.shadowColor = 'rgba(60,40,20,.25)'; g.shadowBlur = 12; g.shadowOffsetY = 5; body(g); g.lineWidth = 22; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.stroke(); g.restore();
   // antenna
   g.lineWidth = 5; g.strokeStyle = INK; g.beginPath(); g.moveTo(0, -58); g.lineTo(0, -78); g.stroke(); dot(g, 0, -82, 8, ORANGE);
-  body(g); const gr = g.createLinearGradient(0, -58, 0, 62); gr.addColorStop(0, '#F08A65'); gr.addColorStop(1, '#C8623F'); g.fillStyle = gr; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+  body(g); const gr = g.createLinearGradient(0, -58, 0, 62); gr.addColorStop(0, '#A78BFA'); gr.addColorStop(1, '#6D28D9'); g.fillStyle = gr; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
   rr(g, -34, -26, 68, 42, 18); g.fillStyle = '#1F1E1D'; g.fill();
   const bl = ((t + x * .01) % 3.3) < .12; if (bl) { g.fillStyle = '#9FF0C4'; g.fillRect(-21, -6, 14, 4); g.fillRect(7, -6, 14, 4); } else { dot(g, -14, -5, 7, '#9FF0C4'); dot(g, 14, -5, 7, '#9FF0C4'); }
   g.beginPath(); g.arc(0, 26, 10, .15 * Math.PI, .85 * Math.PI); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
@@ -140,7 +140,7 @@ export function newsCard(g, x, y, w, src, lines, o = {}) {   // iOS-News-style h
   lines.forEach((l, i) => { const ly = y + 190 + i * lh; const tw = Math.min(measure(g, l.t, size, { w: 800 }), w - 100); const bx = [x + w - 50 - tw - 10, ly - lh * .42, tw + 20, lh * .84];
     if (l.key && o.hi !== undefined) hilite(g, bx[0], bx[1], bx[2], bx[3], o.hi);
     txt(g, l.t, x + w - 50, ly, size, INK, { align: 'right', w: 800, dir: 'rtl', maxW: w - 100 }); if (l.key) boxes.push(bx); });
-  if (o.imgH) { const iy = y + 160 + lines.length * lh; rr(g, x + 40, iy, w - 80, o.imgH, 22); const gr = g.createLinearGradient(x, iy, x + w, iy + o.imgH); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#FBDCC6'); g.fillStyle = gr; g.fill(); if (o.img) o.img(g, x + 40, iy, w - 80, o.imgH); }
+  if (o.imgH) { const iy = y + 160 + lines.length * lh; rr(g, x + 40, iy, w - 80, o.imgH, 22); const gr = g.createLinearGradient(x, iy, x + w, iy + o.imgH); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#E6DCFF'); g.fillStyle = gr; g.fill(); if (o.img) o.img(g, x + 40, iy, w - 80, o.imgH); }
   return { h, boxes };
 }
 // ---------------------------------------------------------------- captions (1-3 words, white bold in a black pill, current word yellow)

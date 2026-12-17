@@ -2,7 +2,7 @@
 export const W = 1080, H = 1920;
 export const C = {
   ink: '#22202A', paper: '#FFF8EC', skin: '#FFFFFF', under: '#E6E0F2', hair: '#17151C',
-  anassSuit: '#2B3448', anassLapel: '#222A3B', anassTie: '#D97757',
+  anassSuit: '#2B3448', anassLapel: '#222A3B', anassTie: '#8B5CF6',
   hamzaShirt: '#FFC93C', hamzaHat: '#E23B3B', sellerVest: '#8B5A34', sellerShirt: '#F4F1EA',
   bg: '#0B0418', bg2: '#160830', grid: 'rgba(191,64,255,.11)', panel: '#1A0B33', panelEdge: '#6A2FB8',
   green: '#39FF88', green2: '#1FCB64', red: '#FF3B4E', red2: '#C4142A', amber: '#FFC23D', blue: '#4DA3FF', purple: '#9B5CFF',

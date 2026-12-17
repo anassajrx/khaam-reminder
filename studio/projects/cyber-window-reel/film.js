@@ -74,7 +74,7 @@ export async function init(canvas, opt = {}) {
   SC.forEach((s, i) => { if (i) ev(s.t0, 'whoosh'); s.tl.slice(1).forEach(([a]) => ev(a, 'swipe')); });
 
   // ---------------------------------------------------------------- S1 lock screen alerts
-  const NOTES = [[.15, 'News', 'Breaking', 'Major cyber attack reported', '#E5484D'], ['L1/العالم', 'World', 'Data breach', 'Millions of records exposed', '#2F6FEB'], ['L2/مؤخرا', 'Tech', 'Systems hacked', 'Companies and governments hit', '#D97757']];
+  const NOTES = [[.15, 'News', 'Breaking', 'Major cyber attack reported', '#E5484D'], ['L1/العالم', 'World', 'Data breach', 'Millions of records exposed', '#2F6FEB'], ['L2/مؤخرا', 'Tech', 'Systems hacked', 'Companies and governments hit', '#8B5CF6']];
   NOTES.forEach(n => ev(T(n[0]), 'ping'));
   function sAlerts(c) {
     const { t } = c; const A = AREA; let n = 0; NOTES.forEach((x, i) => { if (t >= T(x[0]) - .05) n = i + 1; });
@@ -130,7 +130,7 @@ export async function init(canvas, opt = {}) {
   function sThing(c) {
     const { t, s } = c; const A = AREA; const k = back(seg(t, s.t0, s.t0 + .4)); g.save(); g.translate(540, 680); g.rotate(-.03); g.scale(k, k);
     g.shadowColor = 'rgba(90,60,30,.2)'; g.shadowBlur = 30; g.shadowOffsetY = 12; g.fillStyle = '#FFF1A8'; g.fillRect(-330, -260, 660, 520); g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.fillStyle = 'rgba(217,119,87,.55)'; g.fillRect(-90, -282, 180, 44); g.restore();
+    g.fillStyle = 'rgba(139,92,246,.55)'; g.fillRect(-90, -282, 180, 44); g.restore();
     hand(g, 'One thing', 540, 600, 120, seg(t, T('L9/خاصك') - .1, T('L9/خاصك') + .5), { rot: -.05 });
     hand(g, 'to know…', 540, 740, 120, seg(t, T('L9/واحد') - .1, T('L9/واحد') + .5), { rot: -.05, under: ORANGE });
     const kq = back(seg(t, s.t0 + .3, s.t0 + .7)); if (kq > 0) { g.save(); g.translate(790, 470); g.scale(kq, kq); g.rotate(.15 + Math.sin(t * 3) * .05); txt(g, '?', 0, 0, 150, ORANGE, { w: 900 }); g.restore(); }
@@ -189,7 +189,7 @@ export async function init(canvas, opt = {}) {
   LOCKS.forEach(([, b]) => { ev(T(b), 'stamp'); ev(T(b) + .2, 'ding'); }); ev(T('L17/شباك'), 'swipe'); ev(T('L18/vulnerability'), 'pop');
   function house(q, t, kWin) { // the company building: big door with locks, small window top-right
     rr(q, 250, 420, 580, 560, 18); q.fillStyle = '#EADFCF'; q.fill(); q.lineWidth = 6; q.strokeStyle = INK; q.stroke();
-    q.beginPath(); q.moveTo(220, 430); q.lineTo(540, 300); q.lineTo(860, 430); q.closePath(); q.fillStyle = '#C8623F'; q.fill(); q.stroke();
+    q.beginPath(); q.moveTo(220, 430); q.lineTo(540, 300); q.lineTo(860, 430); q.closePath(); q.fillStyle = '#6D28D9'; q.fill(); q.stroke();
     txt(q, 'COMPANY', 540, 390, 30, '#fff', { w: 900 });
     rr(q, 430, 640, 220, 340, 14); q.fillStyle = '#6B4A2F'; q.fill(); q.stroke(); dot(q, 620, 820, 10, HI);
     LOCKS.forEach(([dy, b], i) => { const k = seg(t, T(b) - .15, T(b) + .1); const y = 810 + dy * .9; P.padlock(q, 540, y - 20 * (1 - k), .5, 1 - k); check(q, 600, y - 10, 16, seg(t, T(b) + .1, T(b) + .4)); });

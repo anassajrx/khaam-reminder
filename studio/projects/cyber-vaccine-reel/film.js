@@ -187,7 +187,7 @@ export async function init(canvas, opt = {}) {
     const tf = T('L15/المستقبل'); const k = seg(t, t15 + .2, tf + .4); const N = 60; const pts = [];
     for (let i = 0; i <= N; i++) { const u = i / N; const v = .08 + .35 * u + .9 * Math.pow(u, 3.2) + .03 * Math.sin(u * 30); pts.push([gx + gw * u, gy - gh * v]); }
     const m = Math.max(1, Math.floor(N * ease(k))); g.save(); rr(g, A.x, A.y - 400, A.w, A.h + 400, 40); g.clip();
-    g.beginPath(); g.moveTo(gx, gy); for (let i = 0; i <= m; i++) g.lineTo(...pts[i]); g.lineTo(pts[m][0], gy); g.closePath(); const gr = g.createLinearGradient(0, gy - gh, 0, gy); gr.addColorStop(0, 'rgba(217,119,87,.35)'); gr.addColorStop(1, 'rgba(217,119,87,0)'); g.fillStyle = gr; g.fill();
+    g.beginPath(); g.moveTo(gx, gy); for (let i = 0; i <= m; i++) g.lineTo(...pts[i]); g.lineTo(pts[m][0], gy); g.closePath(); const gr = g.createLinearGradient(0, gy - gh, 0, gy); gr.addColorStop(0, 'rgba(139,92,246,.35)'); gr.addColorStop(1, 'rgba(139,92,246,0)'); g.fillStyle = gr; g.fill();
     g.beginPath(); for (let i = 0; i <= m; i++) i ? g.lineTo(...pts[i]) : g.moveTo(...pts[i]); g.lineWidth = 10; g.strokeStyle = ORANGE; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); dot(g, ...pts[m], 14, ORANGE); dot(g, ...pts[m], 6, '#fff'); g.restore();
     txt(g, 'Today', gx + gw * .45, gy + 40, 24, GREY, { w: 700 }); txt(g, 'Future', gx + gw - 30, gy + 40, 24, GREY, { w: 700 });
     const kt = seg(t, T('L15/اليوم'), T('L15/اليوم') + .3); if (kt > 0) pill(g, 'Needed today', gx + gw * .45, gy - gh * .3, { size: 26, k: kt });
@@ -196,7 +196,7 @@ export async function init(canvas, opt = {}) {
   ev(T('L15/المستقبل'), 'rise');
 
   // ---------------------------------------------------------------- S8 notifications on a lock screen
-  const NOTES = [['L17/الشركات', 'Security team', 'We need you', 'Can you protect our systems?', '#2F6FEB'], ['L18', 'Recruiter', 'Job offer', 'Cyber security analyst role', '#0F8F5B'], ['L18/مهارة', 'Careers', 'Interview request', 'Your skills are in demand', '#D97757']];
+  const NOTES = [['L17/الشركات', 'Security team', 'We need you', 'Can you protect our systems?', '#2F6FEB'], ['L18', 'Recruiter', 'Job offer', 'Cyber security analyst role', '#0F8F5B'], ['L18/مهارة', 'Careers', 'Interview request', 'Your skills are in demand', '#8B5CF6']];
   NOTES.forEach(n => ev(T(n[0]), 'ping'));
   function sPhone(c) {
     const { t } = c; const A = AREA; let n = 0; NOTES.forEach((x, i) => { if (t >= T(x[0]) - .05) n = i + 1; });
