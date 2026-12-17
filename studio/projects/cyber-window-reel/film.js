@@ -21,6 +21,8 @@ export async function init(canvas, opt = {}) {
   const T = b => typeof b === 'number' ? b : Array.isArray(b) ? T(b[0]) + b[1] : find(b).t;
   const TE = b => find(b).te;
   const g = canvas.getContext('2d');
+  const { NC } = await import('./fonts.mjs'); const IMG = {};
+  for (const [k, f] of [['desk', 'academy-desk'], ['courses', 'student-courses'], ['player', 'student-player'], ['mobile', 'academy-mobile']]) IMG[k] = await NC.loadImage(new URL(`./assets/progma/${f}.jpg`, import.meta.url).pathname);
   const talking = t => words.some(w => t >= w.t - .03 && t <= w.te + .05);
   const mouth = t => { if (!talking(t)) return 0; if (env) { const i = Math.floor(t * env.fps); const v = Math.max(env.rms[i] ?? 0, env.rms[i + 1] ?? 0); return v < env.q[0] ? 0 : v < env.q[1] ? 1 : v < env.q[2] ? 2 : 3; } return [1, 2, 3, 2][Math.floor(t * 12) % 4]; };
   const blink = t => (t % 3.4) < .11 ? 1 : 0;
@@ -291,22 +293,36 @@ export async function init(canvas, opt = {}) {
   STEPS.forEach(([, , b]) => { ev(T(b), 'pop'); ev(T(b) + .25, 'ding'); }); ev(T('L35') + .1, 'click');
   function sAcademy(c) {
     const { t, s } = c; const A = AREA; const lx = A.x + 30, ly = A.y + 10, lw = A.w - 60, lh = A.h - 70;
-    // laptop: screen + base
-    rr(g, lx, ly, lw, lh, 26); g.fillStyle = '#1B1C20'; g.fill(); g.save(); rr(g, lx - 50, ly + lh - 4, lw + 100, 34, 14); g.fillStyle = '#C9CED6'; g.fill(); g.restore(); rr(g, 540 - 80, ly + lh - 4, 160, 12, 6); g.fillStyle = '#9AA3B2'; g.fill();
-    const sx = lx + 16, sy = ly + 16, sw = lw - 32, sh = lh - 36; g.save(); rr(g, sx, sy, sw, sh, 14); g.clip(); g.fillStyle = '#fff'; g.fillRect(sx, sy, sw, sh);
-    g.fillStyle = '#EEF0F3'; g.fillRect(sx, sy, sw, 58); dot(g, sx + 26, sy + 29, 8, '#FF5F57'); dot(g, sx + 50, sy + 29, 8, '#FEBC2E'); dot(g, sx + 74, sy + 29, 8, '#28C840');
-    rr(g, sx + 110, sy + 12, sw - 140, 34, 17); g.fillStyle = '#fff'; g.fill(); txt(g, '🔒 progma academy · cyber security course', sx + 130, sy + 30, 18, GREY, { align: 'left', w: 500, font: 'Inter, "Noto Color Emoji"' });
-    txt(g, 'Progma Academy', sx + 30, sy + 100, 26, INK, { align: 'left', w: 900 }); txt(g, 'Courses', sx + sw - 30, sy + 100, 20, GREY, { align: 'right', w: 600 });
-    const kt = seg(t, s.t0 + .2, s.t0 + .6); g.save(); g.globalAlpha = kt; rr(g, sx + 30, sy + 130, sw - 60, 120, 20); const gr = g.createLinearGradient(sx, 0, sx + sw, 0); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#FBDCC6'); g.fillStyle = gr; g.fill();
-    txt(g, 'Cyber Security', sx + 60, sy + 176, 40, INK, { align: 'left', w: 900 }); txt(g, 'From zero, step by step', sx + 60, sy + 220, 22, '#3C3C43', { align: 'left', w: 600 });
-    const kz = seg(t, T('L34/الصفر'), T('L34/الصفر') + .3); if (kz > 0) pill(g, 'Beginner', sx + sw - 140, sy + 190, { size: 22, k: kz, bg: HI, col: INK }); g.restore();
-    STEPS.forEach(([a, b, beat], i) => { const k = seg(t, T(beat) - .05, T(beat) + .25), x = sx + 30 + i * (sw - 60) / 3, w = (sw - 60) / 3 - 16, y = sy + 280; rr(g, x, y, w, 150, 18);
-      g.fillStyle = k > .5 ? 'rgba(217,119,87,.12)' : '#F6F3EE'; g.fill(); if (k > 0) { g.lineWidth = 4; g.strokeStyle = ORANGE; g.stroke(); }
-      txt(g, a, x + 24, y + 44, 24, k > .5 ? ORANGE : GREY, { align: 'left', w: 900 }); txt(g, b, x + 24, y + 92, 24, INK, { align: 'left', w: 700, maxW: w - 48 }); check(g, x + w - 30, y + 30, 16, seg(t, T(beat) + .1, T(beat) + .4)); });
-    const kp = clamp((t - T('L35/خطوة') + .3) / (T('L35/المجال') - T('L35/خطوة') + .3)); rr(g, sx + 30, sy + 460, sw - 60, 18, 9); g.fillStyle = '#EFEAE2'; g.fill(); if (kp > 0) { rr(g, sx + 30, sy + 460, (sw - 60) * ease(kp), 18, 9); g.fillStyle = ORANGE; g.fill(); }
-    txt(g, `${Math.round(kp * 100)}% complete`, sx + sw - 30, sy + 500, 20, GREY, { align: 'right', w: 600 });
+    // laptop: aluminium base + black bezel
+    g.save(); g.shadowColor = 'rgba(40,25,10,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 18; rr(g, lx, ly, lw, lh, 26); g.fillStyle = '#1B1C20'; g.fill(); g.restore();
+    const bs = g.createLinearGradient(0, ly + lh - 4, 0, ly + lh + 30); bs.addColorStop(0, '#E3E5E9'); bs.addColorStop(1, '#A9ADB5'); rr(g, lx - 50, ly + lh - 4, lw + 100, 34, 14); g.fillStyle = bs; g.fill(); rr(g, 540 - 80, ly + lh - 4, 160, 12, 6); g.fillStyle = '#9AA3B2'; g.fill();
+    const sx = lx + 16, sy = ly + 16, sw = lw - 32, sh = lh - 36;
+    // which page: public site -> student dashboard -> course player
+    const t1 = T('L35/خطوة') - .15, t2 = T('L35/الأساس') - .1; const pg = t < t1 ? 0 : t < t2 ? 1 : 2;
+    const url = ['academy.progma.ai', 'academy.progma.ai/student/courses', 'academy.progma.ai/student/learn'][pg];
+    const box = P.win(g, sx, sy, sw, sh, { r: 14, tab: ['Progma Academy', 'My courses', 'Course player'][pg], url });
+    const im = IMG[['desk', 'courses', 'player'][pg]]; const k = box.w / im.width;   // screen px per image px (images are 1736 wide = 2880 site px * .603)
+    const Z = pg === 0 ? 1.22 : 1; const F = 1736 / 2880 * Z; const P2 = (fx, fy, scroll = 0) => [box.x + box.w / 2 + (fx - 1440) * F * k, box.y + (fy - scroll) * F * k];
+    const pt = [s.t0, t1, t2][pg]; const fade = clamp((t - pt) / .25);
+    let scroll = 0; if (pg === 0) scroll = 330 + 2000 * ease(seg(t, T('L35') + .55, T('L35') + 1.15));   // hero -> offers
+    g.save(); rr(g, box.x, box.y, box.w, box.h, 0); g.clip(); g.fillStyle = '#fff'; g.fillRect(box.x, box.y, box.w, box.h);
+    g.globalAlpha = pg ? fade : 1; const sy0 = scroll * F / Z, shh = Math.min(im.height - sy0, box.h / k / Z), sw0 = im.width / Z;
+    g.drawImage(im, (im.width - sw0) / 2, sy0, sw0, shh, box.x, box.y, box.w, shh * k * Z); g.globalAlpha = 1;
+    if (pg === 0) {
+      const tc = T('L34/الأمن'); const [cx0, cy0] = P2(560, 1060, scroll), [cx1, cy1] = P2(1150, 1600, scroll);
+      if (scroll < 700) outline(g, cx0, cy0, cx1 - cx0, cy1 - cy0, seg(t, tc, tc + .5), { col: ORANGE, r: 14 });
+      const [ox0, oy0] = P2(1846, 2250, scroll), [ox1, oy1] = P2(2612, 3690, scroll); outline(g, ox0, oy0, ox1 - ox0, oy1 - oy0, seg(t, T('L35/Academy') + .5, T('L35/Academy') + 1), { col: ORANGE, r: 18 });
+    } else if (pg === 1) {
+      const [bx0, by0] = P2(600, 940), [bx1, by1] = P2(1260, 1036); outline(g, bx0, by0, bx1 - bx0, by1 - by0, seg(t, t1 + .4, t1 + .8), { col: ORANGE, r: 10 });
+    } else {
+      const [lx0, ly0] = P2(30, 150), [lx1, ly1] = P2(750, 1350); outline(g, lx0, ly0, lx1 - lx0, ly1 - ly0, seg(t, t2 + .3, t2 + .8), { col: ORANGE, r: 12 });
+      const tv = T('L35/تطور'); const [px0, py0] = P2(370, 66), [px1, py1] = P2(780, 102); hilite(g, px0 - 6, py0 - 4, px1 - px0 + 12, py1 - py0 + 8, seg(t, tv, tv + .4), { a: .45 });
+    }
     g.restore();
-    cursorAt(g, [[s.t0 + .3, 900, 950], [T('L35') + .1, sx + 160, sy + 330, 1], [T('L35/الأساس'), sx + 30 + (sw - 60) / 3 + 120, sy + 360], [T('L35/تطور'), sx + 30 + 2 * (sw - 60) / 3 + 120, sy + 360]], t);
+    const kz = seg(t, T('L34/الصفر'), T('L34/الصفر') + .3); if (kz > 0 && pg === 0) pill(g, 'From zero', sx + 130, sy + sh - 44, { size: 24, k: kz, bg: HI, col: INK });
+    // cursor acting
+    const C1 = P2(855, 1330, 330), C2 = P2(2230, 3480, 2330), C3 = P2(930, 990), C4 = P2(400, 330);
+    cursorAt(g, [[s.t0 + .2, 900, 950], [T('L34/الأمن') + .3, C1[0], C1[1]], [T('L35') + .3, C1[0], C1[1]], [T('L35/Academy') + .6, C2[0], C2[1]], [t1 + .3, C2[0], C2[1]], [t1 + .9, C3[0], C3[1], 1], [t2 + .5, C3[0], C3[1]], [t2 + 1.1, C4[0], C4[1], 1]], t);
   }
 
   // ---------------------------------------------------------------- full-frame beats (Anass big, free on the paper)
@@ -330,7 +346,9 @@ export async function init(canvas, opt = {}) {
     if (cta) { const tc = s.t0 + .05, tp = s.t0 + .45;
       sticker(760, 820, .82, seg(t, tc - .1, tc + .15), () => card(g, -230, -85, 460, 170, { r: 30 }));
       g.save(); g.translate(760, 808); g.scale(.82, .82); hand(g, 'Comment', 0, 0, 120, seg(t, tc, tc + .45), { under: ORANGE }); g.restore();
-      progmaBox(760, 1000, .8, seg(t, tp, tp + .3)); }
+      progmaBox(760, 1000, .8, seg(t, tp, tp + .3));
+      const km = seg(t, tp + .25, tp + .7); if (km > 0) { g.save(); g.globalAlpha = km; g.translate(0, (1 - out(km)) * 60);
+        P.phone(g, 760, 1105, .44, (q) => { q.fillStyle = '#F4F0FF'; q.fillRect(0, 0, 390, 844); q.drawImage(IMG.mobile, 0, 0, 780, 1688 - 100, 0, 50, 390, 794); }); g.restore(); } }
   }
   ev(VEND + .05, 'swipe'); ev(VEND + .45, 'pop'); ev(T('L36/المستقبل'), 'swipe'); ev(T('L8/حرب'), 'boom'); ev(T('L29'), 'pop');
 

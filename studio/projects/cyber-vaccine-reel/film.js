@@ -22,6 +22,7 @@ export async function init(canvas, opt = {}) {
   const T = b => typeof b === 'number' ? b : Array.isArray(b) ? T(b[0]) + b[1] : find(b).t;
   const TE = b => find(b).te;
   const g = canvas.getContext('2d');
+  const { NC } = await import('./fonts.mjs'); const IMG = { mobile: await NC.loadImage(new URL('./assets/progma/academy-mobile.jpg', import.meta.url).pathname) };
   const talking = t => words.some(w => t >= w.t - .03 && t <= w.te + .05);
   const mouth = t => { if (!talking(t)) return 0; if (env) { const i = Math.floor(t * env.fps); const v = Math.max(env.rms[i] ?? 0, env.rms[i + 1] ?? 0); return v < env.q[0] ? 0 : v < env.q[1] ? 1 : v < env.q[2] ? 2 : 3; } return [1, 2, 3, 2][Math.floor(t * 12) % 4]; };
   const blink = t => (t % 3.4) < .11 ? 1 : 0;
@@ -230,6 +231,8 @@ export async function init(canvas, opt = {}) {
       const tc = T('L19/تعليق') - .2, tp = T('L19/فيه'); { const kc = seg(t, tc - .15, tc + .1); if (kc > 0) { g.save(); const e = back(kc); g.translate(760, 820); g.scale(e * .82, e * .82); g.rotate(-.05); card(g, -230, -85, 460, 170, { r: 30 }); g.restore(); } }
       g.save(); g.translate(760, 808); g.scale(.82, .82); hand(g, 'Comment', 0, 0, 120, seg(t, tc, tc + .5), { under: ORANGE }); g.restore();
       const kp = seg(t, tp, tp + .3); if (kp > 0) { g.save(); const e = back(kp); g.translate(760, 1000); g.scale(e * .8, e * .8); g.rotate(-.03); g.shadowColor = 'rgba(60,40,20,.3)'; g.shadowBlur = 24; g.shadowOffsetY = 10; rr(g, -270, -80, 540, 160, 28); g.fillStyle = HI; g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); txt(g, 'PROGMA', 0, 6, 104, INK, { w: 900 }); g.restore(); }
+      const km = seg(t, tp + .25, tp + .7); if (km > 0) { g.save(); g.globalAlpha = km; g.translate(0, (1 - out(km)) * 60);
+        P.phone(g, 760, 1105, .44, (q) => { q.fillStyle = '#F4F0FF'; q.fillRect(0, 0, 390, 844); q.drawImage(IMG.mobile, 0, 0, 780, 1688 - 100, 0, 50, 390, 794); }); g.restore(); }
     }
   }
   ev(T('L19/تعليق') - .2, 'swipe'); ev(T('L19/فيه'), 'pop'); ev(T('L9'), 'pop');
