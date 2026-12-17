@@ -1,0 +1,45 @@
+# Ring ANASS on WhatsApp for ~15 s, then hang up (a "call me when you finish" ping).
+# Any session can fire it:
+#   gh api -X POST repos/anassajrx/khaam-reminder/dispatches -f event_type=call-me -f 'client_payload[reason]=done'
+# Or from the Actions tab: call-me > Run workflow (also has enable-calling, ask-permission, check).
+# Secrets: WA_TOKEN, WA_PHONE_NUMBER_ID, WA_MY_NUMBER. Missing secrets = quiet skip, never a failure.
+name: call-me
+on:
+  repository_dispatch:
+    types: [call-me]
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [call, check, enable-calling, ask-permission]
+        default: call
+      reason: { description: 'Short note (visible in the public run log)', required: false, default: '' }
+      ring_seconds: { description: 'How long it rings before hanging up', required: false, default: '15' }
+  workflow_call:
+    inputs:
+      reason: { type: string, required: false, default: '' }
+permissions: { contents: read }
+concurrency: { group: call-me, cancel-in-progress: false }
+
+jobs:
+  ring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WA_TOKEN: ${{ secrets.WA_TOKEN }}
+      WA_PHONE_NUMBER_ID: ${{ secrets.WA_PHONE_NUMBER_ID }}
+      WA_MY_NUMBER: ${{ secrets.WA_MY_NUMBER }}
+      ACTION: ${{ inputs.action || 'call' }}
+      REASON: ${{ inputs.reason || github.event.client_payload.reason || '' }}
+      RING_SECONDS: ${{ inputs.ring_seconds || github.event.client_payload.ring_seconds || '15' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/wa_call.py, sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Ring
+        continue-on-error: true
+        run: |
+          if [ -n "$WA_MY_NUMBER" ]; then echo "::add-mask::$WA_MY_NUMBER"; fi
+          if [ "$ACTION" = call ] && [ -n "$WA_TOKEN" ]; then pip install -q aiortc; fi
+          python scripts/wa_call.py "$ACTION"

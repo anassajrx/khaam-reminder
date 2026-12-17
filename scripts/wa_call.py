@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Ring ANASS on WhatsApp and hang up by itself (a "call me when you finish" ping).
+
+Uses the official WhatsApp Cloud API Calling API (business-initiated call).
+Reads everything from the environment, never prints the token or the number:
+  WA_TOKEN            permanent system user token
+  WA_PHONE_NUMBER_ID  the business phone number ID (API Setup page)
+  WA_MY_NUMBER        the number to ring, country code first, digits only
+Actions:
+  call            ring for RING_SECONDS (default 15), then hang up
+  enable-calling  switch calling on for the business number
+  ask-permission  send the "allow calls" request (needs an open 24h chat:
+                  message the business number from your phone first)
+  check           show whether calls are allowed right now
+If a secret is missing, it prints a notice and exits 0 so nothing else fails.
+"""
+import asyncio, json, os, sys, urllib.error, urllib.request
+
+GRAPH = "https://graph.facebook.com/" + os.environ.get("WA_GRAPH_VERSION", "v23.0")
+TOKEN = os.environ.get("WA_TOKEN", "").strip()
+PNID = os.environ.get("WA_PHONE_NUMBER_ID", "").strip()
+TO = "".join(c for c in os.environ.get("WA_MY_NUMBER", "") if c.isdigit())
+
+
+def api(method, path, body=None):
+    req = urllib.request.Request(
+        f"{GRAPH}/{PNID}/{path}", method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except Exception:
+            return e.code, {}
+
+
+def show(label, status, data):
+    err = data.get("error") if isinstance(data, dict) else None
+    if err:
+        print(f"::warning::{label} failed (HTTP {status}): code {err.get('code')} "
+              f"{err.get('error_subcode', '')} {err.get('message', '')} "
+              f"{(err.get('error_data') or {}).get('details', '')}".strip())
+        return False
+    print(f"{label}: ok")
+    return True
+
+
+async def make_offer():
+    from aiortc import RTCPeerConnection, RTCConfiguration, RTCIceServer
+    from aiortc.mediastreams import AudioStreamTrack  # silent audio
+    pc = RTCPeerConnection(RTCConfiguration([RTCIceServer("stun:stun.l.google.com:19302")]))
+    pc.addTransceiver(AudioStreamTrack(), direction="sendrecv")
+    await pc.setLocalDescription(await pc.createOffer())  # waits for ICE gathering
+    # keep one sha-256 fingerprint, like Meta's sample offer
+    lines = [l for l in pc.localDescription.sdp.split("\r\n")
+             if not (l.startswith("a=fingerprint:") and not l.startswith("a=fingerprint:sha-256"))]
+    return pc, "\r\n".join(lines)
+
+
+async def call(ring_seconds, reason):
+    pc, sdp = await make_offer()
+    body = {"messaging_product": "whatsapp", "to": TO, "action": "connect",
+            "session": {"sdp_type": "offer", "sdp": sdp}}
+    if reason:
+        body["biz_opaque_callback_data"] = reason[:500]
+    status, data = api("POST", "calls", body)
+    if not show("Start call", status, data):
+        code = (data.get("error") or {}).get("code")
+        if code == 138006:
+            print("::warning::No call permission yet. Run the ask-permission action, then tap Allow (choose Always).")
+        await pc.close()
+        return
+    call_id = (data.get("calls") or [{}])[0].get("id")
+    print(f"Ringing for {ring_seconds}s...")
+    await asyncio.sleep(ring_seconds)
+    if call_id:
+        show("Hang up", *api("POST", "calls", {"messaging_product": "whatsapp",
+                                                "call_id": call_id, "action": "terminate"}))
+    await pc.close()
+
+
+def main():
+    action = (sys.argv[1] if len(sys.argv) > 1 else "call").strip()
+    if not (TOKEN and PNID and TO):
+        print("::notice::WhatsApp ring skipped: add the secrets WA_TOKEN, WA_PHONE_NUMBER_ID and WA_MY_NUMBER.")
+        return
+    if action == "call":
+        ring = int(os.environ.get("RING_SECONDS") or 15)
+        asyncio.run(call(max(5, min(ring, 45)), os.environ.get("REASON", "")))
+    elif action == "enable-calling":
+        show("Enable calling", *api("POST", "settings", {"calling": {"status": "ENABLED"}}))
+    elif action == "ask-permission":
+        show("Send call permission request", *api("POST", "messages", {
+            "messaging_product": "whatsapp", "recipient_type": "individual", "to": TO,
+            "type": "interactive", "interactive": {
+                "type": "call_permission_request",
+                "body": {"text": "Allow calls so I can ring you when your work is done. Choose Always."},
+                "action": {"name": "call_permission_request"}}}))
+    elif action == "check":
+        status, data = api("GET", f"call_permissions?user_wa_id={TO}")
+        if show("Check permission", status, data):
+            print("Permission:", (data.get("permission") or {}).get("status"))
+            for a in data.get("actions") or []:
+                print(" -", a.get("action_name"), "allowed" if a.get("can_perform_action") else "not allowed now")
+        status, data = api("GET", "settings")
+        if show("Read settings", status, data):
+            print("Calling:", ((data.get("calling") or {}).get("status")))
+    else:
+        print(f"::warning::Unknown action {action!r}")
+
+
+if __name__ == "__main__":
+    main()
