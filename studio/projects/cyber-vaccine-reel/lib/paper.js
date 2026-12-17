@@ -13,16 +13,18 @@ const TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- background
 let BG = null;
-export function bg(g, mk) {
-  if (!BG) { BG = mk(1080, 1920); const q = BG.getContext('2d'); const gr = q.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#EFE8DC'); gr.addColorStop(.5, '#F7F2E9'); gr.addColorStop(1, '#FBF8F2'); q.fillStyle = gr; q.fillRect(0, 0, 1080, 1920);
-    q.strokeStyle = 'rgba(120,95,60,.075)'; q.lineWidth = 1.5; for (let x = 15; x < 1080; x += 70) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, 1920); q.stroke(); } for (let y = 30; y < 1920; y += 70) { q.beginPath(); q.moveTo(0, y); q.lineTo(1080, y); q.stroke(); }
-    for (let i = 0; i < 18000; i++) { q.fillStyle = rnd(i * 5.3) > .5 ? 'rgba(90,60,30,.03)' : 'rgba(255,255,255,.05)'; q.fillRect(rnd(i * 1.37) * 1080, rnd(i * 2.91 + 7) * 1920, 1.6, 1.6); } }
+export function bg(g, mk) {   // find-skills v5 paper: warm cream, soft radial lift, fine speckle, no grid
+  if (!BG) { BG = mk(1080, 1920); const q = BG.getContext('2d'); q.fillStyle = '#EFE8DC'; q.fillRect(0, 0, 1080, 1920);
+    const r = q.createRadialGradient(540, 620, 80, 540, 820, 1250); r.addColorStop(0, '#FBF8F2'); r.addColorStop(.55, '#F2EBDF'); r.addColorStop(1, '#E3D8C6'); q.fillStyle = r; q.fillRect(0, 0, 1080, 1920);
+    for (let i = 0; i < 26000; i++) { q.fillStyle = rnd(i * 5.3) > .5 ? 'rgba(90,60,30,.035)' : 'rgba(255,255,255,.05)'; q.fillRect(rnd(i * 1.37) * 1080, rnd(i * 2.91 + 7) * 1920, 1.6, 1.6); } }
   g.drawImage(BG, 0, 0);
 }
+// fade anything drawn above back into the paper between y0 and y1 (for devices that run off the card zone)
+export function paperFade(g, y0, y1, x0 = 0, x1 = 1080) { if (!BG) return; const n = 24; for (let i = 0; i < n; i++) { const a = (i + 1) / n, ya = y0 + (y1 - y0) * i / n, hh = (y1 - y0) / n + 1; g.save(); g.globalAlpha = a; g.drawImage(BG, x0, ya, x1 - x0, hh, x0, ya, x1 - x0, hh); g.restore(); } g.drawImage(BG, x0, y1, x1 - x0, 1920 - y1, x0, y1, x1 - x0, 1920 - y1); }
 // ---------------------------------------------------------------- cards / chips / pills
 export function card(g, x, y, w, h, o = {}) {
-  g.save(); g.shadowColor = 'rgba(90,60,30,.16)'; g.shadowBlur = o.blur ?? 40; g.shadowOffsetY = o.dy ?? 14; rr(g, x, y, w, h, o.r ?? 32);
-  if (o.grad) { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#FBDCC6'); g.fillStyle = gr; } else g.fillStyle = o.fill ?? '#FFFFFF';
+  g.save(); g.shadowColor = 'rgba(60,40,20,.18)'; g.shadowBlur = o.blur ?? 46; g.shadowOffsetY = o.dy ?? 16; rr(g, x, y, w, h, o.r ?? 32);
+  if (o.grad) { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#CFE6FA'); gr.addColorStop(1, '#FBDCC6'); g.fillStyle = gr; } else g.fillStyle = o.fill ?? '#FCFAF6';
   g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0; if (o.edge !== false) { g.lineWidth = 1.5; g.strokeStyle = o.edge ?? HAIR; g.stroke(); } g.restore();
 }
 export function pill(g, text, x, y, o = {}) {   // black (or o.bg) rounded pill, centred
@@ -50,8 +52,8 @@ export function hand(g, t, x, y, size, k, o = {}) { if (k <= 0) return; g.save()
   g.beginPath(); g.rect(x0 - 20, y - size, (w + 40) * ease(clamp(k)), size * 2); g.clip(); g.fillStyle = o.col ?? INK; g.translate(x0, y); g.rotate(o.rot ?? -.04); g.fillText(t, 0, 0);
   if (o.under) { g.beginPath(); g.moveTo(0, size * .5); g.quadraticCurveTo(w * .5, size * .62, w, size * .44); g.lineWidth = size * .07; g.strokeStyle = o.under; g.lineCap = 'round'; g.stroke(); } g.restore(); return w; }
 // bold black section title with scale-fade on change. list: [[t0, text], ...] (sorted)
-export function title(g, list, t, y = 262) { let j = -1; list.forEach(([a], i) => { if (t >= a) j = i; }); if (j < 0) return; const [a, text] = list[j]; const k = clamp((t - a) / .28), e = out(k);
-  g.save(); g.globalAlpha = clamp(k * 1.6); g.translate(540, y); g.scale(lerp(1.12, 1, e), lerp(1.12, 1, e)); g.font = `900 66px ${UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK;
+export function title(g, list, t, y = 200) { let j = -1; list.forEach(([a], i) => { if (t >= a) j = i; }); if (j < 0) return; const [a, text] = list[j]; const k = clamp((t - a) / .35), e = out(k);
+  g.save(); g.globalAlpha = clamp(k * 1.6); g.translate(540, y + (1 - e) * 16); g.font = `400 88px "Instrument Serif", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK;
   const w = g.measureText(text).width; if (w > 960) g.scale(960 / w, 960 / w); g.fillText(text, 0, 0); g.restore(); }
 // ---------------------------------------------------------------- the shield-bot mascot (die-cut sticker), prop: 'magnifier'|'lock'|'hat'|'mega'|'none'
 export function mascot(g, x, y, s, prop = 'none', t = 0, k = 1) {
@@ -158,3 +160,36 @@ export function captions(g, chunks, t, y = CAPY, END = 1e9) {
     g.fillStyle = cur ? HI : '#fff'; g.fillText(o.txt, 0, size * .06); g.restore(); x -= o.wd + sp; }
   g.restore();
 }
+
+// ---------------------------------------------------------------- real-looking device chrome
+// macOS-style window: title bar with traffic lights, optional URL bar (browser). Returns the content box.
+export function win(g, x, y, w, h, o = {}) {
+  const dark = o.dark; card(g, x, y, w, h, { r: o.r ?? 26, fill: dark ? '#1E1F24' : '#FFFFFF', edge: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.10)' });
+  const bh = o.url ? 92 : 54; g.save(); rr(g, x, y, w, h, o.r ?? 26); g.clip(); g.fillStyle = dark ? '#2A2B31' : '#ECEAE6'; g.fillRect(x, y, w, bh);
+  g.fillStyle = dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.10)'; g.fillRect(x, y + bh, w, 1.5);
+  dot(g, x + 30, y + 27, 8.5, '#FF5F57'); dot(g, x + 56, y + 27, 8.5, '#FEBC2E'); dot(g, x + 82, y + 27, 8.5, '#28C840');
+  if (o.tab) { rr(g, x + 110, y + 8, Math.min(320, w - 140), 40, 10); g.fillStyle = dark ? '#1E1F24' : '#FFFFFF'; g.fill(); txt(g, o.tab, x + 132, y + 28, 17, dark ? '#D7DAE0' : '#3C3C43', { align: 'left', w: 600, maxW: Math.min(280, w - 180) }); }
+  else if (o.title) txt(g, o.title, x + w / 2, y + 27, 18, dark ? '#C9CED6' : '#4A4A4F', { w: 600, maxW: w - 220 });
+  if (o.url) { rr(g, x + 120, y + 54, w - 240, 30, 15); g.fillStyle = dark ? '#1E1F24' : '#FFFFFF'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.08)'; g.stroke();
+    g.save(); g.translate(x + 140, y + 69); g.strokeStyle = GREY; g.lineWidth = 2; rr(g, -6, -2, 12, 9, 2); g.stroke(); g.beginPath(); g.arc(0, -2, 4, Math.PI, 0); g.stroke(); g.restore();
+    txt(g, o.url, x + 156, y + 69, 16, '#55575E', { align: 'left', w: 500, maxW: w - 300 });
+    g.strokeStyle = GREY; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 40, y + 69); g.lineTo(x + 30, y + 69); g.moveTo(x + 35, y + 64); g.lineTo(x + 30, y + 69); g.lineTo(x + 35, y + 74); g.stroke();
+    g.beginPath(); g.moveTo(x + 62, y + 69); g.lineTo(x + 72, y + 69); g.moveTo(x + 67, y + 64); g.lineTo(x + 72, y + 69); g.lineTo(x + 67, y + 74); g.stroke(); }
+  g.restore(); return { x, y: y + bh, w, h: h - bh };
+}
+// iPhone 15-style frame (titanium edge, side buttons, Dynamic Island, real status bar). scr(g) draws in phone points (390 x 844).
+export function phone(g, cx, top, s, scr, o = {}) {
+  g.save(); g.translate(cx - 215 * s, top); g.scale(s, s);
+  g.save(); g.shadowColor = 'rgba(40,25,10,.35)'; g.shadowBlur = 50; g.shadowOffsetY = 24; rr(g, 0, 0, 430, 880, 72); g.fillStyle = '#9A958E'; g.fill(); g.restore();
+  const ed = g.createLinearGradient(0, 0, 430, 0); ed.addColorStop(0, '#6F6B66'); ed.addColorStop(.06, '#C9C4BC'); ed.addColorStop(.5, '#A8A39C'); ed.addColorStop(.94, '#C9C4BC'); ed.addColorStop(1, '#6F6B66'); rr(g, 0, 0, 430, 880, 72); g.fillStyle = ed; g.fill();
+  g.fillStyle = '#8C8780'; for (const [yy, hh] of [[170, 40], [240, 70], [330, 70]]) rr(g, -5, yy, 7, hh, 3), g.fill(); rr(g, 428, 270, 7, 110, 3); g.fill();
+  rr(g, 6, 6, 418, 868, 66); g.fillStyle = '#050506'; g.fill();
+  g.save(); rr(g, 20, 18, 390, 844, 56); g.clip(); g.translate(20, 18); g.fillStyle = o.bg ?? '#fff'; g.fillRect(0, 0, 390, 844); if (scr) scr(g);
+  statusBarReal(g, o.dark); rr(g, 133, 11, 124, 36, 18); g.fillStyle = '#000'; g.fill(); dot(g, 236, 29, 6, '#14161C');
+  g.fillStyle = o.dark ? 'rgba(255,255,255,.75)' : 'rgba(0,0,0,.8)'; rr(g, 128, 830, 134, 5, 2.5); g.fill(); g.restore();
+  g.restore();
+}
+export function statusBarReal(g, dark) { const c = dark ? '#fff' : '#000'; txt(g, '9:41', 60, 30, 17, c, { w: 700, font: UI });
+  for (let i = 0; i < 4; i++) { g.fillStyle = c; rr(g, 284 + i * 5.5, 34 - i * 3, 3.6, 4 + i * 3, 1); g.fill(); }
+  g.save(); g.strokeStyle = c; g.lineWidth = 2.2; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(316, 38, 4 + i * 4, -Math.PI * .75, -Math.PI * .25); g.stroke(); } g.restore();
+  g.save(); g.globalAlpha = .4; rr(g, 332, 24, 26, 13, 4); g.lineWidth = 1.4; g.strokeStyle = c; g.stroke(); g.restore(); rr(g, 334, 26, 19, 9, 2.4); g.fillStyle = c; g.fill(); rr(g, 359.5, 28, 2, 5, 1); g.fill(); }
