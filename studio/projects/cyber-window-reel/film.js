@@ -6,10 +6,9 @@ import * as K from './lib/kit.js';
 import * as P from './lib/paper.js';
 import { seg } from './lib/rig.js';
 const { clamp, lerp, ease, out, back, rnd, rr, dot } = K;
-const { ORANGE, INK, HI, GREEN, RED, BLUE, GREY, AREA, BOX, txt, card, pill, hilite, outline, hand, mascot, cursorAt, check } = P;
+const { ORANGE, INK, HI, GREEN, RED, BLUE, GREY, AREA, BOX, UI, txt, card, pill, hilite, outline, hand, mascot, cursorAt, check } = P;
 const TAU = Math.PI * 2;
 export const strip = w => w.replace(/[ً-ْـ،.…؟?:!,"«»'’]/g, '').toLowerCase();
-const FULLBOX = { x: 70, y: 330, w: 940, h: 960, r: 48 };
 
 export async function init(canvas, opt = {}) {
   const mk = opt.mk; const load = opt.load;
@@ -29,35 +28,42 @@ export async function init(canvas, opt = {}) {
   const events = []; const ev = (t, type) => events.push({ t, type });
 
   // ---------------------------------------------------------------- Anass
-  function anass(t, b, o = {}) {
-    const s = o.s ?? .9, x = o.x ?? b.x + b.w / 2, y = o.y ?? b.y + 32 + 475 * s, sw = Math.sin(t * 4.2) * 7, face = o.face ?? 1;
-    let arms = [[-24 + sw * .4, -14], [26 - sw * .3, 60 + sw]];
-    if (o.pose === 'finger') arms = [[-22, -12], [-118 + sw * .2, -178]];
-    if (o.pose === 'point') arms = [[-22, -12], [100 + sw * .3, 96]];
-    if (o.pose === 'shield') arms = [[-24, -14], [72, 150]];
-    if (o.pose === 'cta') arms = [[-24 + sw * .3, -14], [42, 28]];
-    if (o.pose === 'open') arms = [[-60 - sw * .4, -120], [60 + sw * .4, 120]];
-    const hold = o.pose === 'finger' ? (q, h) => { q.save(); q.lineCap = 'round'; q.lineWidth = 13; q.strokeStyle = C_INK; q.beginPath(); q.moveTo(h[0], h[1]); q.lineTo(h[0] + 4, h[1] - 38); q.stroke(); q.restore(); }
-      : o.pose === 'shield' ? (q, h) => K.shield(q, h[0] + 20, h[1] - 20, 80, GREEN, INK, true) : undefined;
-    P.anassIn(g, b, { x, y, s, face, arms, eyes: o.eyes ?? 'n', brows: o.brows, mouth: mouth(t), blink: blink(t), bob: Math.sin(t * 2.6) * 4, lean: o.lean ?? 0, look: o.look ?? [0, 0], hold });
+  // Anass stands free on the paper (no box), walks between spots, points at the card, gestures while he talks.
+  let SHIELD = null;
+  function anassAt(t, o) {
+    const s = o.s ?? .82, face = o.face ?? 1, sw = Math.sin(t * 4.2) * 7, walk = o.walk ?? 0, ph = t * 9;
+    let arms = [[-24 + sw * .4, -14], [26 - sw * .3, 60 + sw]], legs = undefined, lean = 0;
+    const P0 = o.pose;
+    if (P0 === 'talk') arms = [[-30 + sw, -60], [30 - sw * .5, 70 + sw]];
+    if (P0 === 'open') arms = [[-60 - sw * .4, -120], [60 + sw * .4, 120]];
+    if (P0 === 'point') arms = [[-face * 22, -face * 12], [face * 128 + sw * .3, face * 140]];
+    if (P0 === 'pointSide') arms = [[-face * 22, -face * 12], [face * 100 + sw * .3, face * 96]];
+    if (P0 === 'thumb') arms = [[-face * 20, -face * 10], [face * 95, face * 170]];
+    if (P0 === 'finger') arms = [[-22, -12], [-118 + sw * .2, -178]];
+    if (P0 === 'shield') arms = [[-24, -14], [72, 150]];
+    if (P0 === 'cta') arms = [[-face * 22, -face * 12], [face * 118 + sw * .3, face * 128]];
+    if (walk > 0) { const a = Math.sin(ph) * 28 * walk; legs = [[-a, Math.max(0, -a) * .6], [a, Math.max(0, a) * .6]]; arms = [[a * .8, a * .5], [-a * .8, -a * .5]]; lean = 4 * walk; }
+    const hold = P0 === 'finger' ? (q, h) => { q.save(); q.lineCap = 'round'; q.lineWidth = 13; q.strokeStyle = C_INK; q.beginPath(); q.moveTo(h[0], h[1]); q.lineTo(h[0] + 4, h[1] - 38); q.stroke(); q.restore(); }
+      : P0 === 'shield' ? (q, h) => { K.shield(q, h[0] + 20, h[1] - 20, 80, GREEN, INK, true); const M = q.getTransform(); SHIELD = [M.a * (h[0] + 20) + M.e, M.d * (h[1] - 20) + M.f, 80 * M.a]; } : undefined;
+    K.stick(g, 'anass', { x: o.x, y: o.y ?? 1500, s, face, arms, legs, lean, eyes: o.eyes ?? 'n', brows: o.brows, mouth: mouth(t), blink: blink(t), bob: walk > 0 ? Math.abs(Math.sin(ph)) * -10 : Math.sin(t * 2.6) * 4, look: o.look ?? [face * 3, -4], hold });
   }
   const C_INK = '#22202A';
 
   // ---------------------------------------------------------------- scenes
   const SCENES = [
-    { id: 'what', at: 0, titles: [[0, 'What just happened?']], prop: 'magnifier', pose: 'open', draw: sAlerts },
-    { id: 'news', at: 'L3', titles: [['L3', 'Nestlé'], ['L4', 'Canadian government'], ['L4/أدوات', 'AI-powered tools'], ['L5', 'Australia Post'], ['L5/ملايين', 'Millions of customers'], ['L6', 'Government bodies'], ['L6/متطورة', 'Advanced attacks']], prop: 'lock', pose: 'point', draw: sNews, z: .05 },
+    { id: 'what', at: 0, spot: 220, titles: [[0, 'What just happened?']], prop: 'magnifier', pose: 'open', draw: sAlerts },
+    { id: 'news', at: 'L3', spot: 850, moves: [['L4', 230], ['L5', 850], ['L6', 230]], titles: [['L3', 'Nestlé'], ['L4', 'Canadian government'], ['L4/أدوات', 'AI-powered tools'], ['L5', 'Australia Post'], ['L5/ملايين', 'Millions of customers'], ['L6', 'Government bodies'], ['L6/متطورة', 'Advanced attacks']], prop: 'lock', pose: 'point', draw: sNews, z: .05 },
     { id: 'war', at: 'L7', mode: 'full', titles: [['L7', 'What is going on?'], ['L8', 'Open cyber war?']], pose: 'open' },
-    { id: 'thing', at: 'L9', titles: [['L9', 'One thing to know']], prop: 'magnifier', pose: 'finger', draw: sThing },
-    { id: 'canada', at: 'L10', titles: [['L10', 'Canada'], ['L11', '4,600 affected'], ['L12', '125,000 documents']], prop: 'lock', pose: 'point', draw: sCanada },
-    { id: 'insta', at: 'L13', titles: [['L13', 'Not just Instagram'], ['L14', 'Sensitive systems']], prop: 'magnifier', pose: 'open', draw: sInsta },
-    { id: 'door', at: 'L15', titles: [['L15', 'How do hackers get in?'], ['L16', 'Big door, strong locks'], ['L17', 'A small open window'], ['L18', 'Vulnerability']], prop: 'hat', pose: 'point', draw: sDoor },
-    { id: 'ways', at: 'L19', titles: [['L19', 'Software bug'], ['L20', 'Phishing'], ['L20/كلمة', 'Weak password'], ['L21', 'They get in'], ['L21/يعطل', 'Services down']], prop: 'lock', pose: 'point', draw: sWays },
-    { id: 'cyber', at: 'L22', titles: [['L22', 'Cyber Security'], ['L23', 'Find open windows first'], ['L24', 'What experts do']], prop: 'hat', pose: 'point', draw: sCheck },
+    { id: 'thing', at: 'L9', spot: 830, titles: [['L9', 'One thing to know']], prop: 'magnifier', pose: 'finger', draw: sThing },
+    { id: 'canada', at: 'L10', spot: 230, moves: [['L12', 850]], titles: [['L10', 'Canada'], ['L11', '4,600 affected'], ['L12', '125,000 documents']], prop: 'lock', pose: 'point', draw: sCanada },
+    { id: 'insta', at: 'L13', spot: 830, moves: [['L14', 250]], titles: [['L13', 'Not just Instagram'], ['L14', 'Sensitive systems']], prop: 'magnifier', pose: 'open', draw: sInsta },
+    { id: 'door', at: 'L15', spot: 830, moves: [['L17', 250], ['L18/vulnerability', 830]], titles: [['L15', 'How do hackers get in?'], ['L16', 'Big door, strong locks'], ['L17', 'A small open window'], ['L18', 'Vulnerability']], prop: 'hat', pose: 'point', draw: sDoor },
+    { id: 'ways', at: 'L19', spot: 230, moves: [['L20', 850], ['L20/كلمة', 230], ['L21', 850]], titles: [['L19', 'Software bug'], ['L20', 'Phishing'], ['L20/كلمة', 'Weak password'], ['L21', 'They get in'], ['L21/يعطل', 'Services down']], prop: 'lock', pose: 'point', draw: sWays },
+    { id: 'cyber', at: 'L22', spot: 230, moves: [['L24', 850]], titles: [['L22', 'Cyber Security'], ['L23', 'Find open windows first'], ['L24', 'What experts do']], prop: 'hat', pose: 'point', draw: sCheck },
     { id: 'think', at: 'L29', mode: 'full', titles: [['L29', 'Think with me']], pose: 'finger' },
-    { id: 'demand', at: 'L30', titles: [['L30', 'Governments need them'], ['L31', 'Future demand'], ['L32', 'Not just a major']], prop: 'mega', pose: 'open', draw: sMeter },
+    { id: 'demand', at: 'L30', spot: 830, moves: [['L31', 250]], titles: [['L30', 'Governments need them'], ['L31', 'Future demand'], ['L32', 'Not just a major']], prop: 'mega', pose: 'open', draw: sMeter },
     { id: 'defense', at: 'L33', mode: 'full', titles: [['L33', 'First line of defense']], pose: 'shield' },
-    { id: 'academy', at: 'L34', titles: [['L34', 'Learn from zero'], ['L35', 'Progma Academy'], ['L35/خطوة', 'Step by step']], prop: 'mega', pose: 'point', draw: sAcademy },
+    { id: 'academy', at: 'L34', spot: 250, moves: [['L35/الأساس', 830]], titles: [['L34', 'Learn from zero'], ['L35', 'Progma Academy'], ['L35/خطوة', 'Step by step']], prop: 'mega', pose: 'point', draw: sAcademy },
     { id: 'future', at: 'L36', mode: 'full', titles: [['L36', 'Cyber Security']], pose: 'open' },
     { id: 'cta', at: [VEND, 0], mode: 'full', titles: [[[VEND, 0], 'Comment']], pose: 'cta' },
   ];
@@ -69,23 +75,21 @@ export async function init(canvas, opt = {}) {
   const NOTES = [[.15, 'News', 'Breaking', 'Major cyber attack reported', '#E5484D'], ['L1/العالم', 'World', 'Data breach', 'Millions of records exposed', '#2F6FEB'], ['L2/مؤخرا', 'Tech', 'Systems hacked', 'Companies and governments hit', '#D97757']];
   NOTES.forEach(n => ev(T(n[0]), 'ping'));
   function sAlerts(c) {
-    const { t } = c; const A = AREA, PW = 560, px = 540 - PW / 2, py = A.y - 10, ph = A.h + 20;
-    g.save(); g.beginPath(); g.rect(px - 60, py - 60, PW + 120, ph + 60); g.clip();
-    g.save(); rr(g, px, py, PW, ph + 200, 70); g.shadowColor = 'rgba(60,40,20,.25)'; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#1B1C20'; g.fill(); g.restore();
-    g.save(); rr(g, px + 14, py + 14, PW - 28, ph + 200, 58); g.clip(); const s = (PW - 28) / 390; g.translate(px + 14, py + 14); g.scale(s, s); UIlock(g); g.restore();
-    rr(g, 540 - 70, py + 30, 140, 40, 20); g.fillStyle = '#000'; g.fill();
-    let n = 0; NOTES.forEach((x, i) => { if (t >= T(x[0]) - .05) n = i + 1; });
-    for (let i = 0; i < n; i++) { const [b, app, ti, body, col] = NOTES[i]; const ki = out(seg(t, T(b) - .05, T(b) + .35)); const slot = n - 1 - i; const y = py + 300 + slot * 128 - (1 - ki) * 120;
-      if (y > py + ph - 20) continue; g.save(); g.globalAlpha = clamp(ki * 2) * (slot > 1 ? .7 : 1); const x = px + 30, w = PW - 60; rr(g, x, y, w, 114, 30); g.fillStyle = 'rgba(250,250,252,.95)'; g.fill();
-      rr(g, x + 18, y + 24, 54, 54, 14); g.fillStyle = col; g.fill(); txt(g, app[0], x + 45, y + 52, 28, '#fff', { w: 900 });
-      txt(g, app.toUpperCase(), x + 88, y + 32, 16, GREY, { align: 'left', w: 700 }); txt(g, 'now', x + w - 20, y + 32, 16, GREY, { align: 'right', w: 500 });
-      txt(g, ti, x + 88, y + 62, 28, INK, { align: 'left', w: 800, maxW: w - 110 }); txt(g, body, x + 88, y + 92, 19, '#3C3C43', { align: 'left', w: 500, maxW: w - 110 }); g.restore(); }
-    g.restore();
-    // soft fade where the phone leaves the card zone
-    const fg = g.createLinearGradient(0, py + ph - 70, 0, py + ph); fg.addColorStop(0, 'rgba(247,242,233,0)'); fg.addColorStop(1, 'rgba(247,242,233,1)'); g.fillStyle = fg; g.fillRect(px - 20, py + ph - 70, PW + 40, 72);
+    const { t } = c; const A = AREA; let n = 0; NOTES.forEach((x, i) => { if (t >= T(x[0]) - .05) n = i + 1; });
+    P.phone(g, 540, A.y + 12, 1.45, (q) => { UIlock(q);
+      for (let i = 0; i < n; i++) { const [b, app, ti, body, col] = NOTES[i]; const ki = out(seg(t, T(b) - .05, T(b) + .35)); const slot = n - 1 - i; const y = 250 + slot * 92 - (1 - ki) * 60;
+        q.save(); q.globalAlpha = clamp(ki * 2); q.translate(195, y + 40); const e = lerp(.92, 1, back(ki)); q.scale(e, e); q.translate(-195, -(y + 40));
+        rr(q, 12, y, 366, 82, 22); q.fillStyle = 'rgba(246,246,248,.86)'; q.fill();
+        rr(q, 24, y + 19, 38, 38, 9); q.fillStyle = col; q.fill(); txt(q, app[0], 43, y + 39, 19, '#fff', { w: 900 });
+        txt(q, ti, 74, y + 27, 15, '#000', { align: 'left', w: 700, maxW: 230 }); txt(q, 'now', 364, y + 27, 13, '#6E6E73', { align: 'right', w: 500 });
+        txt(q, body, 74, y + 48, 14, '#1C1C1E', { align: 'left', w: 500, maxW: 280 }); txt(q, app, 74, y + 67, 12, '#6E6E73', { align: 'left', w: 500 }); q.restore(); }
+    }, { dark: true });
+    deviceFade(A.y + A.h + 30, 540 - 440, 540 + 440);
   }
-  function UIlock(q) { const gr = q.createLinearGradient(0, 0, 390, 640); gr.addColorStop(0, '#A9CBEA'); gr.addColorStop(1, '#F6CDB3'); q.fillStyle = gr; q.fillRect(0, 0, 390, 700);
-    txt(q, '9:41', 40, 24, 14, '#fff', { align: 'left', w: 700 }); txt(q, 'Tuesday 17 December', 195, 64, 14, 'rgba(255,255,255,.9)', { w: 600 }); txt(q, '9:41', 195, 112, 64, '#fff', { w: 700 }); }
+  function UIlock(q) { const gr = q.createLinearGradient(0, 0, 390, 844); gr.addColorStop(0, '#2E4A6B'); gr.addColorStop(.55, '#B7826A'); gr.addColorStop(1, '#E7B48F'); q.fillStyle = gr; q.fillRect(0, 0, 390, 844);
+    const r = q.createRadialGradient(300, 180, 10, 300, 180, 260); r.addColorStop(0, 'rgba(255,220,190,.45)'); r.addColorStop(1, 'rgba(255,220,190,0)'); q.fillStyle = r; q.fillRect(0, 0, 390, 844);
+    txt(q, 'Tuesday 17 December', 195, 90, 19, 'rgba(255,255,255,.92)', { w: 600 }); txt(q, '9:41', 195, 160, 88, '#fff', { w: 600, font: 'Inter' });
+    for (const x of [62, 328]) { dot(q, x, 770, 25, 'rgba(255,255,255,.18)'); } q.save(); q.strokeStyle = '#fff'; q.lineWidth = 2; rr(q, 56, 760, 12, 20, 3); q.stroke(); rr(q, 318, 763, 20, 14, 3); q.stroke(); q.beginPath(); q.arc(328, 770, 4, 0, TAU); q.stroke(); q.restore(); }
 
 
   // ---------------------------------------------------------------- S2 news card stack
@@ -96,16 +100,30 @@ export async function init(canvas, opt = {}) {
     { at: 'L6', src: 'Global Wire', col: '#B45309', key: 'L6/هجمات', lines: [{ t: 'مؤسسات حكومية كبرى' }, { t: 'تواجه هجمات إلكترونية متطورة', key: 1 }] },
   ];
   NEWS.forEach(n => { ev(T(n.at), 'ping'); ev(T(n.key) + .1, 'snap'); if (n.hi) ev(T(n.hi), 'swipe'); });
-  function sNews(c) {
-    const { t } = c; const ts = NEWS.map(n => T(n.at) - .05); let cur = 0; ts.forEach((a, i) => { if (t >= a) cur = i; });
-    for (let i = Math.max(0, cur - 2); i <= cur; i++) { const n = NEWS[i], depth = cur - i; const kin = out(seg(t, ts[i], ts[i] + .45)); const knext = i < cur ? ease(seg(t, ts[i + 1], ts[i + 1] + .45)) : 0;
-      const back1 = i < cur ? depth - 1 + knext : 0; const y = 380 + (1 - kin) * 700 - 70 * back1;
-      g.save(); g.translate(540, y + 300); g.rotate(i < cur ? -.045 * back1 : (1 - kin) * .06); const sc = Math.pow(.92, back1); g.scale(sc, sc); g.translate(-540, -(y + 300)); g.globalAlpha = 1 - .35 * back1;
-      const tk = T(n.key), khi = n.hi ? seg(t, T(n.hi), T(n.hi) + .3) : undefined;
-      const r = P.newsCard(g, 80, y, 920, n.src, n.lines, { col: n.col, size: 50, lh: 72, imgH: 150, hi: khi, img: (q, ix, iy, iw, ih) => { P.padlock(q, ix + iw / 2, iy + ih / 2 - 10, .95, seg(t, tk + .1, tk + .5), seg(t, tk + .1, tk + .6)); } });
-      const kb = r.boxes[0]; if (kb) outline(g, kb[0], kb[1], kb[2], kb[3], seg(t, tk, tk + .6)); g.restore(); }
+  // fade a device that runs below the card zone back into the paper (screen space)
+  function deviceFade(yA, x0, x1) { const M = g.getTransform(); const y = M.d * yA + M.f; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); P.paperFade(g, y - 90, y, Math.max(0, M.a * x0 + M.e), Math.min(1080, M.a * x1 + M.e)); g.restore(); }
+  // a news-app story in phone points (390 wide); returns key box in points
+  function story(q, n, y0, t) {
+    const tk = T(n.key), khi = n.hi ? seg(t, T(n.hi), T(n.hi) + .3) : undefined;
+    rr(q, 16, y0, 358, 116, 16); const gr = q.createLinearGradient(16, y0, 374, y0 + 140); gr.addColorStop(0, '#2B3140'); gr.addColorStop(1, '#4A3A35'); q.fillStyle = gr; q.fill();
+    q.save(); rr(q, 16, y0, 358, 116, 16); q.clip(); for (let i = 0; i < 40; i++) { q.fillStyle = `rgba(255,255,255,${.04 + rnd(i * 3 + n.at.length) * .08})`; q.fillRect(16 + rnd(i * 7.1) * 358, y0 + rnd(i * 5.3) * 140, 2 + rnd(i) * 40, 1.5); } q.restore();
+    P.padlock(q, 195, y0 + 64, .55, seg(t, tk + .1, tk + .5), seg(t, tk + .1, tk + .6));
+    rr(q, 16, y0 + 130, 22, 22, 6); q.fillStyle = n.col; q.fill(); txt(q, n.src[0], 27, y0 + 141, 13, '#fff', { w: 900 });
+    txt(q, n.src, 46, y0 + 141, 14, INK, { align: 'left', w: 800 }); txt(q, '· ' + (n.ago ?? '2h ago'), 46 + P.measure(q, n.src, 14, { w: 800 }) + 6, y0 + 141, 13, GREY, { align: 'left', w: 500 });
+    let kb = null; n.lines.forEach((l, i) => { const ly = y0 + 178 + i * 32; const tw = Math.min(P.measure(q, l.t, 23, { w: 800 }), 350); const bx = [374 - tw - 6, ly - 15, tw + 12, 30];
+      if (l.key && khi !== undefined) hilite(q, ...bx, khi); txt(q, l.t, 374, ly, 23, INK, { align: 'right', w: 800, dir: 'rtl', maxW: 350 }); if (l.key) kb = bx; });
+    if (kb) outline(q, kb[0], kb[1], kb[2], kb[3], seg(t, tk, tk + .6), { lw: 3.5, r: 10 });
   }
-
+  function sNews(c) {
+    const { t } = c; const A = AREA; const ts = NEWS.map(n => T(n.at) - .05); let cur = 0; ts.forEach((a, i) => { if (t >= a) cur = i; });
+    P.phone(g, 540, A.y + 12, 1.45, (q) => {
+      txt(q, 'TUESDAY, DECEMBER 17', 20, 78, 13, GREY, { align: 'left', w: 700 }); txt(q, 'Top Stories', 20, 108, 32, INK, { align: 'left', w: 900 });
+      dot(q, 352, 100, 17, '#E9E6E1'); txt(q, 'A', 352, 101, 15, INK, { w: 800 });
+      for (let i = Math.max(0, cur - 1); i <= cur; i++) { const k = ease(seg(t, ts[cur], ts[cur] + .5)); const off = i === cur ? (cur ? (1 - k) * 520 : 0) : -k * 520;
+        q.save(); q.globalAlpha = i === cur ? 1 : 1 - k; story(q, NEWS[i], 138 + off, t); q.restore(); }
+    });
+    deviceFade(A.y + A.h + 30, 540 - 440, 540 + 440);
+  }
   // ---------------------------------------------------------------- S3b one thing to know (sticky note)
   function sThing(c) {
     const { t, s } = c; const A = AREA; const k = back(seg(t, s.t0, s.t0 + .4)); g.save(); g.translate(540, 680); g.rotate(-.03); g.scale(k, k);
@@ -122,10 +140,7 @@ export async function init(canvas, opt = {}) {
   function doc(q, x, y, s, r) { q.save(); q.translate(x, y); q.rotate(r); q.scale(s, s); rr(q, -34, -44, 68, 88, 6); q.fillStyle = '#fff'; q.fill(); q.lineWidth = 3; q.strokeStyle = INK; q.stroke();
     q.fillStyle = '#C9CED6'; for (let i = 0; i < 5; i++) q.fillRect(-22, -30 + i * 14, i === 4 ? 26 : 44, 6); q.restore(); }
   function sCanada(c) {
-    const { t, s } = c; const A = AREA; card(g, A.x, A.y, A.w, A.h, { r: 40, fill: '#1E2128', edge: 'rgba(255,255,255,.06)' });
-    dot(g, A.x + 46, A.y + 46, 9, '#FF5F57'); dot(g, A.x + 74, A.y + 46, 9, '#FEBC2E'); dot(g, A.x + 102, A.y + 46, 9, '#28C840');
-    txt(g, 'NEXOL', A.x + 140, A.y + 47, 26, '#fff', { align: 'left', w: 900 }); txt(g, 'Government system · Foreign Affairs, Canada', A.x + 240, A.y + 47, 20, '#9AA3B2', { align: 'left', w: 500, maxW: 600 });
-    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(A.x, A.y + 84, A.w, 1);
+    const { t, s } = c; const A = AREA; P.win(g, A.x, A.y, A.w, A.h, { dark: true, title: 'NEXOL — Government system · Foreign Affairs, Canada' });
     const kb = seg(t, T('L10/نظام'), T('L10/نظام') + .4); if (kb > 0) pill(g, 'BREACH', A.x + A.w - 170, A.y + 140, { size: 28, k: kb, bg: RED, col: '#fff', dot: '#fff' });
     // counters (rolling) with the highlighter
     const t1 = T('L11/4600'), t2 = T('L12/125'); const n1 = Math.round(4600 * ease(seg(t, t1 - .3, t1 + .8))), n2 = Math.round(125000 * ease(seg(t, t2 - .3, t2 + .9)));
@@ -152,9 +167,15 @@ export async function init(canvas, opt = {}) {
     txt(g, 'Data centre · sensitive government data', 540, A.y + 50, 26, INK, { w: 800, alpha: kz });
     // phone with a generic social login, shrinking away
     const ps = lerp(1, .18, kz), pa = 1 - seg(t, t14 + .5, t14 + .9); if (pa > 0) { g.save(); g.globalAlpha = pa; g.translate(540, 690); g.scale(ps, ps);
-      rr(g, -170, -300, 340, 600, 50); g.fillStyle = '#1B1C20'; g.fill(); rr(g, -160, -290, 320, 580, 42); g.fillStyle = '#fff'; g.fill();
-      txt(g, 'Social app', 0, -170, 34, INK, { w: 900 }); for (const [i, lab] of [[0, 'Username'], [1, 'Password']]) { rr(g, -130, -90 + i * 86, 260, 64, 12); g.fillStyle = '#F2F2F4'; g.fill(); txt(g, i ? '••••••••' : lab, -110, -58 + i * 86, 22, '#8E8E93', { align: 'left', w: 500 }); }
-      rr(g, -130, 90, 260, 62, 12); g.fillStyle = BLUE; g.fill(); txt(g, 'Log in', 0, 121, 24, '#fff', { w: 800 });
+      P.phone(g, 0, -300, .68, (q) => {
+        q.fillStyle = '#8E8E93'; txt(q, 'English (US)', 195, 92, 15, '#8E8E93', { w: 500, font: UI });
+        rr(q, 160, 170, 70, 70, 20); q.fillStyle = '#3B82F6'; q.fill(); rr(q, 176, 188, 38, 28, 10); q.fillStyle = '#fff'; q.fill(); q.beginPath(); q.moveTo(184, 214); q.lineTo(182, 226); q.lineTo(194, 215); q.fill();
+        txt(q, 'Social app', 195, 268, 22, INK, { w: 700, font: UI });
+        for (const [i, lab] of [[0, 'Username, email or mobile number'], [1, 'Password']]) { rr(q, 24, 300 + i * 70, 342, 56, 12); q.fillStyle = '#fff'; q.fill(); q.lineWidth = 1.2; q.strokeStyle = '#DBDBDB'; q.stroke(); txt(q, i ? '••••••••••' : lab, 42, 328 + i * 70, 15, i ? INK : '#8E8E93', { align: 'left', w: 500, font: UI }); }
+        rr(q, 24, 446, 342, 48, 24); q.fillStyle = '#0064E0'; q.fill(); txt(q, 'Log in', 195, 470, 16, '#fff', { w: 700, font: UI });
+        txt(q, 'Forgot password?', 195, 524, 15, INK, { w: 600, font: UI });
+        rr(q, 24, 720, 342, 48, 24); q.lineWidth = 1.4; q.strokeStyle = '#0064E0'; q.stroke(); txt(q, 'Create new account', 195, 744, 16, '#0064E0', { w: 700, font: UI });
+      }, { bg: '#F7F9FC' });
       const kx = seg(t, T('L13/تسرق'), T('L13/تسرق') + .3); if (kx > 0) pill(g, 'Account stolen?', 0, 220, { size: 24, k: kx, bg: RED }); g.restore(); }
     g.restore();
     const kp = seg(t, T('L14/حساسة'), T('L14/حساسة') + .3); if (kp > 0) pill(g, 'Sensitive', 540, A.y + A.h - 60, { size: 32, k: kp, bg: HI, col: INK, w: 800 });
@@ -199,20 +220,19 @@ export async function init(canvas, opt = {}) {
       ['Bug', 'Phishing', 'Password'].forEach((lab, i) => pill(g, lab, 260 + i * 280, A.y + 40, { size: 26, bg: i === which ? INK : '#fff', col: i === which ? '#fff' : GREY, k: seg(t, s.t0 + i * .1, s.t0 + .3 + i * .1) }));
       const ent = out(clamp(lt / .35)); g.save(); g.translate((1 - ent) * 300, 0); g.globalAlpha = clamp(lt / .2);
       if (which === 0) { // code editor, one line turns red
-        card(g, A.x + 20, A.y + 100, A.w - 40, A.h - 110, { r: 30, fill: '#1E2128', edge: false }); const code = ['function login(user, pass) {', '  const q = "SELECT * FROM users', '    WHERE name=\'" + user + "\'";', '  return db.run(q);', '}'];
+        P.win(g, A.x + 20, A.y + 100, A.w - 40, A.h - 110, { dark: true, tab: 'login.js' }); const code = ['function login(user, pass) {', '  const q = "SELECT * FROM users', '    WHERE name=\'" + user + "\'";', '  return db.run(q);', '}'];
         const kr = seg(t, T('L19/ثغرة'), T('L19/ثغرة') + .3); code.forEach((l, i) => { const y = A.y + 190 + i * 70; if (i === 2 && kr > 0) { g.save(); g.globalAlpha = kr; rr(g, A.x + 40, y - 30, A.w - 80, 60, 10); g.fillStyle = 'rgba(229,72,77,.25)'; g.fill(); g.restore(); }
           txt(g, String(i + 1), A.x + 70, y, 26, '#5C6370', { w: 500, font: '"DejaVu Sans Mono", monospace' }); txt(g, l, A.x + 110, y, 28, i === 2 && kr > .5 ? '#FF8A8A' : '#D7DAE0', { align: 'left', w: 500, font: '"DejaVu Sans Mono", monospace', maxW: A.w - 180 }); });
         if (kr > 0) pill(g, 'Bug: injection', A.x + A.w - 200, A.y + A.h - 70, { size: 26, k: kr, bg: RED });
       } else if (which === 1) { // email inbox, the cursor clicks a bad link
-        card(g, A.x + 20, A.y + 100, A.w - 40, A.h - 110, { r: 30 }); const x0 = A.x + 60, y0 = A.y + 140;
-        rr(g, x0, y0, A.w - 120, 54, 27); g.fillStyle = '#EEF2F8'; g.fill(); txt(g, 'Search mail', x0 + 30, y0 + 27, 22, GREY, { align: 'left', w: 500 });
+        P.win(g, A.x + 20, A.y + 100, A.w - 40, A.h - 110, { tab: 'Inbox (1)', url: 'mail.company.com/inbox' }); const x0 = A.x + 60, y0 = A.y + 130;
         dot(g, x0 + 34, y0 + 120, 26, '#E8A33D'); txt(g, 'IT', x0 + 34, y0 + 120, 20, '#fff', { w: 800 }); txt(g, 'IT Support', x0 + 76, y0 + 104, 26, INK, { align: 'left', w: 800 }); txt(g, '<it-support@secure-l0gin.net>', x0 + 76, y0 + 136, 19, GREY, { align: 'left', w: 500 });
         txt(g, 'Urgent: verify your password', x0, y0 + 200, 32, INK, { align: 'left', w: 800 }); txt(g, 'Your account will be closed today. Click below:', x0, y0 + 250, 22, '#3C3C43', { align: 'left', w: 500 });
         const lb = [x0, y0 + 290, 340, 60]; rr(g, ...lb, 12); g.fillStyle = BLUE; g.fill(); txt(g, 'Verify account', x0 + 170, y0 + 320, 24, '#fff', { w: 800 });
         const tcl = T('L20/يخدع'); outline(g, ...lb, seg(t, tcl + .2, tcl + .7), { col: RED, r: 16 }); if (t > tcl + .1) pill(g, 'Phishing link', x0 + 560, y0 + 320, { size: 24, k: seg(t, tcl + .2, tcl + .5), bg: RED });
         cursorAt(g, [[st + .1, x0 + 600, y0 + 420], [tcl, x0 + 170, y0 + 322, 1]], t);
       } else { // login, typing 123456
-        card(g, A.x + 140, A.y + 100, A.w - 280, A.h - 110, { r: 30 }); const x0 = A.x + 190, w = A.w - 380;
+        P.win(g, A.x + 140, A.y + 100, A.w - 280, A.h - 110, { title: 'login.company.com' }); const x0 = A.x + 190, w = A.w - 380;
         txt(g, 'Sign in', 540, A.y + 180, 40, INK, { w: 900 }); rr(g, x0, A.y + 240, w, 74, 14); g.fillStyle = '#F2F2F4'; g.fill(); txt(g, 'employee@company.com', x0 + 26, A.y + 277, 24, INK, { align: 'left', w: 500 });
         rr(g, x0, A.y + 340, w, 74, 14); g.fillStyle = '#F2F2F4'; g.fill(); const ty = seg(t, T('L20/كلمة'), T('L20/كلمة') + .8); const s6 = '123456'.slice(0, Math.round(6 * ty)); txt(g, s6, x0 + 26, A.y + 378, 30, INK, { align: 'left', w: 700, font: '"DejaVu Sans Mono", monospace' });
         if (ty < 1 && Math.floor(t * 3) % 2) { g.fillStyle = INK; g.fillRect(x0 + 30 + s6.length * 18.5, A.y + 358, 3, 40); }
@@ -289,42 +309,53 @@ export async function init(canvas, opt = {}) {
     cursorAt(g, [[s.t0 + .3, 900, 950], [T('L35') + .1, sx + 160, sy + 330, 1], [T('L35/الأساس'), sx + 30 + (sw - 60) / 3 + 120, sy + 360], [T('L35/تطور'), sx + 30 + 2 * (sw - 60) / 3 + 120, sy + 360]], t);
   }
 
-  // ---------------------------------------------------------------- full-frame beats
+  // ---------------------------------------------------------------- full-frame beats (Anass big, free on the paper)
+  function sticker(x, y, sc, k, draw) { if (k <= 0) return; g.save(); const e = back(k); g.translate(x, y); g.scale(e * sc, e * sc); g.rotate(-.04); draw(); g.restore(); }
+  function progmaBox(x, y, sc, k) { sticker(x, y, sc, k, () => { g.shadowColor = 'rgba(60,40,20,.3)'; g.shadowBlur = 24; g.shadowOffsetY = 10; rr(g, -270, -80, 540, 160, 28); g.fillStyle = HI; g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); txt(g, 'PROGMA', 0, 6, 104, INK, { w: 900 }); }); }
   function full(c, s) {
-    const { t, lt } = c; const z = 1 + .05 * ease(clamp(lt / (s.t1 - s.t0)));
-    g.save(); g.translate(540, 800); g.scale(z, z); g.translate(-540, -800);
-    const b = FULLBOX; anass(t, b, { s: 2.1, y: b.y + 160 + 530 * 2.1, pose: s.pose, brows: s.id === 'war' ? [-8, -8] : s.id === 'think' ? [6, 6] : undefined, eyes: s.id === 'war' ? 'wide' : 'n' });
-    if (s.id === 'defense') {
-      for (let i = 0; i < 6; i++) { const ta = s.t0 + .4 + i * .75; const p = (t - ta) / .7; if (p < 0 || p > 1.6) continue; const yy = b.y + 560 + (i % 3) * 90 - 90;
-        const hx = 830; g.save(); g.globalAlpha = clamp(2 - p * 1.25); let x, y, a; if (p < 1) { x = lerp(1060, hx, p); y = yy; a = Math.PI; } else { const q = p - 1; x = hx + 260 * q; y = yy - 300 * q + 200 * q * q; a = -1.1; }
+    const { t, lt } = c; const z = 1 + .04 * ease(clamp(lt / (s.t1 - s.t0))); const cta = s.id === 'cta', side = cta || s.id === 'future';
+    g.save(); g.translate(540, 1500); g.scale(z, z); g.translate(-540, -1500);
+    const ent = out(clamp(lt / .35)); SHIELD = null;
+    anassAt(t, { x: side ? 330 : 540, y: 1515, s: 1.72 * lerp(.92, 1, ent), face: 1, pose: s.id === 'future' ? 'cta' : s.pose, eyes: s.id === 'war' ? 'wide' : 'n', brows: s.id === 'war' ? [-8, -8] : s.id === 'think' ? [6, 6] : undefined, look: side ? [5, 3] : [0, 0] });
+    if (s.id === 'defense' && SHIELD) { const [hx0, hy0, hr] = SHIELD;
+      for (let i = 0; i < 6; i++) { const ta = s.t0 + .4 + i * .75; const p = (t - ta) / .7; if (p < 0 || p > 1.6) continue; const yy = hy0 + ((i % 3) - 1) * hr * .45, hx = hx0 + hr * .75;
+        g.save(); g.globalAlpha = clamp(2 - p * 1.25); let x, y, a; if (p < 1) { x = lerp(1100, hx, p); y = yy; a = Math.PI; } else { const q = p - 1; x = hx + 260 * q; y = yy - 300 * q + 200 * q * q; a = -1.1; }
         g.translate(x, y); g.rotate(a); g.fillStyle = RED; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(40, 0); g.lineTo(0, -20); g.lineTo(0, -8); g.lineTo(-70, -8); g.lineTo(-70, 8); g.lineTo(0, 8); g.lineTo(0, 20); g.closePath(); g.fill(); g.stroke(); g.restore();
-        if (p >= 1 && p < 1.25) { g.save(); g.globalAlpha = 1 - (p - 1) * 4; g.strokeStyle = HI; g.lineWidth = 6; for (let j = 0; j < 6; j++) { const a2 = j * TAU / 6; g.beginPath(); g.moveTo(hx + Math.cos(a2) * 30, yy + Math.sin(a2) * 30); g.lineTo(hx + Math.cos(a2) * 60, yy + Math.sin(a2) * 60); g.stroke(); } g.restore(); } }
-    }
-    if (s.id === 'war') { const k = seg(t, T('L8/حرب'), T('L8/حرب') + .3); if (k > 0) { pill(g, 'Cyber war?', 540, b.y + 820, { size: 44, k, bg: RED }); } }
+        if (p >= 1 && p < 1.25) { g.save(); g.globalAlpha = 1 - (p - 1) * 4; g.strokeStyle = HI; g.lineWidth = 6; for (let j = 0; j < 6; j++) { const a2 = j * TAU / 6; g.beginPath(); g.moveTo(hx + Math.cos(a2) * 30, yy + Math.sin(a2) * 30); g.lineTo(hx + Math.cos(a2) * 60, yy + Math.sin(a2) * 60); g.stroke(); } g.restore(); } } }
     g.restore();
-    if (s.id === 'future') { const tf = T('L36/المستقبل'); const k = back(seg(t, tf - .2, tf + .15)); if (k > 0) { g.save(); const line = 'المستقبل محتاج ناس كيعرفو يحميوه'; const w = P.measure(g, line, 52, { w: 800 }); const fs = Math.min(1, 900 / (w + 80));
-      g.translate(540, 1010); g.scale(k * fs, k * fs); g.rotate(-.03); card(g, -w / 2 - 40, -90, w + 80, 180, { r: 30 }); const w1 = P.measure(g, 'المستقبل', 52, { w: 800 }); hilite(g, w / 2 - w1 - 8, -34, w1 + 16, 68, seg(t, tf, tf + .3));
-      txt(g, line, w / 2, 4, 52, INK, { align: 'right', dir: 'rtl', w: 800 }); g.restore(); } }
-    if (s.id === 'cta') { const tc = s.t0 + .05, tp = s.t0 + .45;
-      { const kc = seg(t, tc - .1, tc + .15); if (kc > 0) { g.save(); const e = back(kc); g.translate(540, 1005); g.scale(e, e); g.rotate(-.04); card(g, -230, -85, 460, 170, { r: 30 }); g.restore(); } } hand(g, 'Comment', 540, 990, 120, seg(t, tc, tc + .45), { under: ORANGE });
-      const kp = seg(t, tp, tp + .3); if (kp > 0) { g.save(); const e = back(kp); g.translate(540, 1185); g.scale(e, e); g.rotate(-.03); g.shadowColor = 'rgba(60,40,20,.3)'; g.shadowBlur = 24; g.shadowOffsetY = 10; rr(g, -270, -80, 540, 160, 28); g.fillStyle = HI; g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0; g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); txt(g, 'PROGMA', 0, 6, 104, INK, { w: 900 }); g.restore(); }
-    }
+    if (s.id === 'war') { const k = seg(t, T('L8/حرب'), T('L8/حرب') + .3); if (k > 0) pill(g, 'Cyber war?', 800, 760, { size: 44, k, bg: RED }); }
+    if (s.id === 'future') { const tf = T('L36/المستقبل'); const k = seg(t, tf - .2, tf + .15);
+      sticker(760, 820, .85, k, () => { card(g, -250, -150, 500, 300, { r: 30 }); const w1 = P.measure(g, 'المستقبل', 60, { w: 800 }); hilite(g, 200 - w1 - 8, -110, w1 + 16, 76, seg(t, tf, tf + .3));
+        txt(g, 'المستقبل', 200, -70, 60, INK, { align: 'right', dir: 'rtl', w: 800 }); txt(g, 'محتاج ناس', 200, 10, 60, INK, { align: 'right', dir: 'rtl', w: 800 }); txt(g, 'كيعرفو يحميوه', 200, 90, 60, INK, { align: 'right', dir: 'rtl', w: 800 }); }); }
+    if (cta) { const tc = s.t0 + .05, tp = s.t0 + .45;
+      sticker(760, 820, .82, seg(t, tc - .1, tc + .15), () => card(g, -230, -85, 460, 170, { r: 30 }));
+      g.save(); g.translate(760, 808); g.scale(.82, .82); hand(g, 'Comment', 0, 0, 120, seg(t, tc, tc + .45), { under: ORANGE }); g.restore();
+      progmaBox(760, 1000, .8, seg(t, tp, tp + .3)); }
   }
   ev(VEND + .05, 'swipe'); ev(VEND + .45, 'pop'); ev(T('L36/المستقبل'), 'swipe'); ev(T('L8/حرب'), 'boom'); ev(T('L29'), 'pop');
 
+  // ---------------------------------------------------------------- Anass blocking: where he stands per scene, walks between spots
+  const KF = []; SC.forEach((s, i) => { if (s.mode === 'full') return; KF.push([s.t0, s.spot ?? (i % 2 ? 830 : 250)]); (s.moves ?? []).forEach(([b, x]) => KF.push([T(b) - .1, x])); });
+  KF.sort((a, b) => a[0] - b[0]);
+  function stage(t, s) {
+    let j = 0; KF.forEach((k, i) => { if (t >= k[0]) j = i; }); const [t0, x1] = KF[j], x0 = j ? KF[j - 1][1] : x1; const dist = Math.abs(x1 - x0), dur = Math.max(.01, dist / 700);
+    const k = clamp((t - t0) / dur), x = lerp(x0, x1, ease(k)), walking = k < 1 && dist > 5; const face = walking ? Math.sign(x1 - x0) : (x < 540 ? 1 : -1);
+    let pose = 'talk'; if (!walking) { const since = t - (t0 + dur); const cyc = [s.pose ?? 'point', 'talk', 'point', 'open', 'pointSide', 'talk']; pose = since < 1.6 ? 'point' : cyc[Math.floor((t - s.t0) / 2.3) % cyc.length]; }
+    return { x, face, walk: walking ? Math.min(1, Math.sin(Math.PI * k) * 2) : 0, pose };
+  }
   // ---------------------------------------------------------------- render
   async function renderAt(t) {
     t = clamp(t, 0, END - 1e-3); const s = SC.find(x => t >= x.t0 && t < x.t1) || SC.at(-1); const lt = t - s.t0, d = s.t1 - s.t0;
     const c = { t, lt, d, s };
     g.setTransform(1, 0, 0, 1, 0, 0); P.bg(g, mk);
-    if (s.mode === 'full') { P.title(g, s.tl, t, 250); full(c, s); if (s.id !== 'cta') P.captions(g, chunks, t, 1400, VEND); return true; }
-    P.title(g, s.tl, t, 262);
-    const z = 1 + (s.z ?? .1) * ease(clamp(lt / d)), ent = out(clamp(lt / .3));
-    g.save(); g.translate(AREA.cx, AREA.cy); g.scale(z * lerp(.96, 1, ent), z * lerp(.96, 1, ent)); g.translate(-AREA.cx, -AREA.cy + (1 - ent) * 30); g.globalAlpha = clamp(lt / .15);
+    if (s.mode === 'full') { P.title(g, s.tl, t, 200); full(c, s); if (s.id !== 'cta') P.captions(g, chunks, t, 350, VEND); return true; }
+    P.title(g, s.tl, t, 200);
+    const z = 1 + (s.z ?? .08) * ease(clamp(lt / d)), ent = out(clamp(lt / .3));
+    g.save(); g.translate(0, -100); g.translate(AREA.cx, AREA.cy); g.scale(z * lerp(.96, 1, ent), z * lerp(.96, 1, ent)); g.translate(-AREA.cx, -AREA.cy + (1 - ent) * 30); g.globalAlpha = clamp(lt / .15);
     s.draw(c); if (s.prop) mascot(g, AREA.x + AREA.w - 40, AREA.y + 4, .78, s.prop, t, seg(t, s.t0 + .25, s.t0 + .6));
     g.restore();
-    P.captions(g, chunks, t, P.CAPY, VEND);
-    anass(t, BOX, { pose: s.pose, look: s.pose === 'point' ? [3, -6] : [0, 0] });
+    P.captions(g, chunks, t, 975, VEND);
+    const st = stage(t, s); anassAt(t, { x: st.x, y: 1500, s: .8, face: st.face, walk: st.walk, pose: st.pose, look: st.pose === 'point' ? [st.face * 4, -8] : [st.face * 3, -2] });
     return true;
   }
   return { duration: END, events: events.filter(e => e.t >= 0 && e.t < END).sort((a, b) => a.t - b.t), scenes: SC.map(s => ({ id: s.id, t0: s.t0, t1: s.t1 })), renderAt };
