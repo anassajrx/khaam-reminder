@@ -87,8 +87,42 @@ async def call(ring_seconds, reason):
     await pc.close()
 
 
+def graph_get(path):
+    req = urllib.request.Request(f"{GRAPH}/{path}", headers={"Authorization": f"Bearer {TOKEN}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read() or b"{}")
+        except Exception:
+            return {}
+
+
+def list_numbers():
+    """Lists the numbers this token can reach, so the right Phone number ID can be picked."""
+    dbg = graph_get(f"debug_token?input_token={TOKEN}")
+    wabas = set()
+    for sc in (dbg.get("data") or {}).get("granular_scopes") or []:
+        if sc.get("scope", "").startswith("whatsapp_business"):
+            wabas.update(sc.get("target_ids") or [])
+    if not wabas:
+        note("No WhatsApp accounts found for this token")
+    for w in sorted(wabas):
+        data = graph_get(f"{w}/phone_numbers?fields=id,display_phone_number,verified_name,status,platform_type")
+        for n in data.get("data") or []:
+            num = "".join(c for c in str(n.get("display_phone_number", "")) if c.isdigit())
+            note(f"{n.get('verified_name')} | ends in {num[-4:]} | status {n.get('status')} | "
+                 f"platform {n.get('platform_type')} | Phone number ID {n.get('id')}")
+        if data.get("error"):
+            note(f"Account {w}: {data['error'].get('message')}")
+
+
 def main():
     action = (sys.argv[1] if len(sys.argv) > 1 else "call").strip()
+    if action == "numbers" and TOKEN:
+        list_numbers()
+        return
     if not (TOKEN and PNID and TO):
         print("::notice::WhatsApp ring skipped: add the secrets WA_TOKEN, WA_PHONE_NUMBER_ID and WA_MY_NUMBER.")
         return
