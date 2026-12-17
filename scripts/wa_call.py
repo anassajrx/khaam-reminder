@@ -9,8 +9,11 @@ Reads everything from the environment, never prints the token or the number:
 Actions:
   call            ring for RING_SECONDS (default 15), then hang up
   enable-calling  switch calling on for the business number
-  ask-permission  send the "allow calls" request (needs an open 24h chat:
-                  message the business number from your phone first)
+  ask-permission  send the "allow calls" request (free-form inside the 24h chat
+                  window; outside it, the template named in WA_PERMISSION_TEMPLATE)
+Before each ring, `call` checks the permission. If Meta cancelled it (4 missed
+calls in a row), it sends the request instead of ringing, within Meta's limit
+of 1 request a day and 2 a week.
   check           show whether calls are allowed right now
 If a secret is missing, it prints a notice and exits 0 so nothing else fails.
 """
@@ -65,7 +68,61 @@ async def make_offer():
     return pc, "\r\n".join(lines)
 
 
+def permission_state():
+    """Returns (status, can_call, can_request) from Meta's call_permissions."""
+    status, data = api("GET", f"call_permissions?user_wa_id={TO}")
+    if data.get("error"):
+        show("Check permission", status, data)
+        return None, True, False  # unknown: try the call anyway
+    acts = {a.get("action_name"): a.get("can_perform_action") for a in data.get("actions") or []}
+    return ((data.get("permission") or {}).get("status"),
+            acts.get("start_call", True), acts.get("send_call_permission_request", False))
+
+
+def ask_permission(can_request=True):
+    """Sends the 'allow calls' request. Free-form inside the 24h chat window,
+    else the approved template named in WA_PERMISSION_TEMPLATE (charged per message by Meta)."""
+    if not can_request:
+        print("::warning::Meta's limit on permission requests is reached (1 a day, 2 a week). "
+              "You can allow calls yourself: open the business chat > business profile > call permission.")
+        return False
+    status, data = api("POST", "messages", {
+        "messaging_product": "whatsapp", "recipient_type": "individual", "to": TO,
+        "type": "interactive", "interactive": {
+            "type": "call_permission_request",
+            "body": {"text": "Calls are off. Tap Allow (choose Always) so I can ring you when your work is done."},
+            "action": {"name": "call_permission_request"}}})
+    if not data.get("error"):
+        note("Sent the call permission request to your WhatsApp")
+        return True
+    err = data["error"]
+    outside_window = err.get("code") in (131047, 131026) or "24 hour" in str(err).lower() \
+        or "re-engagement" in str(err).lower()
+    tpl = os.environ.get("WA_PERMISSION_TEMPLATE", "").strip()
+    if outside_window and tpl:
+        status, data = api("POST", "messages", {
+            "messaging_product": "whatsapp", "recipient_type": "individual", "to": TO,
+            "type": "template", "template": {
+                "name": tpl, "language": {"code": os.environ.get("WA_PERMISSION_TEMPLATE_LANG", "en") or "en"}}})
+        if show("Send call permission template", status, data):
+            note("Sent the call permission template to your WhatsApp")
+            return True
+        return False
+    show("Send call permission request", status, data)
+    if outside_window:
+        print("::warning::Outside the 24-hour chat window. Send any message to the business number, "
+              "or set WA_PERMISSION_TEMPLATE to an approved call permission template.")
+    return False
+
+
 async def call(ring_seconds, reason):
+    perm, can_call, can_request = permission_state()
+    if perm is not None:
+        note(f"Permission: {perm}")
+    if perm == "no_permission" or not can_call:
+        note("Call permission is off, so no ring this time: asking you to allow calls again")
+        ask_permission(can_request)
+        return
     pc, sdp = await make_offer()
     body = {"messaging_product": "whatsapp", "to": TO, "action": "connect",
             "session": {"sdp_type": "offer", "sdp": sdp}}
@@ -73,9 +130,9 @@ async def call(ring_seconds, reason):
         body["biz_opaque_callback_data"] = reason[:500]
     status, data = api("POST", "calls", body)
     if not show("Start call", status, data):
-        code = (data.get("error") or {}).get("code")
-        if code == 138006:
-            print("::warning::No call permission yet. Run the ask-permission action, then tap Allow (choose Always).")
+        if (data.get("error") or {}).get("code") == 138006:
+            note("Meta says there is no call permission: asking you to allow calls again")
+            ask_permission(can_request)
         await pc.close()
         return
     call_id = (data.get("calls") or [{}])[0].get("id")
@@ -143,12 +200,7 @@ def main():
     elif action == "enable-calling":
         show("Enable calling", *api("POST", "settings", {"calling": {"status": "ENABLED"}}))
     elif action == "ask-permission":
-        show("Send call permission request", *api("POST", "messages", {
-            "messaging_product": "whatsapp", "recipient_type": "individual", "to": TO,
-            "type": "interactive", "interactive": {
-                "type": "call_permission_request",
-                "body": {"text": "Allow calls so I can ring you when your work is done. Choose Always."},
-                "action": {"name": "call_permission_request"}}}))
+        ask_permission(permission_state()[2])
     elif action == "check":
         status, data = api("GET", f"call_permissions?user_wa_id={TO}")
         if show("Check permission", status, data):

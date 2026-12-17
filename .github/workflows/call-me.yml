@@ -29,6 +29,8 @@ jobs:
       WA_TOKEN: ${{ secrets.WA_TOKEN }}
       WA_PHONE_NUMBER_ID: ${{ secrets.WA_PHONE_NUMBER_ID }}
       WA_MY_NUMBER: ${{ secrets.WA_MY_NUMBER }}
+      WA_PERMISSION_TEMPLATE: ${{ vars.WA_PERMISSION_TEMPLATE }}
+      WA_PERMISSION_TEMPLATE_LANG: ${{ vars.WA_PERMISSION_TEMPLATE_LANG }}
       ACTION: ${{ inputs.action || github.event.client_payload.action || 'call' }}
       REASON: ${{ inputs.reason || github.event.client_payload.reason || '' }}
       RING_SECONDS: ${{ inputs.ring_seconds || github.event.client_payload.ring_seconds || '15' }}
