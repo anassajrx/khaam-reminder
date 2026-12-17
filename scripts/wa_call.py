@@ -37,6 +37,11 @@ def api(method, path, body=None):
             return e.code, {}
 
 
+def note(msg):
+    print(msg)
+    print(f"::notice::{msg}")
+
+
 def show(label, status, data):
     err = data.get("error") if isinstance(data, dict) else None
     if err:
@@ -44,7 +49,7 @@ def show(label, status, data):
               f"{err.get('error_subcode', '')} {err.get('message', '')} "
               f"{(err.get('error_data') or {}).get('details', '')}".strip())
         return False
-    print(f"{label}: ok")
+    note(f"{label}: ok")
     return True
 
 
@@ -102,12 +107,22 @@ def main():
     elif action == "check":
         status, data = api("GET", f"call_permissions?user_wa_id={TO}")
         if show("Check permission", status, data):
-            print("Permission:", (data.get("permission") or {}).get("status"))
+            note(f"Permission: {(data.get('permission') or {}).get('status')}")
             for a in data.get("actions") or []:
-                print(" -", a.get("action_name"), "allowed" if a.get("can_perform_action") else "not allowed now")
+                note(f"{a.get('action_name')}: {'allowed' if a.get('can_perform_action') else 'not allowed now'}")
         status, data = api("GET", "settings")
         if show("Read settings", status, data):
-            print("Calling:", ((data.get("calling") or {}).get("status")))
+            note(f"Calling: {(data.get('calling') or {}).get('status')}")
+    elif action == "info":
+        status, data = api("GET", "?fields=display_phone_number,verified_name,status,platform_type,"
+                                  "code_verification_status,name_status,quality_rating,messaging_limit_tier,"
+                                  "is_on_biz_app,throughput")
+        if show("Read number", status, data):
+            num = "".join(c for c in str(data.pop("display_phone_number", "")) if c.isdigit())
+            data.pop("id", None)
+            note(f"Number ends in {num[-4:]}")
+            for k, v in data.items():
+                note(f"{k}: {v}")
     else:
         print(f"::warning::Unknown action {action!r}")
 

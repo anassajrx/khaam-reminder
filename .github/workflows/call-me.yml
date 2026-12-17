@@ -11,7 +11,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [call, check, enable-calling, ask-permission]
+        options: [call, check, info, enable-calling, ask-permission]
         default: call
       reason: { description: 'Short note (visible in the public run log)', required: false, default: '' }
       ring_seconds: { description: 'How long it rings before hanging up', required: false, default: '15' }
