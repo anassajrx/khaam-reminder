@@ -9,3 +9,6 @@ GlobalFonts.registerFromPath('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.tt
 GlobalFonts.registerFromPath('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 'DejaVu Sans');
 GlobalFonts.registerFromPath(F + 'instrument-serif/files/instrument-serif-latin-400-normal.woff2', 'Instrument Serif');
 GlobalFonts.registerFromPath(F + 'instrument-serif/files/instrument-serif-latin-400-italic.woff2', 'Instrument Serif Italic');
+for (const w of [800, 900]) GlobalFonts.registerFromPath(F + `inter/files/inter-latin-${w}-normal.woff2`, 'Inter');
+for (const w of [600, 700, 900]) GlobalFonts.registerFromPath(F + `cairo/files/cairo-arabic-${w}-normal.woff2`, 'Cairo');
+GlobalFonts.registerFromPath(F + 'caveat/files/caveat-latin-700-normal.woff2', 'Caveat');

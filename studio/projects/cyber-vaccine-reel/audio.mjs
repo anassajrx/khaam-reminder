@@ -9,7 +9,7 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const add = (B, t0, len, f) => { const s = Math.floor(t0 * SR); for (let i = 0; i < len * SR && s + i < N; i++) if (s + i >= 0) B[s + i] += f(i / SR, i); };
 const EV = JSON.parse(fs.readFileSync(evFile, 'utf8')).sort((a, b) => a.t - b.t);
 const M = new Float32Array(N);
-{ const BPM = 120, beat = 60 / BPM, bar = beat * 4;
+{ const BPM = 92, beat = 60 / BPM, bar = beat * 4;
   const CH = [[261.63, 329.63, 392], [246.94, 293.66, 392], [220, 261.63, 329.63], [220, 261.63, 349.23]];
   const BASS = [65.41, 49, 55, 43.65];
   const ARP = [[523.25, 659.25, 783.99, 1046.5], [493.88, 587.33, 783.99, 987.77], [440, 523.25, 659.25, 880], [440, 523.25, 698.46, 880]];
@@ -18,9 +18,9 @@ const M = new Float32Array(N);
     const t = i / SR, ch = Math.floor(t / bar) % 4, tq = t % beat, b = Math.floor(t / beat) % 4, k16 = Math.floor(t / (beat / 4)) % 16, t16 = t % (beat / 4), t8 = t % (beat / 2), off = Math.floor(t / (beat / 2)) % 2;
     let p = 0; for (const f of CH[ch]) p += Math.sin(TAU * f * t) + .3 * Math.sin(TAU * f * 2.002 * t);
     lp += .05 * (p - lp); let v = lp * .03;
-    v += Math.sin(TAU * (50 + 90 * Math.exp(-tq * 40)) * tq) * Math.exp(-tq * 9) * .5;                                   // kick
-    if (b % 2 === 1) { const n = rnd(); v += n * Math.exp(-tq * 28) * .16 + Math.sin(TAU * 190 * tq) * Math.exp(-tq * 30) * .1; } // clap
-    if (off) v += Math.sin(TAU * 9100 * t) * Math.sin(TAU * 6300 * t) * Math.exp(-t8 * 90) * .03;                          // hat
+    v += Math.sin(TAU * (50 + 90 * Math.exp(-tq * 40)) * tq) * Math.exp(-tq * 9) * .2;                                   // kick
+    if (b % 2 === 1) { const n = rnd(); v += n * Math.exp(-tq * 28) * .03; } // clap
+    if (off) v += Math.sin(TAU * 9100 * t) * Math.sin(TAU * 6300 * t) * Math.exp(-t8 * 90) * .012;                          // hat
     const bp = [0, 0, 1, 0, 0, 1, 0, 1][Math.floor(t / (beat / 2)) % 8]; const bf = BASS[ch] * (bp ? 2 : 1);
     v += (Math.sin(TAU * bf * t) + .3 * Math.sin(TAU * bf * 2 * t)) * Math.exp(-t8 * 6) * Math.min(1, t8 / .004) * .16;   // bass
     const af = ARP[ch][k16 % 4]; v += (Math.sin(TAU * af * t) + .3 * Math.sin(TAU * af * 3 * t)) * Math.exp(-t16 * 14) * Math.min(1, t16 / .003) * .035; // pluck
