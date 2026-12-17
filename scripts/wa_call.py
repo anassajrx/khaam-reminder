@@ -106,6 +106,17 @@ def list_numbers():
     for sc in (dbg.get("data") or {}).get("granular_scopes") or []:
         if sc.get("scope", "").startswith("whatsapp_business"):
             wabas.update(sc.get("target_ids") or [])
+    if dbg.get("error"):
+        note(f"Token check: {dbg['error'].get('message')}")
+    note("Token scopes: " + ", ".join(sc.get("scope", "") for sc in (dbg.get("data") or {}).get("granular_scopes") or []))
+    me = graph_get("me?fields=id,name")
+    if me.get("id"):
+        for edge in ("assigned_whatsapp_business_accounts",):
+            d = graph_get(f"{me['id']}/{edge}?fields=id,name")
+            for a in d.get("data") or []:
+                wabas.add(a.get("id"))
+            if d.get("error"):
+                note(f"{edge}: {d['error'].get('message')}")
     if not wabas:
         note("No WhatsApp accounts found for this token")
     for w in sorted(wabas):
