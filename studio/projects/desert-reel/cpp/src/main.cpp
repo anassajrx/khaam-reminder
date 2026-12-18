@@ -269,9 +269,9 @@ int main(int argc, char** argv) {
   snprintf(enc, sizeof enc,
            "ffmpeg -nostdin -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - -ss %.3f -t %.3f -i %s "
            "-filter_complex \"[0:v]format=yuv420p%s[v];[1:a]afade=t=in:d=0.03,afade=t=out:st=%.3f:d=%.3f,volume=%.1fdB[a]\" -map \"[v]\" -map \"[a]\" "
-           "-c:v libx264 -preset %s -crf %d -pix_fmt yuv420p -r %d -c:a aac -b:a 192k -ar 48000 -t %.3f -movflags +faststart %s",
+           "-c:v libx264 -preset %s -tune film -crf %d -pix_fmt yuv420p -r %d -c:a aac -b:a 192k -ar 48000 -t %.3f -movflags +faststart %s",
            W, H, FPS, (double)M["start"], total, sh_quote(ROOT + "/" + string(M["file"])).c_str(), titles.c_str(), total - fo, fo,
-           (double)M.value("gain_db", 0.0), q == "draft" ? "veryfast" : "slow", q == "draft" ? 24 : 16, FPS, total, sh_quote(vid).c_str());
+           (double)M.value("gain_db", 0.0), q == "draft" ? "veryfast" : "slow", q == "draft" ? 24 : 20, FPS, total, sh_quote(vid).c_str());
   FILE* E = popen(enc, "w");
   if (!E) { std::cerr << "encoder failed\n"; return 3; }
 
