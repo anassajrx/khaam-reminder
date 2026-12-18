@@ -8,7 +8,7 @@ on:
     branches: [video-studio]
     paths: ['studio/projects/desert-reel/request.json']
   workflow_dispatch:
-permissions: { contents: read, actions: read }
+permissions: { contents: write, actions: read }
 env: { D: studio/projects/desert-reel, RAW: /tmp/raw, OUT: /tmp/out }
 jobs:
   run:
@@ -16,17 +16,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libheif-examples jq fonts-dejavu-core >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libheif-examples libheif-plugin-libde265 jq zstd fonts-dejavu-core >/dev/null
       - id: mode
         run: echo "mode=$(jq -r .mode $D/request.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: cache
-        with: { path: /tmp/raw, key: desert-raw-v1 }
+        with: { path: /tmp/raw, key: desert-raw-v2 }
       - name: Fetch media and music
         run: bash $D/tools/fetch.sh $D $RAW
       - uses: actions/cache/save@v4
         if: steps.cache.outputs.cache-hit != 'true'
-        with: { path: /tmp/raw, key: desert-raw-v1 }
+        with: { path: /tmp/raw, key: desert-raw-v2 }
       - name: Inspect
         if: steps.mode.outputs.mode == 'fetch'
         run: |
@@ -42,5 +42,6 @@ jobs:
           mkdir -p $OUT
           /tmp/build/desertcut $D/timeline.json $RAW $OUT $(jq -r '.quality // "final"' $D/request.json)
           ls -la $OUT
-      - uses: actions/upload-artifact@v4
-        with: { name: desert-out, path: /tmp/out, retention-days: 1 }
+      - name: Seal outputs to a private-key branch
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash $D/tools/seal.sh $D $OUT

@@ -11,7 +11,7 @@ while IFS=$'\t' read -r id name; do
   echo "got $name $(stat -c %s "$f")"
 done < "$D/media.tsv"
 for f in "$RAW"/src/*.HEIC; do b=$(basename "$f" .HEIC); o="$RAW/img/$b.jpg"; [ -s "$o" ] && continue
-  heif-convert -q 94 "$f" "$o" >/dev/null 2>&1 || heif-dec -q 94 "$f" -o "$o" >/dev/null 2>&1 || echo "HEIC FAIL $b"
+  heif-convert -q 94 "$f" "$o" >/tmp/heif.log 2>&1 || heif-dec -q 94 "$f" -o "$o" >>/tmp/heif.log 2>&1 || { echo "HEIC FAIL $b"; tail -2 /tmp/heif.log; }
   rm -f "$RAW/img/$b"-*.jpg  # drop depth/aux images
 done
 for f in "$RAW"/src/*.png; do b=$(basename "$f" .png); [ -s "$RAW/img/$b.jpg" ] || ffmpeg -nostdin -v error -y -i "$f" -q:v 2 "$RAW/img/$b.jpg"; done
