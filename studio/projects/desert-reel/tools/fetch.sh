@@ -26,4 +26,5 @@ while IFS=$'\t' read -r name src url; do
   else curl -sSL -A "$UA" -o "$o" "$url"; fi
   [ -s "$o" ] && file "$o" | grep -qiE 'audio|mpeg|ID3' || { echo "music FAIL $name"; rm -f "$o"; }
 done < "$D/music.tsv"
+mkdir -p "$RAW/mj"; cp "$D"/mj/*.jpg "$RAW/mj/"
 ls -la "$RAW/src" "$RAW/img" "$RAW/music"
