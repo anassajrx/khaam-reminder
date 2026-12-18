@@ -226,12 +226,32 @@ static inline double hash01(uint32_t x) {
   x ^= x >> 16; x *= 0x7feb352d; x ^= x >> 15; x *= 0x846ca68b; x ^= x >> 16; return (x & 0xffffff) / 16777215.0;
 }
 
-// ---------- shots ----------
+// ---------- overlays: a layer (or a generated sun/moon disc) shown through a mask ----------
+// mask types: sky (blue, bright base pixels), bright, dark (luma), circle (output space), all
+struct Overlay {
+  json j; std::unique_ptr<Layer> layer; string mask = "all";
+  double t0 = 0, t1 = 1e9, ramp = 0.12;
+  // per-frame values
+  Map m{}; const uint8_t* f = nullptr; double a = 0, cx = 0, cy = 0, r = 0, dcx = 0, dcy = 0, dr = 0;
+};
 struct Shot {
   json j; double t0 = 0, t1 = 0; string name; bool black = false;
   Layer base; std::unique_ptr<Layer> fill, portal; Grade grade; bool opened = false;
   vector<std::pair<double, double>> poly;
+  vector<Overlay> over;
 };
+static inline void disc_px(const json& d, double x, double y, double cx, double cy, double r, double& R, double& G, double& B, double& A) {
+  double dist = std::sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r;
+  bool moon = d.value("tone", string("sun")) == "moon";
+  double c0[3] = {1.0, 0.93, 0.80}, c1[3] = {0.98, 0.66, 0.38};
+  if (moon) { c0[0] = 0.93; c0[1] = 0.91; c0[2] = 0.84; c1[0] = 0.70; c1[1] = 0.68; c1[2] = 0.62; }
+  double edge = clamp01((1.0 - dist) * r / 2.0);           // anti-aliased rim
+  double limb = std::pow(clamp01(dist), 2.2);
+  R = c0[0] + (c1[0] - c0[0]) * limb; G = c0[1] + (c1[1] - c0[1]) * limb; B = c0[2] + (c1[2] - c0[2]) * limb;
+  double glow = d.value("glow", 0.45) * std::exp(-std::max(0.0, dist - 1.0) * 3.2) * (dist > 1 ? 1 : 0);
+  A = std::max(edge, glow);
+  if (glow > edge) { R = c1[0] + 0.1; G = c1[1] + 0.12; B = c1[2] + 0.1; }
+}
 
 int main(int argc, char** argv) {
   if (argc < 4) { std::cerr << "usage: desertcut timeline.json media_root out_dir [draft|final]\n"; return 1; }
@@ -296,6 +316,12 @@ int main(int argc, char** argv) {
         S.portal = std::make_unique<Layer>(); S.portal->open(S.j["portal"], dur);
         for (auto& p : S.j["portal"]["poly"]) S.poly.push_back({p[0], p[1]});
       }
+      for (auto& oj : S.j.value("over", json::array())) {
+        Overlay o; o.j = oj; o.mask = oj.value("mask", json::object()).value("type", string("all"));
+        o.t0 = oj.value("t0", 0.0); o.t1 = oj.value("t1", 1e9); o.ramp = oj.value("ramp", 0.12);
+        if (oj.contains("layer")) { o.layer = std::make_unique<Layer>(); o.layer->open(oj["layer"], dur); }
+        S.over.push_back(std::move(o));
+      }
     }
     if (S.black) { std::fill(outf.begin(), outf.end(), 0); fwrite(outf.data(), 1, outf.size(), E); continue; }
 
@@ -331,6 +357,24 @@ int main(int argc, char** argv) {
       double r = (double)ij["from"] + ((double)ij["to"] - (double)ij["from"]) * ease((lt - i0) / std::max(1e-3, i1 - i0), ij.value("ease", string("io")));
       ir = r * H; icx = (double)ij["c"][0] * W; icy = (double)ij["c"][1] * H;
     }
+    for (auto& o : S.over) {
+      o.a = smooth((lt - o.t0) / std::max(1e-3, o.ramp)) * (1 - smooth((lt - o.t1) / std::max(1e-3, o.ramp)));
+      if (o.layer) { o.m = make_map(*o.layer, u, o.j["layer"].value("zmul", false) ? zmul : 1.0); o.f = o.layer->src->at(li); }
+      auto mk = o.j.value("mask", json::object());
+      if (o.mask == "circle") {
+        double e = ease((lt - (double)mk.value("t0", 0.0)) / std::max(1e-3, (double)mk.value("t1", dur) - (double)mk.value("t0", 0.0)), mk.value("ease", string("in")));
+        o.cx = ((double)mk["c"][0] + ((double)mk.value("c1", mk["c"])[0] - (double)mk["c"][0]) * e) * W;
+        o.cy = ((double)mk["c"][1] + ((double)mk.value("c1", mk["c"])[1] - (double)mk["c"][1]) * e) * H;
+        o.r = ((double)mk["from"] + ((double)mk["to"] - (double)mk["from"]) * e) * H;
+      }
+      if (o.j.contains("disc")) {
+        auto& d = o.j["disc"];
+        double e = ease((lt - (double)d.value("t0", 0.0)) / std::max(1e-3, (double)d.value("t1", dur) - (double)d.value("t0", 0.0)), d.value("ease", string("io")));
+        auto c0 = d["c"], c1 = d.value("c1", d["c"]);
+        o.dcx = ((double)c0[0] + ((double)c1[0] - (double)c0[0]) * e) * W; o.dcy = ((double)c0[1] + ((double)c1[1] - (double)c0[1]) * e) * H;
+        o.dr = ((double)d["r"] + ((double)d.value("r1", (double)d["r"]) - (double)d["r"]) * e) * W;
+      }
+    }
     const Grade& g = S.grade;
     double fexp = expo * fade;
 #pragma omp parallel for schedule(static)
@@ -358,6 +402,33 @@ int main(int argc, char** argv) {
               double px, py, r2, g2, b2; map_px(mp, x + 0.5, y + 0.5, px, py); sample(fp, mp.sw, mp.sh, px, py, r2, g2, b2);
               r += (r2 - r) * a; gg += (g2 - gg) * a; b += (b2 - b) * a;
             }
+          }
+        }
+        if (!S.over.empty()) {
+          double L0 = 0.2126 * r + 0.7152 * gg + 0.0722 * b, ex = b - std::max(r, gg);
+          for (auto& o : S.over) {
+            if (o.a <= 0) continue;
+            auto& mk = o.j["mask"];
+            double a = o.a;
+            if (o.mask == "sky") {
+              double e0 = mk.value("excess", 0.03), so = mk.value("soft", 0.05), lm = mk.value("lmin", 0.28);
+              a *= clamp01((ex - e0) / so) * clamp01((L0 - lm) / 0.08);
+            } else if (o.mask == "bright") {
+              double th = mk.value("thresh", 0.4), so = mk.value("soft", 0.08); a *= clamp01((L0 - th) / so);
+            } else if (o.mask == "dark") {
+              double th = mk.value("thresh", 0.15), so = mk.value("soft", 0.05); a *= clamp01((th - L0) / so);
+            } else if (o.mask == "circle") {
+              double dx = x - o.cx, dy = y - o.cy; a *= clamp01((o.r - std::sqrt(dx * dx + dy * dy)) / (2.0 * H / 1920.0) + 0.5);
+            }
+            if (mk.contains("ymax")) a *= clamp01(((double)mk["ymax"] * H - y) / (8.0 * H / 1920.0));
+            if (mk.contains("ymin")) a *= clamp01((y - (double)mk["ymin"] * H) / (8.0 * H / 1920.0));
+            if (a <= 0) continue;
+            double r2, g2, b2, da = 1;
+            if (o.layer) { double px, py; map_px(o.m, x + 0.5, y + 0.5, px, py); sample(o.f, o.m.sw, o.m.sh, px, py, r2, g2, b2); }
+            else if (o.j.contains("disc")) { disc_px(o.j["disc"], x + 0.5, y + 0.5, o.dcx, o.dcy, o.dr, r2, g2, b2, da); }
+            else { r2 = g2 = b2 = 0; }
+            a *= da;
+            if (a > 0) { r += (r2 - r) * a; gg += (g2 - gg) * a; b += (b2 - b) * a; }
           }
         }
         Grade gx = g; gx.exposure *= fexp;
