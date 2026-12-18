@@ -40,7 +40,10 @@ jobs:
         if: steps.mode.outputs.mode == 'render'
         run: |
           mkdir -p $OUT
-          /tmp/build/desertcut $D/timeline.json $RAW $OUT $(jq -r '.quality // "final"' $D/request.json)
+          Q=$(jq -r '.quality // "final"' $D/request.json)
+          time /tmp/build/desertcut $D/timeline.json $RAW $OUT $Q 2>&1 | grep -v '^frame'
+          if [ "$Q" = final ]; then bash $D/tools/finish.sh $OUT $D/timeline.json; fi
+          cp $D/timeline.json $OUT/
           ls -la $OUT
       - name: Seal outputs to a private-key branch
         env: { GH_TOKEN: '${{ github.token }}' }
