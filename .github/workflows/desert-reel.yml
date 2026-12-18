@@ -1,0 +1,46 @@
+# Desert travel reel (Errachidia → Merzouga). A push that changes studio/projects/desert-reel/request.json starts it.
+#   mode "fetch":  pull the Drive files + music, inspect them (probes, contact sheets, beat analysis)
+#   mode "render": build the C++ editor (CMake) and render the timeline with FFmpeg
+# Raw media stays in the Actions cache; outputs go out as a 1-day artifact. Nothing personal is committed.
+name: desert-reel
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/desert-reel/request.json']
+  workflow_dispatch:
+permissions: { contents: read, actions: read }
+env: { D: studio/projects/desert-reel, RAW: /tmp/raw, OUT: /tmp/out }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libheif-examples jq fonts-dejavu-core >/dev/null
+      - id: mode
+        run: echo "mode=$(jq -r .mode $D/request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: cache
+        with: { path: /tmp/raw, key: desert-raw-v1 }
+      - name: Fetch media and music
+        run: bash $D/tools/fetch.sh $D $RAW
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { path: /tmp/raw, key: desert-raw-v1 }
+      - name: Inspect
+        if: steps.mode.outputs.mode == 'fetch'
+        run: |
+          pip install -q librosa matplotlib
+          bash $D/tools/inspect.sh $D $RAW $OUT
+          cp $RAW/music/*.mp3 $OUT/ 2>/dev/null || true
+      - name: Build editor
+        if: steps.mode.outputs.mode == 'render'
+        run: cmake -S $D/cpp -B /tmp/build -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/build -j
+      - name: Render
+        if: steps.mode.outputs.mode == 'render'
+        run: |
+          mkdir -p $OUT
+          /tmp/build/desertcut $D/timeline.json $RAW $OUT $(jq -r '.quality // "final"' $D/request.json)
+          ls -la $OUT
+      - uses: actions/upload-artifact@v4
+        with: { name: desert-out, path: /tmp/out, retention-days: 1 }
