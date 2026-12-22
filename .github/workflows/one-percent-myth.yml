@@ -1,0 +1,25 @@
+# "A 1% chance is not 100 tries" reel: Whisper word stamps only (Xenova/whisper-medium, cut at every pause), committed back to asr/.
+# A push that changes studio/projects/one-percent-myth-3d/request.json starts it.
+name: one-percent-myth
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/one-percent-myth-3d/request.json']
+  workflow_dispatch:
+permissions: { contents: write }
+env: { D: studio/projects/one-percent-myth-3d }
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: MODELS='Xenova/whisper-medium' MINP=1.0 TAG=-fine node $D/asr.mjs
+      - name: Commit back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/asr
+          git commit -m "one-percent-myth-3d: Whisper medium [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q origin video-studio && git push origin HEAD:video-studio && break; sleep 5; done
