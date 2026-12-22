@@ -170,19 +170,24 @@ export async function init(c, io) {
   // ---------- scenes (lt = local time from scene start, D = scene length, T = absolute time)
   const SC = [];
   // 1 hook: friend wags finger
+  // the real clip pops in on «الطوموبيل» and keeps playing into scene 2 (one continuous play)
+  const TCAR = W_(1, 'الطوموبيل', -.05), CR1 = [375, 430, 330, 468], CR2 = [270, 280, 540, 790];
   SC[0] = (lt, D, T) => {
     pill(g, 'سرعة من الصوت؟', 540, 360, { size: 58, sc: back(seg(lt, .1, .6)), a: seg(lt, .1, .4) });
     const ka = out(seg(lt, 0, .6));
-    anass(T, { x: lerp(200, 330, ka), y: 1270, s: .86, arms: gest(T, POSE.idle, POSE.explain), brows: [-6, -6] });
+    const kx = ease(seg(T, TCAR - .25, TCAR + .35));
+    anass(T, { x: lerp(200, 330, ka) - 140 * kx, y: 1270, s: .86, arms: gest(T, POSE.idle, POSE.explain), brows: [-6, -6] });
     const tw = W_(1, 'مستحيل'), wag = T > tw - .2;
-    stick(g, 'hamza', { x: lerp(900, 760, ka), y: 1270, s: .86, face: -1, arms: wag ? [[-18, -8], [-160, -185 + Math.sin(T * 14) * 18]] : POSE.idle, mouth: T > W_(1, 'العشا') ? 'grin' : 'smirk', bob: Math.sin(T * 2) * 3, brows: [8, -4] });
+    stick(g, 'hamza', { x: lerp(900, 760, ka) + 150 * kx, y: 1270, s: .86, face: -1, arms: wag ? [[-18, -8], [-160, -185 + Math.sin(T * 14) * 18]] : POSE.idle, mouth: T > W_(1, 'العشا') ? 'grin' : 'smirk', bob: Math.sin(T * 2) * 3, brows: [8, -4] });
     const kb = seg(T, W_(1, 'العشا', -.1), W_(1, 'العشا', .4));
-    if (kb > 0) { g.save(); g.globalAlpha = kb; shadowCard(g, 690, 470, 300, 180, 28, '#fff'); plate(g, 840, 580, 1.25 * back(kb)); txt(g, 'العشا عليا', 840, 510, 36, INK, { font: F.ar }); g.restore(); }
+    const kc = seg(T, TCAR, TCAR + .45); if (kc > 0) clip(CR1[0], CR1[1] + (1 - out(kc)) * 30, CR1[2], CR1[3], T - TCAR, kc);
+    if (kb > 0) { g.save(); g.globalAlpha = kb; shadowCard(g, 760, 470, 280, 180, 28, '#fff'); plate(g, 900, 580, 1.2 * back(kb)); txt(g, 'العشا عليا', 900, 510, 36, INK, { font: F.ar }); g.restore(); }
   };
+  ev('pop', TCAR);
   ev('pop', 0.15);
   // 2 the clip + crossed radar / GPS
   SC[1] = (lt, D, T) => {
-    const k = back(seg(lt, 0, .5)); clip(270, 280, 540, 790, lt - .1 < 0 ? 0 : Math.min(7.9, lt - .1), seg(lt, 0, .3)); void k;
+    const km = ease(seg(lt, .4, 1.1)); const R = CR1.map((v, i) => lerp(v, CR2[i], km)); clip(R[0], R[1], R[2], R[3], Math.min(7.9, T - TCAR), 1);
     const tr = W_(2, 'radar', -.1), tg = W_(2, 'GPS', -.1);
     for (const [x, t0, ic] of [[420, tr, radarIcon], [660, tg, gpsIcon]]) { const kk = seg(T, t0, t0 + .4); if (kk <= 0) continue;
       g.save(); g.globalAlpha = kk; shadowCard(g, x - 95, 1095, 190, 170, 30, '#fff'); ic(g, x, 1185, .95 * back(kk)); cross(g, x, 1180, 62, seg(T, t0 + .3, t0 + .7)); g.restore(); }
@@ -386,7 +391,7 @@ export async function init(c, io) {
 
   // ---------- events
   ev('tick', W_(4, 'رقم', 0)); for (let i = 1; i < 10; i++) ev('tick', W_(4, 'رقم', i * .11));
-  ev('clip', S(1) + .1, { from: 0, len: Math.min(7.9, E(1) - S(1) - .1), vol: .9 });
+  ev('clip', TCAR, { from: 0, len: Math.min(7.9, E(1) - TCAR), vol: .9 });
   ev('cross', W_(2, 'radar', .2)); ev('cross', W_(2, 'GPS', .2));
   { const D4 = E(4) - S(4); ev('clip', S(4), { from: 1.2, len: Math.min(6.6, D4), vol: .8 }); }
   ev('type', S(5) + .3, { len: Math.min((E(5) - S(5)) * .45, 5.5) - .3 }); ev('click', S(5) + Math.min((E(5) - S(5)) * .45, 5.5) + .3);
