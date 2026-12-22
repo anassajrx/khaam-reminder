@@ -1,0 +1,38 @@
+# Porsche Doppler reel. A push that changes studio/projects/porsche-doppler/request.json starts it.
+#   mode "fetch": take the clip from the doppler-measure cache (or download it with YT_COOKIES) and seal it to a pd-out-* branch.
+# The clip is never committed in the clear.
+name: porsche-doppler
+on:
+  push:
+    branches: [video-studio]
+    paths: ['studio/projects/porsche-doppler/request.json']
+  workflow_dispatch:
+permissions: { contents: write }
+env: { D: studio/projects/porsche-doppler, OUT: /tmp/out }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg zstd jq >/dev/null
+      - uses: actions/cache/restore@v4
+        id: cache
+        with: { path: /tmp/src.mp4, key: doppler-src-porsche-gt3rs }
+      - uses: denoland/setup-deno@v2
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: { deno-version: v2.x }
+      - name: Download
+        if: steps.cache.outputs.cache-hit != 'true'
+        env: { YT_COOKIES: '${{ secrets.YT_COOKIES }}' }
+        run: |
+          pip install -q -U "yt-dlp[default]"
+          CK=$(mktemp); printf '%s\n' "$YT_COOKIES" > "$CK"; CA=(); [ -s "$CK" ] && CA=(--cookies "$CK")
+          yt-dlp -4 "${CA[@]}" -f 'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*+ba/b' --merge-output-format mp4 \
+            -o /tmp/src.mp4 https://www.youtube.com/shorts/N2Kipigr9Rs > /tmp/y.log 2>&1 || true
+          rm -f "$CK"; grep -E "ERROR|Merging" /tmp/y.log | grep -v -i cookie | tail -5
+      - name: Seal
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p $OUT; cp /tmp/src.mp4 $OUT/src.mp4; ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/src.mp4
+          bash $D/tools/seal.sh $D $OUT
