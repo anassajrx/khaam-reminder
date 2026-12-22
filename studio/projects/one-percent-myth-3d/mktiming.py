@@ -72,6 +72,12 @@ for (k0, t0), (k1, t1) in zip(anchors, anchors[1:]):
   a = k0 + 1; tot = sum(L[a - 1 if k0 >= 0 else 0:k1]) or 1
   for k in range(a, k1):
     st[k] = t0 + (t1 - t0) * sum(L[(k0 if k0 >= 0 else 0):k]) / tot
+# hand fixes (line, nth word) → start, where Whisper bunched words together
+PATCH = {(8, 14): 38.80, (8, 15): 39.08, (10, 3): 45.38, (10, 4): 45.6}
+cnt = {}
+for k in range(n):
+  li = mine[k][0]; cnt[li] = cnt.get(li, 0) + 1
+  if (li, cnt[li]) in PATCH: st[k] = PATCH[(li, cnt[li])]
 words = []
 for k in range(n):
   e = st[k + 1] if k + 1 < n else min(dur, st[k] + .25 + .06 * L[k])

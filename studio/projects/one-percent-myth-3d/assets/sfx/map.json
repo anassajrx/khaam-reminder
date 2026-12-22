@@ -1,0 +1,14 @@
+{
+"whoosh": {"sync": 0.229, "gain": 0.42, "src": "whoosh-medium-soft"},
+"pop": {"sync": 0.010, "gain": 0.6, "src": "pop-small-in"},
+"boom": {"sync": 0.038, "gain": 0.6, "src": "boom-hit-medium"},
+"rise": {"sync": 0.000, "gain": 0.45, "src": "riser-1s-soft"},
+"sparkle": {"sync": 0.012, "gain": 0.5, "src": "shimmer-short-soft"},
+"count": {"sync": 0.000, "gain": 0.5, "src": "data-countup-short"},
+"thud": {"sync": 0.013, "gain": 0.8, "src": "impact-medium-soft"},
+"ding": {"sync": 0.000, "gain": 0.45, "src": "notification-success-chime"},
+"type": {"sync": 0.000, "gain": 0.9, "src": "keyboard-typing-steady-short"},
+"tick": {"sync": 0.000, "gain": 0.35, "src": "data-tick"},
+"button": {"sync": 0.000, "gain": 0.9, "src": "click-button-firm"},
+"click": {"sync": 0.000, "gain": 0.8, "src": "click-button-firm"},
+"tap": {"sync": 0.000, "gain": 1.0, "src": "foley-wood-touch"}}

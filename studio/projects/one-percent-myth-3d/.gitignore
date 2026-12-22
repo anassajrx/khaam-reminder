@@ -6,3 +6,4 @@ assets/sfx/*.wav
 *.log
 *.wav
 *.mp4
+.sh/
