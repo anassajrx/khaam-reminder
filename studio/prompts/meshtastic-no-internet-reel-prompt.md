@@ -20,8 +20,8 @@ LOOK
 
 BEATS (follow the voice-over)
 1. Hook: the game-style war scene, HUD "NO SIGNAL", then the phone with "No Internet" and the undelivered message. Hook text: "No internet?".
-2. "This small device could be the answer": clean set, the board rotates slowly on a pedestal, Anass beside it.
-3. Name and price: label "Heltec V3" and a small shop-style price card "$20-30".
+2. "This small device could be the answer": clean set, a covered pedestal, Anass beside it, curious.
+3. THE PAUSE AND THE REVEAL: the voice-over has a clear pause right before "سميتو Heltec V3". Keep that silence in the timing (do not cut or shorten it), hold a beat of quiet anticipation (music dips, a soft riser), then on "سميتو" reveal the device: the cover lifts or a spotlight snaps on, the board rotates into view, label "Heltec V3" pops, then a small shop-style price card "$20-30".
 4. STEP 1 "Buy two": a second board slides in; tags "you" and "your family".
 5. STEP 2 "Connect to your PC + install Meshtastic": USB-C cable plugs in, laptop progress bar fills, "installed" check. "Takes one minute" timer badge.
 6. STEP 3 "Install the app": phone shows the app installing.
@@ -59,8 +59,9 @@ QUALITY GATES
 
 SCRIPT (final; my voice-over follows it and is the truth for timing and captions; if a word differs, follow the audio)
 ```
-[energetic] إلا غدا وقعات شي حرب فالبلاد ديالك، وتقطع الـ internet، كيفاش غادي تتواصل مع العائلة ديالك؟
+[energetic] إلى غَدَّا وقعات شي حرب فالبلاد ديالك، وتقطع الـ internet، كيفاش غادي تتواصل مع العائلة ديالك؟
 هاد الجهاز الصغير يقدر يكون هو الجواب، وغادي نوريك كيفاش خدام
+[pause]
 سميتو Heltec V3، وكتلقاه online بشي عشرين ولا تلاتين دولار
 أول حاجة، شري جوج، واحد ليك، وواحد للشخص اللي بغيتي تهضر معاه
 من بعد، ركبو مع الـ PC ديالك، ونزل عليه software بلاش سميتو Meshtastic
@@ -72,7 +73,7 @@ SCRIPT (final; my voice-over follows it and is the truth for timing and captions
 [excited] دابا شوف، غادي نصيفط message، بلا SIM card، بلا wifi، وبلا internet
 الـ message تصيفطات، والـ message وصلات
 علاش؟ حيت هاد الأجهزة كيتهضرو بينهم بالـ radio signals، وكل واحد يقدر يوصل لشي كيلومترات
-[confident] وإلا كانو الناس اللي دايرين بيك عندهم حتى هوما، الـ message ديالك كتنقز من جهاز لجهاز لجهاز
+[confident] وإلى كانو الناس اللي دايرين بيك عندهم حتى هوما، الـ message ديالك كتنقز من جهاز لجهاز لجهاز
 وكتولي عندك network كبير ديال التواصل، بلا حتى شركة وبلا internet
 [energetic] كتب MESH فالـ comments، ونصيفط ليك guide كامل باش تصاوبو خطوة بخطوة
 ```
