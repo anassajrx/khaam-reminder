@@ -3,5 +3,5 @@
  "reel": "## Reel {ID}\n- Projet : `{PROJECT}` (`node make.mjs {PROJECT} new`)\n- Voix : `{VOICE}`\n- Mot-clé à commenter : {KEYWORD}\n\nScript exact :\n```\n{SCRIPT}\n```\n\nNotes de montage d'ANASS (elles passent avant l'idée proposée) :\n{NOTES}\n\nIdée de montage :\n{IDEA}",
  "lessons": "## Leçons des derniers reels\n{LESSONS}",
  "deliver": "## Livrer\nQuand le skill dit que tout est bon (checklist section 6 de LESSONS.md) :\n```\nnode {REPO}/autopilot/edit/deliver.mjs {ID} <final.mp4> [cover.jpg] --storyboard <sheet.jpg> --layout-clean --sheet-reviewed --scene-sounds --safe-zone\n```\nMets chaque option `--...` seulement si tu as vraiment fait et réussi ce contrôle : sans elle, le contrôle qualité refuse la vidéo.\nSi le montage dure plus de 20 minutes, lance toutes les 20 minutes : `node {REPO}/autopilot/edit/next-job.mjs --engine {ENGINE} --heartbeat {ID}`\nSi tu ne peux pas finir (limite Claude, erreur) : `node {REPO}/autopilot/edit/next-job.mjs --engine {ENGINE} --release {ID} --reason \"...\"`\nEnsuite arrête-toi : un seul reel par réveil.",
- "manual": "## Livrer\nEnvoie le MP4 final ici avec SendUserFile. ANASS l'ajoutera depuis le dashboard."
+ "manual": "## Livrer\nEnvoie le MP4 final ici avec SendUserFile. ANASS l'ajoute dans le dashboard : page du reel, « J'ai déjà la vidéo finale »."
 }

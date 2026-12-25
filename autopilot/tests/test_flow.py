@@ -338,6 +338,14 @@ class TestDelivery(Base):
         self.assertEqual(self.node("autopilot/edit/next-job.mjs", "--engine", "A").strip(), "rien à faire")
         self.assertEqual(post.Poster(self.c, None).run(False), 0)
 
+    def test_video_added_by_hand(self):  # same done.json as the dashboard writes (web/app/api/action/route.ts, "video")
+        self.reel("MMM", C.QA, **{"Réservé par": "M-1", "Réservé jusqu'à": "2099-01-01T00:00:00Z"})
+        self.c.drive.upload(self.video(), self.c.state.dir("renders/MMM"), "M-1.mp4")
+        self.c.state.write("done.json", {"job_id": "MMM", "claim": "M-1", "engine": "M", "files": {"video": "M-1.mp4"},
+                                         "checks": dict.fromkeys(qa.ENGINE_CHECKS, True)}, "jobs/MMM")
+        self.assertTrue(qa.settle(self.c, "MMM", "MMM", None))
+        self.assertEqual(self.c.notion.by_id("MMM")["Statut"], C.QUEUED)
+
     def test_missing_check_is_refused(self):
         r = self.deliver("--layout-clean")
         self.assertEqual(r["Statut"], C.FAILED)

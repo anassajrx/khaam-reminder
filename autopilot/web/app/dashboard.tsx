@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Help, Settings } from "./settings";
-import { Montage, ReelView } from "./reel";
+import { Montage, ReelView, upload } from "./reel";
 import { nb, slotName, str, when, type Act, type Data, type Fiche } from "./types";
 
 const TABS = ["Accueil", "Pipeline", "Scripts", "Montage", "File", "Stats"];
@@ -112,19 +112,19 @@ function Scripts({ d, act, show }: P) {
   );
 }
 
-function Queue({ d, act, show }: P) {
+function Queue({ d, act, show, say }: P) {
   const slots = d.plan.map((s) => s.slot);
   return (
     <div className="two">
       <section className="card"><h2>Plan des prochains jours</h2><div className="list">{d.plan.slice(0, 14).map((s) => { const q = d.queue.find((x) => x.id === s.id); return <div className="item" key={s.slot}><span className="muted num" style={{ width: 150 }}>{slotName(s.slot)}</span><span className="grow cut" dir="auto">{q?.title ?? <span className="muted">Libre</span>}</span>{q?.at === s.slot && <span className="pill acc">Fixé</span>}</div>; })}</div>
         {!d.config.live && <p className="muted small">Live est éteint : rien ne partira.</p>}{d.config.paused && <p className="muted small">La publication est en pause.</p>}</section>
       <div className="stack">{!d.queue.length && <p className="card muted">La file est vide. Une vidéo y entre quand elle passe le contrôle qualité.</p>}
-        {d.queue.map((q) => <QueueItem key={q.id} q={q} slots={slots} act={act} show={show} trial={d.config.trial} />)}</div>
+        {d.queue.map((q) => <QueueItem key={q.id} q={q} slots={slots} act={act} show={show} say={say} trial={d.config.trial} />)}</div>
     </div>
   );
 }
 
-function QueueItem({ q, slots, act, show, trial }: { q: Data["queue"][0]; slots: string[]; act: Act; show: (id: string) => void; trial: string }) {
+function QueueItem({ q, slots, act, show, say, trial }: { say: (t: string) => void; q: Data["queue"][0]; slots: string[]; act: Act; show: (id: string) => void; trial: string }) {
   const [cap, setCap] = useState(q.caption), [tags, setTags] = useState(q.hashtags.join(" ")), [poll, setPoll] = useState(!!q.poll), [o, setO] = useState([0, 1, 2, 3].map((i) => q.poll?.[i] ?? ""));
   const edit = (e: Record<string, unknown>, t?: string) => act("queue", { id: q.id, edit: e }, t);
   return (
@@ -137,6 +137,8 @@ function QueueItem({ q, slots, act, show, trial }: { q: Data["queue"][0]; slots:
         <label>Partage après le trial<select value={q.trial ?? ""} onChange={(e) => edit({ trial: e.target.value || null })}><option value="">Comme dans Réglages ({trial === "MANUAL" ? "manuel" : "automatique"})</option><option value="MANUAL">Je partage moi-même</option><option value="SS_PERFORMANCE">Instagram partage s&apos;il performe</option></select></label>
         <label>Légende (sans hashtags)<textarea dir="auto" value={cap} onChange={(e) => setCap(e.target.value)} /></label>
         <label>Hashtags de sujet (2 à 4)<input value={tags} onChange={(e) => setTags(e.target.value)} /></label>
+        <label>Cover (JPG 1080×1920){q.cover_id && <img src={`/api/file/${q.cover_id}`} alt="Cover actuelle" loading="lazy" style={{ width: 110, borderRadius: 8 }} />}
+          <input type="file" accept="image/jpeg" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const { id } = await upload(q.id, "cover", f, () => {}); await edit({ cover_id: id }, "Cover changée."); } catch (x) { say((x as Error).message); } }} /></label>
         <label className="switch">Poll sous la légende<input type="checkbox" role="switch" checked={poll} onChange={(e) => setPoll(e.target.checked)} /></label>
         {poll && o.map((v, i) => <label key={i}>Option {"ABCD"[i]}{i > 1 ? " (facultative)" : ""}<input dir="auto" maxLength={25} value={v} onChange={(e) => setO(o.map((x, k) => (k === i ? e.target.value : x)))} /></label>)}
         <button className="btn main" disabled={poll && (!o[0].trim() || !o[1].trim() || (!!o[3].trim() && !o[2].trim()))} onClick={() => edit({ caption: cap, hashtags: tags.split(/[\s,]+/).filter(Boolean), poll: poll ? o : null })}>Enregistrer</button></div></details>

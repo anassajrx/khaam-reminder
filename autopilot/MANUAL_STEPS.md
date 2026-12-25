@@ -78,10 +78,9 @@ Le reste (`NOTION_*`, `CRONJOB_*`, `VAPID_PRIVATE_KEY`) vient aux étapes 6, 7 e
 | `GITHUB_REPO` | `anassajrx/khaam-reminder` |
 | `GITHUB_REF` | `video-studio` |
 
-4. Deploy. Puis Settings → Environments → Production → Branch Tracking → **`video-studio`**. Lance un nouveau déploiement depuis cette branche.
-5. Ouvre le site → **Réglages → Notifications → Créer deux clés**. Mets `VAPID_PUBLIC_KEY` dans Vercel et `VAPID_PRIVATE_KEY` dans les secrets GitHub. Redéploie.
-
-Si le premier déploiement dit que `autopilot/web` n'existe pas, c'est qu'il lit la branche principale : fais le point 4 et recommence.
+4. **Deploy**. Vercel prend tout seul la branche `video-studio`, car c'est la branche par défaut du repo.
+5. Ouvre le site → **Réglages → Notifications → Créer deux clés**. Mets `VAPID_PUBLIC_KEY` dans Vercel et `VAPID_PRIVATE_KEY` dans les secrets GitHub. Redéploie (Deployments → ••• → Redeploy).
+6. Pour éviter un déploiement à chaque push de Create Shorts : Settings → Git → **Ignored Build Step** → Custom → `git diff --quiet HEAD^ HEAD -- .`
 
 ## 8. cron-job.org · 5 min
 
@@ -111,7 +110,7 @@ Fais les étapes 1 à 6 et 11 avant : sans elles, elle se réveille pour rien et
 
 ## 13. Moteur B, éteint par défaut · ton « oui »
 
-Même principe, avec une session neuve à chaque fois. Elle a besoin d'un environnement avec `content-os` et `khaam-reminder` en écriture. Elle n'a besoin ni du connecteur Notion ni de `NOTION_TOKEN`. Attends d'avoir comparé un reel de B avec un reel de A avant de l'activer.
+Même principe, avec une session neuve à chaque fois. Elle a besoin d'un environnement avec `content-os` et `khaam-reminder` en écriture, dont le réseau autorise `huggingface.co` : le modèle qui trouve le temps de chaque mot se télécharge de là, et l'environnement Default le bloque (vérifié). Je te propose cet environnement à approuver quand tu dis « oui ». Elle n'a besoin ni du connecteur Notion ni de `NOTION_TOKEN`. Attends d'avoir comparé un reel de B avec un reel de A avant de l'activer.
 
 ## 14. Dashboard sur l'iPhone · 3 min
 
