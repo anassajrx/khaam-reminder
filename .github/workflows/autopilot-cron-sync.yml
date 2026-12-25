@@ -1,0 +1,23 @@
+# Makes the cron-job.org jobs match the slots chosen in the dashboard.
+name: autopilot-cron-sync
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: autopilot-cron-sync, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+      NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+      CRONJOB_API_KEY: '${{ secrets.CRONJOB_API_KEY }}'
+      CRONJOB_GITHUB_TOKEN: '${{ secrets.CRONJOB_GITHUB_TOKEN }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+      - run: python -m autopilot.tools.cron_sync

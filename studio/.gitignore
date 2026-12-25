@@ -1,8 +1,0 @@
-node_modules/
-projects/*/frames/
-projects/*/.sync/
-projects/*/stills/
-projects/*/frames-*/
-projects/*/.resume.json
-projects/*/preview.jpg
-projects/*/seg-*.mp4

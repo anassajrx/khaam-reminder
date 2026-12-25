@@ -1,9 +1,0 @@
-[1/1] instagram: https://www.instagram.com/p/DfZX80btFwn/
-   transcribing audio...
-   loading Whisper 'large-v3-turbo' on CPU (first time downloads the model)...
-   finding scene changes...
-   4 frames saved
-   ok - whisper large-v3-turbo (CPU)
-
-Done: 1/1 worked. Files are in /home/runner/work/khaam-reminder/khaam-reminder/studio/transcribe/out/DfZX80btFwn/large-v3-turbo
-Upload studio/transcribe/out/DfZX80btFwn/large-v3-turbo/ALL_TRANSCRIPTS.md to Claude.

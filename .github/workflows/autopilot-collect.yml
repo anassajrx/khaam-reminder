@@ -1,0 +1,27 @@
+# Reads new Meta exports in Google Drive (Monday and Thursday, 3:00 in Casablanca) and starts the transcription.
+# Morocco has been on GMT (UTC+0) since 20 September 2026: these hours are Casablanca hours.
+name: autopilot-collect
+on:
+  schedule:
+    - cron: '0 3 * * 1,4'
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+concurrency: { group: autopilot-collect, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+      NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+      VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+      NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+      GITHUB_TOKEN: '${{ github.token }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+      - run: python -m autopilot.collect.collect

@@ -1,0 +1,86 @@
+# Engine C: Claude in GitHub Actions edits one reel with the fast engine of content-os. Off until it is switched on in the dashboard.
+# This repository is public: Claude's output, the script and the voice never reach the log.
+# Morocco has been on GMT (UTC+0) since 20 September 2026: these hours are Casablanca hours.
+name: autopilot-edit
+on:
+  schedule:
+    - cron: '47 9-23 * * *'
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+concurrency: { group: autopilot-edit, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 118
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+        with: { ffmpeg: 'true' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Reserve a reel
+        id: j
+        env:
+          GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+          GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+          GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+          NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+          NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+          VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+          NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+        run: |
+          if [ -z "$NOTION_TOKEN" ] || [ -z "$GOOGLE_REFRESH_TOKEN" ]; then echo "not configured yet: see autopilot/MANUAL_STEPS.md"; exit 0; fi
+          node autopilot/edit/next-job.mjs --engine C
+      - name: The fast engine
+        if: steps.j.outputs.id
+        env: { T: '${{ secrets.CONTENT_OS_TOKEN }}' }
+        run: |
+          git clone -q --depth 1 "https://x-access-token:$T@github.com/anassajrx/content-os" "$HOME/content-os"
+          git -C "$HOME/content-os" remote set-url origin https://github.com/anassajrx/content-os
+          npm install -g --silent @anthropic-ai/claude-code
+          cd "$HOME/content-os/studio" && npm ci --no-audit --no-fund --silent && { [ -d node_modules/playwright ] || npm i --no-save --no-audit --no-fund --silent playwright@1.63.0; } && npx playwright install --with-deps chromium > /dev/null
+          sudo mkdir -p /opt/node-tools && sudo ln -sfn "$PWD/node_modules" /opt/node-tools/node_modules; bash fast/setup.sh
+      - name: Claude edits the reel
+        id: c
+        if: steps.j.outputs.id
+        env: { CLAUDE_CODE_OAUTH_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}', DIR: '${{ steps.j.outputs.dir }}' }
+        run: |
+          cd "$HOME/content-os"
+          { cat "$DIR/prompt.md"; printf '\nTu es sur une machine GitHub Actions, sans personne pour répondre. Une seule machine de rendu, pas de cloud-render. Ne fais ni commit ni push : le workflow enregistre le projet. Pas de battement à envoyer.\n'; } > "$RUNNER_TEMP/p.md"
+          timeout 100m claude -p --output-format json --dangerously-skip-permissions < "$RUNNER_TEMP/p.md" > "$RUNNER_TEMP/claude.json" 2> "$RUNNER_TEMP/claude.err" || true
+          jq -e '.sent.done' "$DIR/job.json" > /dev/null && echo "sent=1" >> "$GITHUB_OUTPUT" && echo "video delivered" || echo "no video delivered"
+      - name: Save the project in content-os (private), without renders
+        if: steps.c.outputs.sent
+        continue-on-error: true
+        env: { T: '${{ secrets.CONTENT_OS_TOKEN }}', P: '${{ steps.j.outputs.project }}' }
+        run: |
+          cd "$HOME/content-os"; git add -- "studio/projects/$P"; git reset -q -- "studio/projects/$P/out" || true
+          git -c user.name=autopilot -c user.email=autopilot@users.noreply.github.com commit -qm "$P: reel project (Reel Autopilot, engine C)"
+          for i in 1 2 3 4 5; do git -c user.name=autopilot -c user.email=autopilot@users.noreply.github.com pull -q --rebase "https://x-access-token:$T@github.com/anassajrx/content-os" main && git push -q "https://x-access-token:$T@github.com/anassajrx/content-os" HEAD:main && break; sleep 5; done
+      - name: Give the reel back if there is no video
+        if: always() && steps.j.outputs.id && !steps.c.outputs.sent
+        env:
+          GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+          GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+          GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+          NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+          NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+          VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+          NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+          ID: '${{ steps.j.outputs.id }}'
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          from autopilot.common.claude import limited
+          t = os.environ["RUNNER_TEMP"]
+          text = "".join(open(f"{t}/{f}", errors="replace").read() for f in ("claude.json", "claude.err") if os.path.exists(f"{t}/{f}"))
+          m = re.search(r"resets? (?:at )?([\w: ()/]{2,40})", text, re.I)
+          lim = limited(text)
+          subprocess.run(["python", "-m", "autopilot.edit.jobs", "release", "--engine", "C", "--id", os.environ["ID"], "--reason", "limite Claude atteinte" if lim else "montage non terminé",
+                          "--reset", m[1].strip() if lim and m else ""], check=True)
+          PY
+      - name: Start the quality control
+        if: steps.c.outputs.sent
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run autopilot-qa.yml --repo "$GITHUB_REPOSITORY" --ref video-studio

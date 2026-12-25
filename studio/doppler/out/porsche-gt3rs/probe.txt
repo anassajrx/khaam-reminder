@@ -1,3 +1,0 @@
-stream|codec_type=video|width=608|height=1080|r_frame_rate=27221/1000
-stream|codec_type=audio|sample_rate=44100|r_frame_rate=0/0
-format|duration=8.034104

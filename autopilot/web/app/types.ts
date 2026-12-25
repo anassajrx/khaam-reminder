@@ -1,0 +1,18 @@
+import type { Config, Engines, Item, LogEntry } from "@/lib/plan";
+export type Fiche = { page: string; edited: string } & Record<string, string | number | boolean | null>;
+export type Alert = { file: string; key: string; title: string; text: string; level: string; url: string; at: string };
+export type Status = { at: string; result: string; id?: string | null; reason?: string; reset?: string } | null;
+export type Insight = { title: string; views?: number; shares?: number; saved?: number; likes?: number; reach?: number; retention?: number | null; reels_skip_rate?: number; growth_24h_pct?: number | null;
+  judged?: boolean; release_ready?: boolean; facebook?: Record<string, number>; poll?: unknown };
+export type Data = { now: string; missing: string[]; errors: string[]; config: Config; engines: Engines; queue: (Item & { removed: boolean })[]; plan: { slot: string; at: string; id: string | null }[]; log: LogEntry[];
+  insights: { at: string; reels: Record<string, Insight>; median: Record<string, number>; best_hours: Record<string, number>; missing_metrics: string[] } | null; lastExport: { name: string; result: string; new?: number } | null;
+  selftest: { at: string; tests: { name: string; ok: boolean; text: string }[] } | null; proposal: string | null; lessons: string | null; engineStatus: Record<string, Status>; fiches: Fiche[]; alerts: Alert[];
+  runs: Record<string, { status: string; conclusion: string | null; created_at: string; html_url: string } | null>; vapid: string | null };
+export type File = { id: string; name: string; mimeType: string; createdTime?: string };
+export type Reel = { fiche: Fiche; sections: Record<string, string>; images: File[]; renders: File[]; qa: { ok: boolean; problems: string[]; measures: Record<string, number>; meta: string; engine: string; at: string; minutes?: number | null } | null };
+export type Act = (type: string, body?: Record<string, unknown>, done?: string) => Promise<Record<string, unknown> | null>;
+export const ENGINES: Record<string, string> = { A: "A · Create Shorts", B: "B · Nouvelle session", C: "C · Actions" };
+export const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+export const when = (s?: string | null) => (s ? new Date(s).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "");
+export const slotName = (s: string) => new Date(s + ":00Z").toLocaleString("fr-FR", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+export const nb = (n?: number | null) => (n === null || n === undefined ? "–" : n.toLocaleString("fr-FR"));
