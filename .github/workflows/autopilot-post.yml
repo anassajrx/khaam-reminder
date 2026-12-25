@@ -1,0 +1,39 @@
+# Publishes the next reel at 12:00 and 20:00 (Casablanca): Instagram trial reel, then the Facebook Page.
+# cron-job.org starts it on time; the schedule below is the backup and the code decides if a slot is due.
+# By hand it is a dry run unless dry_run is false. Nothing leaves while "live" is off in the dashboard.
+name: autopilot-post
+on:
+  schedule:
+    - cron: '2,22,42 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: 'true = only say what would leave', type: string, default: 'true' }
+      facebook: { description: 'Reel id: send it to the Facebook Page again', type: string, default: '' }
+permissions: { contents: read, actions: write }
+concurrency: { group: autopilot-post, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+      NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+      VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+      NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+      META_PAGE_TOKEN: '${{ secrets.META_PAGE_TOKEN }}'
+      IG_USER_ID: '${{ secrets.IG_USER_ID }}'
+      FB_PAGE_ID: '${{ secrets.FB_PAGE_ID }}'
+      META_GRAPH_VERSION: '${{ vars.META_GRAPH_VERSION }}'
+      GITHUB_TOKEN: '${{ github.token }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+      - env: { DRY: "${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}", FB: '${{ inputs.facebook }}' }
+        run: |
+          if [ -n "$FB" ]; then python -m autopilot.post.post --facebook "$FB"
+          elif [ "$DRY" = false ]; then python -m autopilot.post.post --real
+          else python -m autopilot.post.post; fi

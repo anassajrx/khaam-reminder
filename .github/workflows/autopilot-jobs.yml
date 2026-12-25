@@ -1,0 +1,44 @@
+# Answers engines A and B, whose sessions hold no secret: reserves a reel and puts its files on a temporary branch of the PRIVATE repo content-os.
+name: autopilot-jobs
+on:
+  repository_dispatch:
+    types: [autopilot-jobs]
+permissions: { contents: read }
+concurrency: { group: 'autopilot-jobs-${{ github.event.client_payload.engine }}-${{ github.event.client_payload.nonce }}', cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+      NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+      VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+      NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+      NONCE: '${{ github.event.client_payload.nonce }}'
+      ENGINE: '${{ github.event.client_payload.engine }}'
+      ACTION: '${{ github.event.client_payload.action }}'
+      ID: '${{ github.event.client_payload.id }}'
+      REASON: '${{ github.event.client_payload.reason }}'
+      RESET: '${{ github.event.client_payload.reset }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+      - id: j
+        run: |
+          [[ "$NONCE" =~ ^[0-9a-f]{24}$ && "$ENGINE" =~ ^[ABC]$ && "$ACTION" =~ ^(next|renew|heartbeat|release)$ && "$ID" =~ ^[A-Za-z0-9_-]*$ ]] || { echo "bad request"; exit 1; }
+          python -m autopilot.edit.jobs "$ACTION" --engine "$ENGINE" --id "$ID" --reason "$REASON" --reset "$RESET" --out "$RUNNER_TEMP/b"
+      - name: Send the files to content-os (private)
+        if: env.ACTION == 'next' || env.ACTION == 'renew'
+        env: { T: '${{ secrets.CONTENT_OS_TOKEN }}' }
+        run: |
+          [ -n "$T" ] || { echo "CONTENT_OS_TOKEN is missing: see MANUAL_STEPS.md"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/b"; cd "$RUNNER_TEMP/b"; [ -f job.json ] || echo '{"nothing": true}' > job.json
+          git init -q; git add -A; git -c user.name=autopilot -c user.email=autopilot@users.noreply.github.com commit -qm "autopilot job (temporary)"
+          git push -q "https://x-access-token:$T@github.com/anassajrx/content-os" "HEAD:refs/heads/autopilot-job-$NONCE"
+          export GH_TOKEN=$T R=repos/anassajrx/content-os   # job branches older than a day are removed
+          gh api "$R/git/matching-refs/heads/autopilot-job-" --jq '.[] | [.ref, .object.sha] | @tsv' | while read -r ref sha; do
+            at=$(gh api "$R/git/commits/$sha" --jq .committer.date); [ $(( $(date +%s) - $(date -d "$at" +%s) )) -gt 86400 ] && gh api -X DELETE "$R/git/$ref" --silent || true; done

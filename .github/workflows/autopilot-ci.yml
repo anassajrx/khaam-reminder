@@ -1,0 +1,22 @@
+# Tests of the code and build of the dashboard, on each push in autopilot/. No secret is used.
+name: autopilot-ci
+on:
+  push:
+    branches: [video-studio]
+    paths: ['autopilot/**', '.github/workflows/autopilot-*.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: autopilot-ci, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: "autopilot\n.github/workflows" }
+      - uses: ./autopilot/actions/setup
+        with: { ffmpeg: 'true' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: python -m unittest discover -s autopilot/tests -t . 2>&1
+      - run: cd autopilot/web && npm ci --no-audit --no-fund --silent && npm test && npx tsc --noEmit && npx next build

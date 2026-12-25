@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.fake/
+work/
+node_modules/
+.next/

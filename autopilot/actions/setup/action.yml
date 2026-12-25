@@ -1,0 +1,22 @@
+name: autopilot-setup
+description: Python (and ffmpeg / Claude Code when asked) for the Reel Autopilot workflows
+inputs:
+  ffmpeg: { default: 'false' }
+  claude: { default: 'false' }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: '3.12' }
+    - shell: bash
+      # An empty PYTHONTZPATH makes Python use the tzdata package: Morocco left UTC+1 in September 2026 and the runner's own list may be older
+      run: pip install -q -r autopilot/requirements.txt && echo "PYTHONTZPATH=" >> "$GITHUB_ENV"
+    - if: inputs.ffmpeg == 'true'
+      shell: bash
+      run: command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+    - if: inputs.claude == 'true'
+      uses: actions/setup-node@v4
+      with: { node-version: 22 }
+    - if: inputs.claude == 'true'
+      shell: bash
+      run: npm install -g --silent @anthropic-ai/claude-code

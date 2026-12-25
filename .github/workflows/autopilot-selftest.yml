@@ -1,0 +1,32 @@
+# "Tester la configuration": checks every account and permission. Publishes nothing.
+name: autopilot-selftest
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: autopilot-selftest, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+      GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+      GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+      NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+      NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+      VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+      NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+      META_PAGE_TOKEN: '${{ secrets.META_PAGE_TOKEN }}'
+      IG_USER_ID: '${{ secrets.IG_USER_ID }}'
+      FB_PAGE_ID: '${{ secrets.FB_PAGE_ID }}'
+      META_GRAPH_VERSION: '${{ vars.META_GRAPH_VERSION }}'
+      CLAUDE_CODE_OAUTH_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}'
+      CONTENT_OS_TOKEN: '${{ secrets.CONTENT_OS_TOKEN }}'
+      CRONJOB_API_KEY: '${{ secrets.CRONJOB_API_KEY }}'
+      CRONJOB_GITHUB_TOKEN: '${{ secrets.CRONJOB_GITHUB_TOKEN }}'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+        with: { ffmpeg: 'true', claude: 'true' }
+      - run: python -m autopilot.tools.selftest

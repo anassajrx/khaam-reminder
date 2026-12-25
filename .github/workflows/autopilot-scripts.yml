@@ -1,0 +1,36 @@
+# Backup script writer (Monday and Thursday, 7:00 in Casablanca): only the reels the Duet task has not handled.
+# Morocco has been on GMT (UTC+0) since 20 September 2026: these hours are Casablanca hours.
+name: autopilot-scripts
+on:
+  schedule:
+    - cron: '0 7 * * 1,4'
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: autopilot-scripts, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: autopilot }
+      - uses: ./autopilot/actions/setup
+        with: { claude: 'true' }
+      - id: k
+        env: { T: '${{ secrets.CONTENT_OS_TOKEN }}' }
+        run: '[ -z "$T" ] && echo "CONTENT_OS_TOKEN is missing: see MANUAL_STEPS.md" || echo "ok=1" >> "$GITHUB_OUTPUT"'
+      - if: steps.k.outputs.ok
+        uses: actions/checkout@v4
+        with: { repository: anassajrx/content-os, token: '${{ secrets.CONTENT_OS_TOKEN }}', path: content-os, persist-credentials: false, sparse-checkout: studio/content }
+      - if: steps.k.outputs.ok
+        env:
+          CONTENT_OS: content-os
+          GOOGLE_CLIENT_ID: '${{ secrets.GOOGLE_CLIENT_ID }}'
+          GOOGLE_CLIENT_SECRET: '${{ secrets.GOOGLE_CLIENT_SECRET }}'
+          GOOGLE_REFRESH_TOKEN: '${{ secrets.GOOGLE_REFRESH_TOKEN }}'
+          NOTION_TOKEN: '${{ secrets.NOTION_TOKEN }}'
+          NOTION_REELS_DB: '${{ secrets.NOTION_REELS_DB }}'
+          VAPID_PRIVATE_KEY: '${{ secrets.VAPID_PRIVATE_KEY }}'
+          NTFY_TOPIC: '${{ secrets.NTFY_TOPIC }}'
+          CLAUDE_CODE_OAUTH_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}'
+        run: python -m autopilot.scripts.write_scripts
