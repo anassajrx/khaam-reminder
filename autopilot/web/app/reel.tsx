@@ -7,15 +7,15 @@ type P = { d: Data; act: Act; show: (id: string) => void; say: (t: string) => vo
 const file = (id: string) => `/api/file/${id}`;
 
 /** Sends a file from the browser straight to Drive. -> Drive id */
-function upload(id: string, kind: string, f: File, progress: (n: number) => void): Promise<string> {
+export function upload(id: string, kind: string, f: File, progress: (n: number) => void): Promise<{ id: string; name: string }> {
   return fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, kind, name: f.name, mime: f.type, size: f.size }) }).then(async (r) => {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
-    return new Promise<string>((ok, no) => {
+    return new Promise<{ id: string; name: string }>((ok, no) => {
       const x = new XMLHttpRequest();
       x.open("PUT", j.url);
       x.upload.onprogress = (e) => progress(Math.round((e.loaded / e.total) * 100));
-      x.onload = () => (x.status < 300 ? ok(JSON.parse(x.responseText).id) : no(new Error("Drive a refusé le fichier.")));
+      x.onload = () => (x.status < 300 ? ok({ id: JSON.parse(x.responseText).id, name: j.name }) : no(new Error("Drive a refusé le fichier.")));
       x.onerror = () => no(new Error("L'envoi a été coupé. Réessaie."));
       x.send(f);
     });
@@ -37,9 +37,10 @@ export function ReelView({ id, d, act, say }: P & { id: string }) {
   const f = r.fiche, st = str(f.Statut), body = { id, script, idea, fields: v }, vids = r.renders.filter((x) => x.name.endsWith(".mp4")), story = r.renders.find((x) => x.name.endsWith("-storyboard.jpg"));
   const canSend = ["Script à corriger", "Échec", "Voix ajoutée"].includes(st), set = (k: string) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); await load(false); } catch (e) { say((e as Error).message); } finally { setBusy(false); setPc(null); } };
-  const sendVoice = (x?: File) => x && run(async () => { setPc(0); const file = await upload(id, "voice", x, setPc); await act("voice", { id, file }, "Voix ajoutée."); });
+  const sendVoice = (x?: File) => x && run(async () => { setPc(0); const { id: file } = await upload(id, "voice", x, setPc); await act("voice", { id, file }, "Voix ajoutée."); });
+  const sendVideo = (x?: File) => x && confirm("As-tu regardé cette vidéo en entier ? Elle entre dans la file si le contrôle qualité l'accepte.") && run(async () => { setPc(0); const { name } = await upload(id, "video", x, setPc); await act("video", { id, name }, "Vidéo envoyée au contrôle qualité."); });
   const hooks = (r.sections["Hooks"] || "").split(/\n+/).filter(Boolean);
-  const player = (cur: string, on: (s: string) => void, name: string) => <div className="stack"><label>{name}<select value={cur} onChange={(e) => on(e.target.value)}><option value="">Aucune</option>{vids.map((x) => <option key={x.id} value={x.id}>Moteur {x.name[0]} · {when(x.createdTime)}</option>)}</select></label>{cur && <video key={cur} controls playsInline preload="metadata" src={file(cur)} />}</div>;
+  const player = (cur: string, on: (s: string) => void, name: string) => <div className="stack"><label>{name}<select value={cur} onChange={(e) => on(e.target.value)}><option value="">Aucune</option>{vids.map((x) => <option key={x.id} value={x.id}>{x.name[0] === "M" ? "Ajoutée à la main" : `Moteur ${x.name[0]}`} · {when(x.createdTime)}</option>)}</select></label>{cur && <video key={cur} controls playsInline preload="metadata" src={file(cur)} />}</div>;
   return (
     <div className="stack">
       <section className="card"><div className="row"><h2 className="grow" dir="auto">{str(f.Titre)}</h2><span className={`pill ${st === "Échec" ? "bad" : "acc"}`}>{st}</span></div>
@@ -55,7 +56,8 @@ export function ReelView({ id, d, act, say }: P & { id: string }) {
         </div>
         <div className="stack">
           <section className="card"><h2>Montage</h2><label>Mes notes de montage<textarea dir="auto" value={v["Notes de montage"] || ""} onChange={set("Notes de montage")} /></label><label>Idée de montage<textarea dir="auto" value={idea} onChange={(e) => setIdea(e.target.value)} /></label>
-            <label>Moteur<select value={v["Moteur montage"] || ""} onChange={set("Moteur montage")}><option value="">Par défaut ({ENGINES[d.engines.default]})</option>{Object.entries(ENGINES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label></section>
+            <label>Moteur<select value={v["Moteur montage"] || ""} onChange={set("Moteur montage")}><option value="">Par défaut ({ENGINES[d.engines.default]})</option>{Object.entries(ENGINES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            <details><summary>J&apos;ai déjà la vidéo finale</summary><label>MP4 1080×1920, monté à la main dans Create Shorts<input type="file" accept="video/mp4,.mp4" disabled={busy} onChange={(e) => sendVideo(e.target.files?.[0])} /></label></details></section>
           <section className="card"><h2>Publication</h2><label>Mot-clé à commenter<input dir="auto" value={v["Mot-clé CTA"] || ""} onChange={set("Mot-clé CTA")} /></label><label>Légende (sans hashtags)<textarea dir="auto" value={v["Légende"] || ""} onChange={set("Légende")} /></label><label>Hashtags de sujet (2 à 4)<input value={v["Hashtags"] || ""} onChange={set("Hashtags")} /></label></section>
         </div>
       </div>

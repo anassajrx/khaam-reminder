@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/auth";
-import { dir, list, readState, stateText, trash, writeState } from "@/lib/drive";
+import { dir, find, list, readState, stateText, trash, writeState } from "@/lib/drive";
 import { dispatch } from "@/lib/github";
 import { byId, create, sections, setSection, update, type Fiche } from "@/lib/notion";
 import { DEFAULT_CONFIG, DEFAULT_ENGINES, type Config, type Engines, type LogEntry, type Override } from "@/lib/plan";
@@ -67,6 +67,16 @@ const ACTIONS: Record<string, (b: Body) => Promise<unknown>> = {
     await editOverride(b.id, { removed_at: now() });
     await update(f.page, { Statut: "Voix ajoutée", "Prêt depuis": now(), "Moteurs passés": "", Erreur: "", "Notes de montage": b.notes ?? f["Notes de montage"], ...(b.engine ? { "Moteur montage": b.engine } : {}) });
     if (b.engine === "C") await dispatch("autopilot-edit.yml", {});
+  },
+  async video(b) { // a finished MP4 he adds himself: same quality control as the engines
+    const f = await fiche(b.id);
+    if (["En montage", "Contrôle qualité"].includes(String(f.Statut))) throw new Say("Un moteur travaille déjà sur ce reel.");
+    if (["Publié (trial)", "Partagé à tous"].includes(String(f.Statut))) throw new Say("Ce reel est déjà publié.");
+    if (!/^M-\d+\.mp4$/.test(b.name) || !(await find(b.name, await dir(`renders/${b.id}`)))) throw new Say("La vidéo n'est pas arrivée dans Drive.");
+    const claim = `M-${Date.now()}`;
+    await writeState("done.json", { job_id: b.id, claim, engine: "M", files: { video: b.name }, checks: { layout_clean: true, sheet_reviewed: true, scene_sounds: true, safe_zone: true } }, `jobs/${b.id}`);
+    await update(f.page, { Statut: "Contrôle qualité", "Réservé par": claim, "Réservé jusqu'à": new Date(Date.now() + 2 * 3600e3).toISOString(), Erreur: "" });
+    await dispatch("autopilot-qa.yml", {});
   },
   async create(b) { // a reel of his own, without a source reel
     if (!b.title?.trim() || !b.script?.trim()) throw new Say("Il faut un titre et un script.");
