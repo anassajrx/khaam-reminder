@@ -100,17 +100,21 @@ Ouvre [`autopilot/duet/content-channel-task.md`](duet/content-channel-task.md), 
 
 Ouvre la session Create Shorts et ajoute le repo `khaam-reminder` avec accès en écriture. Elle a déjà `content-os`.
 
-## 12. Moteur A, le principal · ton « oui »
+## 12. Moteur A, le principal · rien à faire
 
-La tâche programmée **Autopilot moteur A** n'est pas encore créée. Réponds « oui » dans la session Reel Autopilot et elle le sera : elle réveille Create Shorts toutes les heures de 9:17 à 22:17, un reel par réveil.
+La tâche programmée **Autopilot moteur A** est créée, en pause. Elle réveille Create Shorts toutes les heures, de 9:17 à 22:17, un reel par réveil.
 
-Pour la mettre en pause : https://claude.ai/code → tâches programmées → Autopilot moteur A → désactiver. Ou, dans le dashboard, Réglages → éteindre le moteur A : elle se réveille encore, mais ne prend plus de reel.
+- La gérer : https://claude.ai/code/routines/trig_01M5KbuN4Uxi74oH2RFC5JJd
+- L'allumer quand les étapes 1 à 6 et 11 sont faites : active-la sur cette page, ou écris « allume le moteur A » dans la session Reel Autopilot. Avant, elle se réveillerait pour rien et userait ta limite Claude.
+- La mettre en pause : désactive-la sur la même page. Dans le dashboard, éteindre le moteur A l'empêche aussi de prendre des reels.
 
-Fais les étapes 1 à 6 et 11 avant : sans elles, elle se réveille pour rien et use ta limite Claude.
+## 13. Moteur B, éteint par défaut · 1 min
 
-## 13. Moteur B, éteint par défaut · ton « oui »
+La tâche **Autopilot moteur B** est créée, en pause aussi : une session neuve toutes les heures, de 9:43 à 22:43.
 
-Même principe, avec une session neuve à chaque fois. Elle a besoin d'un environnement avec `content-os` et `khaam-reminder` en écriture, dont le réseau autorise `huggingface.co` : le modèle qui trouve le temps de chaque mot se télécharge de là, et l'environnement Default le bloque (vérifié). Je te propose cet environnement à approuver quand tu dis « oui ». Elle n'a besoin ni du connecteur Notion ni de `NOTION_TOKEN`. Attends d'avoir comparé un reel de B avec un reel de A avant de l'activer.
+1. Ouvre https://claude.ai/code/routines/trig_01NrSL2ShWgAAG2P7wzc5ZhJ
+2. Ajoute les repos `khaam-reminder` et `content-os`, avec l'environnement Default (son réseau est ouvert, il lui suffit).
+3. Laisse-la en pause tant que tu n'as pas comparé un reel de B avec un reel de A. Pour l'utiliser : active-la ici **et** allume B dans Réglages.
 
 ## 14. Dashboard sur l'iPhone · 3 min
 

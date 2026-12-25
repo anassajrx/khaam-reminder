@@ -96,7 +96,7 @@ class Meta:
         vid = s["video_id"]
         with open(video, "rb") as f:
             r = requests.post(s.get("upload_url") or f"https://rupload.facebook.com/video-upload/{vid}", data=f, timeout=900, headers={
-                "Authorization": f"OAuth {self.tok}", "offset": "0", "file_size": str(os.path.getsize(video))})
+                "Authorization": f"OAuth {self.tok}", "Content-Type": "application/octet-stream", "offset": "0", "file_size": str(os.path.getsize(video))})
         if not r.ok:
             raise MetaError(f"Page upload {r.status_code}: {r.text[:200]}")
         self.call("POST", f"{self.page}/video_reels", video_id=vid, upload_phase="finish", video_state="PUBLISHED", description=description)
